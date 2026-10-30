@@ -1,26 +1,82 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-ibm-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+:root {
+  /* Soft, Airy & Friendly Byto Design System */
+  --background: #F6FAFF;
+  --surface: #FFFFFF;
+  --surface-alt: #EEF5FC;
+  --foreground: #12263A;
+  --muted: #5A718A;
+  --byto-blue: #1D8FE1;
+  --byto-royal: #15468F;
+  --byto-amber: #F59E0B;
+  --byto-border: #E2EEF9;
+  color-scheme: light;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
+  background-color: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  line-height: 1.6;
+}
+
+::selection {
+  background-color: #D6ECFB;
+  color: #0B3B8C;
+}
+
+@layer components {
+  .byto-card {
+    background-color: #FFFFFF;
+    border: 1px solid rgba(218, 232, 246, 0.85);
+    border-radius: 1.5rem;
+    box-shadow:
+      0 10px 30px -8px rgba(15, 41, 66, 0.05),
+      0 2px 8px -2px rgba(15, 41, 66, 0.025);
+    transition:
+      box-shadow 0.2s ease,
+      transform 0.2s ease,
+      border-color 0.2s ease;
+  }
+
+  .byto-inset {
+    background-color: #F4F9FE;
+    border: 1px solid rgba(218, 232, 246, 0.65);
+    border-radius: 1.25rem;
+  }
+
+  .byto-subtle {
+    background-color: #ECF4FC;
+    border-radius: 1.25rem;
+  }
+}
+
+@keyframes skeleton-pulse {
+  0%,
+  100% {
+    background-color: #EDF5FC;
+  }
+  50% {
+    background-color: #DCEBFA;
+  }
+}
+
+.skeleton-block {
+  animation: skeleton-pulse 1.5s ease-in-out infinite;
+  border-radius: 1rem;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #C5DCF2 transparent;
 }
