@@ -1,36 +1,91 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Bbyto Academy
 
-## Getting Started
+**“Big ideas start with understanding.”**  
+*Learn to code, design for people, and build things that help—with Byto by your side.*
 
-First, run the development server:
+Bbyto Academy is an educational web platform for children aged 8–14 (with parent-managed accounts) that teaches beginner coding and Human–Computer Interaction (HCI) through short, gently gamified 5–10 minute lessons.
+
+---
+
+## 1. Core Learning Loop & Curriculum
+
+Every path and lesson is structured around the 5-step Bbyto Learning Loop:
+1. **Notice a problem**
+2. **Understand the people**
+3. **Design an idea** (including improving an existing solution or solving something without an app!)
+4. **Build something small**
+5. **Test and improve**
+
+### Seeded Starter Paths (3 Paths × 3 Complete Lessons = 9 Lessons)
+1. **Think Like a Problem Solver**
+   - *Notice everyday problems* (`multiple_choice`, also available as the free Sample Lesson)
+   - *Ask before you build* (`order_steps`)
+   - *Choose a useful solution* (`choose_design`)
+2. **Design for People (HCI)**
+   - *What is HCI?* (`match_concepts`)
+   - *Make buttons and instructions clear* (`spot_confusion`)
+   - *Test an idea and improve it* (`mini_project` — Guided Mini-Project: Room 4B Classroom Task Checklist)
+3. **Start Coding**
+   - *Give clear step-by-step instructions* (`coding_blocks` — sequential commands)
+   - *Repeat actions with loops* (`coding_blocks` — `repeat 4 times` loop)
+   - *Make choices with conditions* (`coding_blocks` — `if / else` condition preventing double-watering)
+
+---
+
+## 2. Mascot Assets
+
+The three Byto mascot images are preserved with original proportions and transparency in `public/`:
+- `byto hi.png`: Homepage welcome and parent/learner onboarding (`/`, `/login`, `/account`).
+- `byto pointing.png`: Lesson introductions and contextual hints (`/lessons/[slug]`, `/sample`).
+- `byto.png`: Learner dashboard, empty states, and lesson completion celebration (`/dashboard`, `/explore`, `/resources`, `/lessons/[slug]`).
+
+---
+
+## 3. Setup, Database Migrations & Running Locally
+
+### Prerequisites
+- Node.js **v22.5+** (uses Node's built-in `node:sqlite` engine for zero-dependency persistent SQLite storage).
+
+### Quick Start
+From either `d:\projects\byto accademy\byto-academy-spa` (or the workspace root `d:\projects\byto accademy`):
 
 ```bash
+# 1. Install dependencies (if not already installed)
+npm install
+
+# 2. Run SQL database migrations (creates data/bbyto-academy.sqlite)
+npm run migrate
+
+# 3. Start the development server
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open `http://localhost:3000` in your browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 4. Environment Variables (`.env.example`)
 
-## Learn More
+Copy `.env.example` to `.env.local` to customize settings:
 
-To learn more about Next.js, take a look at the following resources:
+| Variable | Default | Description |
+| :--- | :--- | :--- |
+| `DATABASE_PATH` | `./data/bbyto-academy.sqlite` | Path to the SQLite database file. |
+| `INITIAL_ADMIN_EMAIL` | `admin@bbyto.academy` | Email used when seeding the initial administrator account. |
+| `INITIAL_ADMIN_PASSWORD` | `BbytoAdmin!2026` | Password used when seeding the initial administrator account. |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+---
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## 5. Creating or Promoting an Administrator Account
 
-## Deploy on Vercel
+Admin roles (`role = 'admin'`) are enforced on the server and can **never** be self-selected during registration or account updates.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+To create a new administrator account or promote an existing account from the command line:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run create-admin -- admin@bbyto.academy "YourStrongPassword!2026" "Curriculum Admin"
+```
+
+### Default Seeded Accounts (for local verification)
+- **Administrator Account**: `admin@bbyto.academy` / `BbytoAdmin!2026` (has access to `/admin`)
+- **Demo Parent Account**: `parent@bbyto.academy` / `ParentPass!2026` (includes child profiles **Maya** [Ages 8–10] and **Tariq** [Ages 11–14])

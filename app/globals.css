@@ -1,21 +1,24 @@
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Nunito:wght@500;600;700;800&display=swap");
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-ibm-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-sans: var(--font-nunito), "Nunito", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-ibm-mono), "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 :root {
-  /* Soft, Airy & Friendly Byto Design System */
-  --background: #F6FAFF;
-  --surface: #FFFFFF;
-  --surface-alt: #EEF5FC;
-  --foreground: #12263A;
-  --muted: #5A718A;
-  --byto-blue: #1D8FE1;
-  --byto-royal: #15468F;
-  --byto-amber: #F59E0B;
-  --byto-border: #E2EEF9;
+  --font-nunito: "Nunito", ui-rounded, "Segoe UI", system-ui, sans-serif;
+  --font-ibm-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  --background: #ffffff;
+  --surface: #ffffff;
+  --surface-alt: #f3f8fe;
+  --foreground: #0f2942;
+  --muted: #5a718a;
+  --byto-blue: #1565c0;
+  --byto-blue-hover: #0d47a1;
+  --byto-gold: #f59e0b;
+  --byto-gold-soft: #fef3c7;
+  --byto-border: #e6f0fa;
   color-scheme: light;
 }
 
@@ -27,56 +30,77 @@ body {
   background-color: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
-  line-height: 1.6;
+  line-height: 1.65;
+}
+
+/* Visible keyboard focus everywhere */
+*:focus-visible {
+  outline: 3px solid #1565c0 !important;
+  outline-offset: 2px !important;
+}
+
+/* Reduced motion support via OS setting or parent account preference */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+html[data-reduced-motion="true"] *,
+html[data-reduced-motion="true"] *::before,
+html[data-reduced-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
 }
 
 ::selection {
-  background-color: #D6ECFB;
-  color: #0B3B8C;
+  background-color: #cfe8fc;
+  color: #0b2545;
+}
+
+/* Polished default styling for any native select dropdowns */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%231565C0' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 7.5L10 12L14.5 7.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.85rem center;
+  background-size: 1rem 1rem;
+  padding-right: 2.5rem !important;
+  cursor: pointer;
 }
 
 @layer components {
-  .byto-card {
-    background-color: #FFFFFF;
-    border: 1px solid rgba(218, 232, 246, 0.85);
-    border-radius: 1.5rem;
-    box-shadow:
-      0 10px 30px -8px rgba(15, 41, 66, 0.05),
-      0 2px 8px -2px rgba(15, 41, 66, 0.025);
-    transition:
-      box-shadow 0.2s ease,
-      transform 0.2s ease,
-      border-color 0.2s ease;
+  .bbyto-card {
+    background-color: #ffffff;
+    border: 1px solid #e6f0fa;
+    border-radius: 2rem;
+    box-shadow: 0 12px 32px -12px rgba(15, 41, 66, 0.05);
   }
 
-  .byto-inset {
-    background-color: #F4F9FE;
-    border: 1px solid rgba(218, 232, 246, 0.65);
-    border-radius: 1.25rem;
+  .bbyto-soft-panel {
+    background-color: #f3f8fe;
+    border-radius: 1.75rem;
   }
 
-  .byto-subtle {
-    background-color: #ECF4FC;
-    border-radius: 1.25rem;
+  .bbyto-pill-tag {
+    background-color: #ffffff;
+    border-radius: 9999px;
+    padding: 0.375rem 1rem;
+    font-size: 0.75rem;
+    font-weight: 800;
+    color: #0f2942;
+    box-shadow: 0 2px 8px rgba(15, 41, 66, 0.04);
   }
-}
 
-@keyframes skeleton-pulse {
-  0%,
-  100% {
-    background-color: #EDF5FC;
+  .byto-gradient-banner {
+    background: linear-gradient(90deg, #1565c0 0%, #1b70cd 35%, #5696db 65%, #e4eef9 100%);
   }
-  50% {
-    background-color: #DCEBFA;
-  }
-}
-
-.skeleton-block {
-  animation: skeleton-pulse 1.5s ease-in-out infinite;
-  border-radius: 1rem;
-}
-
-* {
-  scrollbar-width: thin;
-  scrollbar-color: #C5DCF2 transparent;
 }
