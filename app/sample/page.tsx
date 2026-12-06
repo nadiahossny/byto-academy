@@ -2,17 +2,17 @@
 
 import Link from "next/link";
 import { LessonPlayerView } from "@/components/LessonPlayerView";
-import { useBbyto } from "@/lib/bbyto-context";
+import { useByto } from "@/lib/byto-context";
 
 export default function SampleLessonPage() {
-  const { courses, isLoading } = useBbyto();
+  const { courses, isLoading } = useByto();
 
-  if (isLoading) {
+  if (isLoading && courses.length === 0) {
     return (
-      <div className="mx-auto max-w-5xl px-4 py-12 text-center">
-        <div className="bbyto-card p-8">
+      <div className="mx-auto max-w-4xl px-4 py-16 text-center">
+        <div className="rounded-[2.25rem] bg-[#F3F8FE] p-12">
           <p className="text-base font-extrabold text-[#1565C0]">
-            Loading sample lesson...
+            Getting your lesson ready...
           </p>
         </div>
       </div>
@@ -39,7 +39,7 @@ export default function SampleLessonPage() {
   if (!sampleCourse || !sampleLesson) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-12 text-center">
-        <div className="bbyto-card p-8 space-y-4">
+        <div className="byto-card p-8 space-y-4">
           <p className="font-bold text-[#0F2942]">
             No sample lesson is currently configured.
           </p>

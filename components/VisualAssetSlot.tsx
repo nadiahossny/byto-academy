@@ -26,7 +26,7 @@ export function VisualAssetSlot({
 
   if (src && !missing) {
     return (
-      <div className="overflow-hidden rounded-3xl border border-[#DCEBFA] bg-white shadow-2xs">
+      <div className="overflow-hidden rounded-[2rem] bg-white">
         <img
           src={src}
           alt={alt}
@@ -39,21 +39,16 @@ export function VisualAssetSlot({
 
   return (
     <div
-      className={`flex flex-col items-center justify-center rounded-3xl border-2 border-dashed border-[#93C5FD] bg-white/90 p-6 text-center ${aspectClass}`}
+      className={`flex flex-col items-center justify-center rounded-[2rem] bg-[#F3F8FE] p-6 text-center ${aspectClass}`}
     >
-      <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EAF4FF] text-[#1565C0]">
-        <ImageIcon className="w-6 h-6" />
+      <div className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-white text-[#1565C0] shadow-[0_3px_0_0_#CFE3F8]">
+        <ImageIcon className="h-6 w-6" aria-hidden="true" />
       </div>
-      <p className="mt-3 text-sm font-extrabold text-[#0F2942]">{label}</p>
+      <p className="mt-3 text-base font-extrabold text-[#0F2942]">{label}</p>
       {caption && (
-        <p className="mt-1 max-w-md text-xs font-semibold text-[#5A718A]">
+        <p className="mt-1 max-w-md text-sm font-semibold text-[#475569]">
           {caption}
         </p>
-      )}
-      {src && (
-        <span className="mt-3 inline-block rounded-full bg-[#F3F8FE] px-3 py-1 font-mono text-[11px] font-bold text-[#1565C0] border border-[#DCEBFA]">
-          Image placeholder: /public{src}
-        </span>
       )}
     </div>
   );

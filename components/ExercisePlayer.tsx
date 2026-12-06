@@ -5,12 +5,12 @@ import {
   Lightbulb,
   Sparkles,
   Check,
-  CheckCircle2,
   X,
   Play,
   RotateCcw,
 } from "lucide-react";
 import { DropdownSelect } from "./DropdownSelect";
+import { BytoSays, Disclosure, bigButtonClass } from "./KidUI";
 import type {
   ChooseDesignConfig,
   CodingBlocksConfig,
@@ -28,18 +28,18 @@ interface ExercisePlayerProps {
   initialPassed: boolean;
   initialChecklist?: string[];
   sampleMode: boolean;
-  activeProfileId?: string | null;
+  userId?: string | null;
   onExercisePassed: (checklist?: string[]) => void;
 }
 
 const FRIENDLY_EXERCISE_LABELS: Record<string, string> = {
-  multiple_choice: "Quick Choice",
-  order_steps: "Put in Order",
-  match_concepts: "Match the Pair",
-  spot_confusion: "Spot the Clue",
-  choose_design: "Pick the Best Design",
-  coding_blocks: "Build & Run Code",
-  mini_project: "Mini-Project",
+  multiple_choice: "Quick choice",
+  order_steps: "Put in order",
+  match_concepts: "Match the pairs",
+  spot_confusion: "Spot the clue",
+  choose_design: "Pick the best design",
+  coding_blocks: "Build and run",
+  mini_project: "Mini-project",
 };
 
 export function ExercisePlayer({
@@ -48,10 +48,9 @@ export function ExercisePlayer({
   initialPassed,
   initialChecklist = [],
   sampleMode,
-  activeProfileId,
+  userId,
   onExercisePassed,
 }: ExercisePlayerProps) {
-  const [showHint, setShowHint] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [passed, setPassed] = useState(initialPassed);
   const [feedback, setFeedback] = useState<string | null>(
@@ -87,17 +86,22 @@ export function ExercisePlayer({
     {}
   );
 
+  // Rehydrate local exercise state when the learner or exercise changes.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setPassed(initialPassed);
     setFeedback(initialPassed ? exercise.explanationOnComplete : null);
     setOutputLines([]);
-    setShowHint(false);
 
     if (exercise.type === "order_steps") {
       const cfg = exercise.config as OrderStepsConfig;
       // Start in a deterministic shuffled order so the learner reorders them
       const steps = [...(cfg.steps ?? [])];
-      if (steps.length > 1) {
+      if (initialPassed) {
+        setOrderedStepIds(
+          [...steps].sort((a, b) => a.correctPosition - b.correctPosition).map((s) => s.id)
+        );
+      } else if (steps.length > 1) {
         const rotated = [...steps.slice(1), steps[0]];
         setOrderedStepIds(rotated.map((s) => s.id));
       } else {
@@ -134,6 +138,16 @@ export function ExercisePlayer({
     return next;
   };
 
+  function moveOrderedStep(index: number, direction: "up" | "down") {
+    const next = moveItem(orderedStepIds, index, direction);
+    if (next.some((id, position) => id !== orderedStepIds[position])) {
+      setOrderedStepIds(next);
+      setPassed(false);
+      setFeedback(null);
+      setOutputLines([]);
+    }
+  }
+
   async function handleSubmit() {
     setSubmitting(true);
     setFeedback(null);
@@ -169,7 +183,7 @@ export function ExercisePlayer({
         body: JSON.stringify({
           action: "submit_exercise",
           lessonId,
-          profileId: activeProfileId,
+          userId: userId,
           sampleMode,
           submission,
         }),
@@ -201,64 +215,32 @@ export function ExercisePlayer({
 
   return (
     <section
+      key={exercise.id}
       aria-labelledby="exercise-heading"
-      className="bbyto-card p-6 sm:p-8 space-y-6"
+      className="space-y-6 rounded-[2.5rem] bg-[#F3F8FE] p-6 sm:p-9"
     >
-      {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#D0E4F7] pb-4">
-        <div>
-          <span className="inline-block rounded-full bg-[#E6F2FF] px-3 py-1 text-xs font-extrabold tracking-wide text-[#1565C0]">
-            Interactive Lab ·{" "}
-            {FRIENDLY_EXERCISE_LABELS[exercise.type] || "Hands-On Challenge"}
-          </span>
-          <h3
-            id="exercise-heading"
-            className="mt-2 text-xl font-extrabold text-[#0F2942]"
-          >
-            {exercise.title}
-          </h3>
-          <p className="mt-1 text-sm font-medium text-[#47627D]">
-            {exercise.instructions}
-          </p>
-        </div>
-
+      <div className="space-y-3">
+        <span className="inline-flex rounded-full bg-white px-4 py-1.5 text-xs font-extrabold text-[#1565C0]">
+          Try it · {FRIENDLY_EXERCISE_LABELS[exercise.type] || "Challenge"}
+        </span>
+        <h2
+          id="exercise-heading"
+          className="text-2xl font-extrabold leading-snug text-[#0F2942] sm:text-3xl"
+        >
+          {exercise.title}
+        </h2>
+        <p className="text-base font-semibold leading-relaxed text-[#475569]">
+          {exercise.instructions}
+        </p>
         {exercise.hint && (
-          <button
-            type="button"
-            onClick={() => setShowHint((v) => !v)}
-            aria-expanded={showHint}
-            className="min-h-[44px] cursor-pointer rounded-xl border border-[#F59E0B] bg-[#FFFBEB] px-4 py-2 text-xs font-extrabold text-[#F59E0B] hover:bg-[#FEF3C7]"
+          <Disclosure
+            summary="Need a hint?"
+            icon={<Lightbulb className="h-4 w-4" aria-hidden="true" />}
           >
-            {showHint ? (
-              "Hide Byto's Hint"
-            ) : (
-              <span className="inline-flex items-center gap-1.5">
-                <Lightbulb className="w-3.5 h-3.5" />
-                <span>Need a Hint from Byto?</span>
-              </span>
-            )}
-          </button>
+            <BytoSays tone="gold">{exercise.hint}</BytoSays>
+          </Disclosure>
         )}
       </div>
-
-      {/* Contextual Hint with Byto Pointing Mascot */}
-      {showHint && exercise.hint && (
-        <div className="flex items-center gap-4 rounded-2xl border border-[#FDE68A] bg-[#FFFBEB] p-4">
-          <img
-            src="/byto pointing.png"
-            alt="Byto pointing helpfully"
-            className="h-16 w-auto shrink-0 object-contain"
-          />
-          <div>
-            <p className="text-xs font-extrabold uppercase tracking-wider text-[#F59E0B]">
-              Byto&apos;s Hint
-            </p>
-            <p className="mt-0.5 text-sm font-semibold text-[#0F2942]">
-              {exercise.hint}
-            </p>
-          </div>
-        </div>
-      )}
 
       {/* =================================================================== */}
       {/* TYPE 1: MULTIPLE CHOICE                                             */}
@@ -270,11 +252,11 @@ export function ExercisePlayer({
             return (
               <>
                 {cfg.scenario && (
-                  <p className="rounded-xl bg-[#F0F7FF] p-3.5 text-sm font-semibold text-[#0F2942]">
+                  <p className="rounded-3xl bg-white p-4 text-base font-semibold leading-relaxed text-[#0F2942]">
                     {cfg.scenario}
                   </p>
                 )}
-                <p className="font-bold text-[#0F2942]">{cfg.question}</p>
+                <p className="text-lg font-extrabold leading-snug text-[#0F2942]">{cfg.question}</p>
                 <div
                   role="radiogroup"
                   aria-label={cfg.question}
@@ -285,10 +267,10 @@ export function ExercisePlayer({
                     return (
                       <label
                         key={opt.id}
-                        className={`flex min-h-[52px] cursor-pointer items-start gap-3.5 rounded-2xl border p-4 transition-colors ${
+                        className={`flex min-h-[60px] cursor-pointer items-center gap-4 rounded-3xl p-4 transition-colors ${
                           isSelected
-                            ? "border-[#1565C0] bg-[#E6F2FF]"
-                            : "border-[#D0E4F7] bg-white hover:bg-[#F5FAFF]"
+                            ? "bg-[#E3F2FD] shadow-[0_4px_0_0_#90CAF9]"
+                            : "bg-white shadow-[0_4px_0_0_#CFE3F8] hover:bg-[#E3F2FD]"
                         }`}
                       >
                         <input
@@ -297,9 +279,9 @@ export function ExercisePlayer({
                           value={opt.id}
                           checked={isSelected}
                           onChange={() => setSelectedOptionId(opt.id)}
-                          className="mt-1 h-4 w-4 accent-[#1565C0]"
+                          className="h-5 w-5 shrink-0 accent-[#1565C0]"
                         />
-                        <span className="text-sm font-bold text-[#0F2942]">
+                        <span className="text-base font-bold leading-snug text-[#0F2942]">
                           {opt.text}
                         </span>
                       </label>
@@ -325,7 +307,7 @@ export function ExercisePlayer({
             return (
               <>
                 {cfg.scenario && (
-                  <p className="rounded-xl bg-[#F0F7FF] p-3.5 text-sm font-semibold text-[#0F2942]">
+                  <p className="rounded-3xl bg-white p-4 text-base font-semibold leading-relaxed text-[#0F2942]">
                     {cfg.scenario}
                   </p>
                 )}
@@ -333,13 +315,13 @@ export function ExercisePlayer({
                   {orderedStepIds.map((id, index) => (
                     <li
                       key={id}
-                      className="flex flex-col justify-between gap-3 rounded-2xl border border-[#D0E4F7] bg-white p-4 sm:flex-row sm:items-center"
+                      className="flex flex-col justify-between gap-3 rounded-3xl bg-white p-4 shadow-[0_4px_0_0_#CFE3F8] sm:flex-row sm:items-center"
                     >
                       <div className="flex items-start gap-3">
-                        <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#1565C0] text-xs font-extrabold text-white">
+                        <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#1565C0] text-sm font-extrabold text-white">
                           {index + 1}
                         </span>
-                        <span className="text-sm font-bold text-[#0F2942]">
+                        <span className="self-center text-base font-bold leading-snug text-[#0F2942]">
                           {stepsMap.get(id) ?? id}
                         </span>
                       </div>
@@ -347,28 +329,20 @@ export function ExercisePlayer({
                         <button
                           type="button"
                           disabled={index === 0}
-                          onClick={() =>
-                            setOrderedStepIds((prev) =>
-                              moveItem(prev, index, "up")
-                            )
-                          }
+                          onClick={() => moveOrderedStep(index, "up")}
                           aria-label={`Move step ${index + 1} up`}
-                          className="min-h-[40px] cursor-pointer rounded-xl border border-[#D0E4F7] bg-[#F0F7FF] px-3 py-1.5 text-xs font-extrabold text-[#0F2942] hover:bg-[#D8EAFB] disabled:cursor-not-allowed disabled:opacity-40"
+                          className="min-h-[44px] cursor-pointer rounded-full bg-[#E3F2FD] px-4 py-2 text-sm font-extrabold text-[#0D47A1] transition-colors hover:bg-[#CFE3F8] disabled:cursor-not-allowed disabled:opacity-40"
                         >
-                          ↑ Move Up
+                          ↑ Up
                         </button>
                         <button
                           type="button"
                           disabled={index === orderedStepIds.length - 1}
-                          onClick={() =>
-                            setOrderedStepIds((prev) =>
-                              moveItem(prev, index, "down")
-                            )
-                          }
+                          onClick={() => moveOrderedStep(index, "down")}
                           aria-label={`Move step ${index + 1} down`}
-                          className="min-h-[40px] cursor-pointer rounded-xl border border-[#D0E4F7] bg-[#F0F7FF] px-3 py-1.5 text-xs font-extrabold text-[#0F2942] hover:bg-[#D8EAFB] disabled:cursor-not-allowed disabled:opacity-40"
+                          className="min-h-[44px] cursor-pointer rounded-full bg-[#E3F2FD] px-4 py-2 text-sm font-extrabold text-[#0D47A1] transition-colors hover:bg-[#CFE3F8] disabled:cursor-not-allowed disabled:opacity-40"
                         >
-                          ↓ Move Down
+                          ↓ Down
                         </button>
                       </div>
                     </li>
@@ -392,25 +366,25 @@ export function ExercisePlayer({
             const exampleOptions = [...pairs].reverse();
             return (
               <>
-                <p className="font-bold text-[#0F2942]">{cfg.prompt}</p>
+                <p className="text-lg font-extrabold leading-snug text-[#0F2942]">{cfg.prompt}</p>
                 <div className="space-y-3">
                   {pairs.map((pair) => (
                     <div
                       key={pair.id}
-                      className="grid grid-cols-1 items-center gap-3 rounded-2xl border border-[#D0E4F7] bg-white p-4 md:grid-cols-12"
+                      className="grid grid-cols-1 items-center gap-3 rounded-3xl bg-white p-4 shadow-[0_4px_0_0_#CFE3F8] md:grid-cols-12"
                     >
                       <div className="md:col-span-4">
-                        <span className="inline-block rounded-lg bg-[#E6F2FF] px-3 py-1.5 text-sm font-extrabold text-[#1565C0]">
+                        <span className="inline-block rounded-full bg-[#E3F2FD] px-4 py-2 text-base font-extrabold text-[#0D47A1]">
                           {pair.concept}
                         </span>
                       </div>
                       <div className="md:col-span-8">
-                        <label className="block text-xs font-bold text-[#47627D] mb-1">
-                          Select matching real-life example for {pair.concept}:
+                        <label className="mb-1 block text-sm font-bold text-[#475569]">
+                          Pick the match for {pair.concept}
                         </label>
                         <DropdownSelect
                           value={conceptMatches[pair.id] || ""}
-                          placeholder="-- Choose matching example --"
+                          placeholder="Choose one"
                           onChange={(val) =>
                             setConceptMatches((prev) => ({
                               ...prev,
@@ -444,23 +418,17 @@ export function ExercisePlayer({
             );
             return (
               <>
-                <p className="rounded-xl bg-[#F0F7FF] p-3.5 text-sm font-semibold text-[#0F2942]">
+                <p className="rounded-3xl bg-white p-4 text-base font-semibold leading-relaxed text-[#0F2942]">
                   {cfg.scenario}
                 </p>
 
-                <div className="overflow-hidden rounded-2xl border-2 border-[#90CAF9] bg-[#F8FBFF] shadow-xs">
-                  {/* Mock Browser/App Window Top Bar */}
-                  <div className="flex items-center justify-between border-b border-[#D0E4F7] bg-white px-4 py-2.5">
-                    <div className="flex items-center gap-2">
-                      <span className="h-3 w-3 rounded-full bg-[#F59E0B]" />
-                      <span className="h-3 w-3 rounded-full bg-[#93C5FD]" />
-                      <span className="h-3 w-3 rounded-full bg-[#1565C0]" />
-                      <span className="ml-2 text-xs font-extrabold uppercase tracking-wider text-[#47627D]">
-                        Interactive UI Inspector: {cfg.interfaceTitle}
-                      </span>
-                    </div>
-                    <span className="rounded-full bg-[#EAF4FF] px-3 py-0.5 text-[11px] font-extrabold text-[#1565C0]">
-                      Click the confusing UI element
+                <div className="overflow-hidden rounded-[2rem] bg-white shadow-[0_4px_0_0_#CFE3F8]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 bg-[#E3F2FD] px-5 py-3">
+                    <span className="text-sm font-extrabold text-[#0D47A1]">
+                      {cfg.interfaceTitle}
+                    </span>
+                    <span className="text-sm font-extrabold text-[#1565C0]">
+                      Tap the confusing part
                     </span>
                   </div>
 
@@ -477,25 +445,25 @@ export function ExercisePlayer({
                           type="button"
                           onClick={() => setSelectedHotspotId(spot.id)}
                           aria-pressed={isSelected}
-                          className={`w-full cursor-pointer rounded-xl border-2 p-4 text-left transition-all ${
+                          className={`w-full cursor-pointer rounded-3xl p-4 text-left transition-colors ${
                             isSelected
-                              ? "border-[#1565C0] bg-[#E6F2FF] shadow-sm"
-                              : "border-[#D0E4F7] bg-white hover:border-[#90CAF9]"
+                              ? "bg-[#E3F2FD] shadow-[0_4px_0_0_#90CAF9]"
+                              : "bg-[#F3F8FE] shadow-[0_4px_0_0_#CFE3F8] hover:bg-[#E3F2FD]"
                           }`}
                         >
                           <div className="flex items-center justify-between">
-                            <span className="rounded-md bg-[#F3F8FE] px-2 py-0.5 text-[11px] font-extrabold uppercase text-[#1565C0]">
-                              {spot.label} ({spot.elementType})
+                            <span className="rounded-full bg-white px-3 py-1 text-xs font-extrabold text-[#1565C0]">
+                              {spot.label}
                             </span>
-                            <span className="text-xs font-extrabold text-[#1565C0]">
-                              {isSelected ? "● Selected for Inspection" : "○ Inspect"}
+                            <span className="text-sm font-extrabold text-[#1565C0]">
+                              {isSelected ? "● Picked" : "○ Tap"}
                             </span>
                           </div>
-                          <p className="mt-2 font-mono text-sm font-extrabold text-[#0F2942]">
+                          <p className="mt-2 text-base font-extrabold text-[#0F2942]">
                             {spot.displayContent}
                           </p>
                           {spot.subtext && (
-                            <p className="mt-0.5 text-xs text-[#47627D]">
+                            <p className="mt-0.5 text-sm font-semibold text-[#475569]">
                               {spot.subtext}
                             </p>
                           )}
@@ -506,21 +474,21 @@ export function ExercisePlayer({
                 </div>
 
                 {passed && chosenSpot?.improvedVersion && (
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 rounded-2xl border-2 border-[#1565C0]/30 bg-[#EAF4FF] p-4">
-                    <div className="rounded-xl bg-white p-3 border border-[#F59E0B]/40">
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#F59E0B]">
-                        Before (Confusing Jargon)
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="rounded-3xl bg-[#FFF4D6] p-4">
+                      <span className="text-xs font-extrabold text-[#92400E]">
+                        Before
                       </span>
-                      <p className="mt-1 font-mono text-xs font-extrabold text-[#0F2942] line-through">
+                      <p className="mt-1 text-base font-bold text-[#0F2942] line-through decoration-[#F59E0B]">
                         {chosenSpot.displayContent}
                       </p>
                     </div>
-                    <div className="rounded-xl bg-white p-3 border border-[#1565C0]/40">
-                      <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-[#1565C0]">
-                        <Sparkles className="w-3.5 h-3.5 text-[#1565C0]" />
-                        <span>After (Clear HCI Redesign)</span>
+                    <div className="rounded-3xl bg-[#E4F7EC] p-4">
+                      <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#166534]">
+                        <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>After</span>
                       </span>
-                      <p className="mt-1 font-mono text-xs font-extrabold text-[#0F2942]">
+                      <p className="mt-1 text-base font-bold text-[#0F2942]">
                         {chosenSpot.improvedVersion}
                       </p>
                     </div>
@@ -541,12 +509,12 @@ export function ExercisePlayer({
             const cfg = exercise.config as ChooseDesignConfig;
             return (
               <>
-                <div className="rounded-xl bg-[#F0F7FF] p-4 space-y-1">
-                  <p className="text-sm font-bold text-[#0F2942]">
-                    Scenario: {cfg.scenario}
+                <div className="space-y-1 rounded-3xl bg-white p-4">
+                  <p className="text-base font-bold leading-relaxed text-[#0F2942]">
+                    {cfg.scenario}
                   </p>
-                  <p className="text-xs font-semibold text-[#1565C0]">
-                    People&apos;s Real Need: {cfg.personNeed}
+                  <p className="text-sm font-extrabold text-[#1565C0]">
+                    They need: {cfg.personNeed}
                   </p>
                 </div>
 
@@ -559,36 +527,36 @@ export function ExercisePlayer({
                         type="button"
                         onClick={() => setSelectedDesignId(opt.id)}
                         aria-pressed={isSelected}
-                        className={`flex flex-col justify-between cursor-pointer rounded-2xl border-2 p-4 text-left transition-all ${
+                        className={`flex cursor-pointer flex-col justify-between rounded-3xl p-5 text-left transition-colors ${
                           isSelected
-                            ? "border-[#1565C0] bg-[#E6F2FF]"
-                            : "border-[#D0E4F7] bg-white hover:bg-[#F5FAFF]"
+                            ? "bg-[#E3F2FD] shadow-[0_4px_0_0_#90CAF9]"
+                            : "bg-white shadow-[0_4px_0_0_#CFE3F8] hover:bg-[#E3F2FD]"
                         }`}
                       >
                         <div>
-                          <span className="inline-block rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-[11px] font-extrabold text-[#F59E0B]">
+                          <span className="inline-block rounded-full bg-[#FFF4D6] px-3 py-1 text-xs font-extrabold text-[#92400E]">
                             {opt.badge}
                           </span>
-                          <h4 className="mt-2 text-base font-extrabold text-[#0F2942]">
+                          <h3 className="mt-2 text-lg font-extrabold text-[#0F2942]">
                             {opt.title}
-                          </h4>
-                          <p className="mt-1 text-xs text-[#47627D]">
+                          </h3>
+                          <p className="mt-1 text-sm font-semibold text-[#475569]">
                             {opt.summary}
                           </p>
-                          <ul className="mt-3 space-y-1 text-xs font-semibold text-[#0F2942]">
+                          <ul className="mt-3 space-y-1 text-sm font-semibold text-[#0F2942]">
                             {(opt.details ?? []).map((d, i) => (
                               <li key={i}>• {d}</li>
                             ))}
                           </ul>
                         </div>
-                        <div className="mt-4 pt-2 border-t border-[#D0E4F7] text-xs font-extrabold text-[#1565C0] inline-flex items-center gap-1.5">
+                        <div className="mt-4 inline-flex items-center gap-1.5 text-sm font-extrabold text-[#1565C0]">
                           {isSelected ? (
                             <>
-                              <Check className="w-3.5 h-3.5" />
-                              <span>Selected Design</span>
+                              <Check className="h-4 w-4" strokeWidth={3} />
+                              <span>Picked</span>
                             </>
                           ) : (
-                            <span>Select This Idea</span>
+                            <span>Pick this one</span>
                           )}
                         </div>
                       </button>
@@ -596,15 +564,15 @@ export function ExercisePlayer({
                   })}
                 </div>
 
-                <div className="space-y-3 rounded-2xl border border-[#D0E4F7] bg-[#F5FAFF] p-4">
-                  <p className="text-sm font-extrabold text-[#0F2942]">
-                    Step 2: Explain WHY this choice helps the people best:
+                <div className="space-y-3 rounded-[2rem] bg-white/70 p-5">
+                  <p className="text-lg font-extrabold text-[#0F2942]">
+                    Why does it help?
                   </p>
                   <div className="space-y-2">
                     {(cfg.reasons ?? []).map((r) => (
                       <label
                         key={r.id}
-                        className="flex cursor-pointer items-start gap-3 rounded-xl border border-[#D0E4F7] bg-white p-3"
+                        className="flex min-h-[56px] cursor-pointer items-center gap-3 rounded-3xl bg-white p-4 shadow-[0_3px_0_0_#CFE3F8]"
                       >
                         <input
                           type="radio"
@@ -612,24 +580,24 @@ export function ExercisePlayer({
                           value={r.id}
                           checked={selectedReasonId === r.id}
                           onChange={() => setSelectedReasonId(r.id)}
-                          className="mt-1 h-4 w-4 accent-[#1565C0]"
+                          className="h-5 w-5 shrink-0 accent-[#1565C0]"
                         />
-                        <span className="text-xs font-bold text-[#0F2942]">
+                        <span className="text-base font-bold leading-snug text-[#0F2942]">
                           {r.text}
                         </span>
                       </label>
                     ))}
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#47627D] mb-1">
-                      Optional: Add your own note about why this works in real life:
+                    <label className="mb-1 block text-sm font-bold text-[#475569]">
+                      Add your own note (optional)
                     </label>
                     <input
                       type="text"
                       value={designExplanation}
                       onChange={(e) => setDesignExplanation(e.target.value)}
                       placeholder="e.g., Washable labels don't get ruined by paint..."
-                      className="min-h-[44px] w-full rounded-xl border border-[#D0E4F7] bg-white px-3.5 py-2 text-sm text-[#0F2942]"
+                      className="min-h-[48px] w-full rounded-full bg-white px-5 py-2 text-base font-semibold text-[#0F2942] shadow-[0_3px_0_0_#CFE3F8] outline-none focus:ring-2 focus:ring-[#1565C0]/30"
                     />
                   </div>
                 </div>
@@ -651,47 +619,42 @@ export function ExercisePlayer({
             );
             return (
               <>
-                <div className="rounded-xl bg-[#F0F7FF] p-4 space-y-1">
-                  <p className="text-sm font-bold text-[#0F2942]">
+                <div className="space-y-1 rounded-3xl bg-white p-4">
+                  <p className="text-base font-bold leading-relaxed text-[#0F2942]">
                     Goal: {cfg.goalDescription}
                   </p>
-                  <p className="text-xs font-semibold text-[#47627D]">
-                    Starting state: {cfg.initialStateDescription}
+                  <p className="text-sm font-semibold text-[#475569]">
+                    Start: {cfg.initialStateDescription}
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
                   {/* Available Instruction Blocks Palette */}
-                  <div className="rounded-2xl border border-[#D0E4F7] bg-[#F5FAFF] p-4 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <h4 className="text-sm font-extrabold text-[#0F2942]">
-                        Available Instruction Blocks
-                      </h4>
-                      <span className="text-xs font-semibold text-[#47627D]">
-                        Click &quot;+ Add&quot; to place in program
-                      </span>
-                    </div>
+                  <div className="space-y-3 rounded-[2rem] bg-white/70 p-5">
+                    <h3 className="text-lg font-extrabold text-[#0F2942]">
+                      Blocks
+                    </h3>
                     <div className="space-y-2.5">
                       {(cfg.availableBlocks ?? []).map((blk) => {
                         const alreadyAdded = programBlockIds.includes(blk.id);
                         const catBadge =
                           blk.category === "loop"
-                            ? "bg-[#FEF3C7] text-[#F59E0B]"
+                            ? "bg-[#FFF4D6] text-[#92400E]"
                             : blk.category === "condition"
-                            ? "bg-[#F3E8FF] text-[#6B21A8]"
-                            : "bg-[#E6F2FF] text-[#1565C0]";
+                            ? "bg-[#E4F7EC] text-[#166534]"
+                            : "bg-[#E3F2FD] text-[#0D47A1]";
                         return (
                           <div
                             key={blk.id}
-                            className="flex items-center justify-between gap-2 rounded-xl border border-[#D0E4F7] bg-white p-3"
+                            className="flex items-center justify-between gap-3 rounded-3xl bg-white p-3 pl-4 shadow-[0_3px_0_0_#CFE3F8]"
                           >
                             <div>
                               <span
-                                className={`inline-block rounded-md px-2 py-0.5 text-[10px] font-extrabold uppercase ${catBadge}`}
+                                className={`inline-block rounded-full px-3 py-0.5 text-xs font-extrabold ${catBadge}`}
                               >
                                 {blk.category}
                               </span>
-                              <p className="mt-1 font-mono text-xs font-bold text-[#0F2942]">
+                              <p className="mt-1 font-mono text-sm font-bold text-[#0F2942]">
                                 {blk.label}
                               </p>
                             </div>
@@ -701,15 +664,15 @@ export function ExercisePlayer({
                               onClick={() =>
                                 setProgramBlockIds((prev) => [...prev, blk.id])
                               }
-                              className="min-h-[40px] shrink-0 cursor-pointer rounded-xl bg-[#1565C0] px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#0D47A1] disabled:cursor-not-allowed disabled:bg-[#CBD5E1]"
+                              className="min-h-[44px] shrink-0 cursor-pointer rounded-full bg-[#1565C0] px-4 py-2 text-sm font-extrabold text-white transition-colors hover:bg-[#0D47A1] disabled:cursor-not-allowed disabled:bg-[#CBD5E1] disabled:text-[#64748B]"
                             >
                               {alreadyAdded ? (
                                 <span className="inline-flex items-center gap-1">
                                   <span>Added</span>
-                                  <Check className="w-3 h-3" />
+                                  <Check className="h-4 w-4" strokeWidth={3} />
                                 </span>
                               ) : (
-                                "+ Add Step"
+                                "+ Add"
                               )}
                             </button>
                           </div>
@@ -719,11 +682,11 @@ export function ExercisePlayer({
                   </div>
 
                   {/* Active Program Workspace */}
-                  <div className="rounded-2xl border-2 border-[#1565C0] bg-white p-4 space-y-3">
+                  <div className="space-y-3 rounded-[2rem] bg-white p-5 shadow-[0_4px_0_0_#90CAF9]">
                     <div className="flex items-center justify-between">
-                      <h4 className="text-sm font-extrabold text-[#0F2942]">
-                        Your Program Sequence ({programBlockIds.length} steps)
-                      </h4>
+                      <h3 className="text-lg font-extrabold text-[#0F2942]">
+                        Your program
+                      </h3>
                       {programBlockIds.length > 0 && (
                         <button
                           type="button"
@@ -731,18 +694,16 @@ export function ExercisePlayer({
                             setProgramBlockIds([]);
                             setOutputLines([]);
                           }}
-                          className="cursor-pointer text-xs font-extrabold text-[#B91C1C] hover:underline"
+                          className="min-h-[44px] cursor-pointer px-2 text-sm font-extrabold text-[#92400E] hover:underline"
                         >
-                          Reset Program
+                          Start over
                         </button>
                       )}
                     </div>
 
                     {programBlockIds.length === 0 ? (
-                      <div className="rounded-xl border border-dashed border-[#90CAF9] bg-[#F5FAFF] p-6 text-center text-xs font-semibold text-[#47627D]">
-                        Your program is empty. Click{" "}
-                        <strong>+ Add Step</strong> on the blocks on the left to
-                        build your sequence!
+                      <div className="rounded-3xl bg-[#F3F8FE] p-6 text-center text-base font-semibold text-[#475569]">
+                        Tap <strong>+ Add</strong> on a block to start.
                       </div>
                     ) : (
                       <ol className="space-y-2">
@@ -752,13 +713,13 @@ export function ExercisePlayer({
                           return (
                             <li
                               key={`${id}-${idx}`}
-                              className="flex flex-col justify-between gap-2 rounded-xl border border-[#D0E4F7] bg-[#F5FAFF] p-3 sm:flex-row sm:items-center"
+                              className="flex flex-wrap items-center justify-between gap-2 rounded-3xl bg-[#F3F8FE] p-3 pl-4"
                             >
                               <div className="flex items-center gap-2.5">
-                                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#1565C0] text-xs font-extrabold text-white">
+                                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#1565C0] text-sm font-extrabold text-white">
                                   {idx + 1}
                                 </span>
-                                <code className="text-xs font-extrabold text-[#0F2942]">
+                                <code className="text-sm font-extrabold text-[#0F2942]">
                                   {blk.label}
                                 </code>
                               </div>
@@ -772,7 +733,7 @@ export function ExercisePlayer({
                                     )
                                   }
                                   aria-label={`Move block ${idx + 1} up`}
-                                  className="min-h-[36px] cursor-pointer rounded-lg border border-[#D0E4F7] bg-white px-2.5 py-1 text-xs font-bold text-[#0F2942] disabled:opacity-40"
+                                  className="min-h-[44px] min-w-[44px] cursor-pointer rounded-full bg-white px-3 py-1 text-sm font-extrabold text-[#0F2942] shadow-[0_3px_0_0_#CFE3F8] hover:bg-[#E3F2FD] disabled:opacity-40"
                                 >
                                   ↑
                                 </button>
@@ -787,7 +748,7 @@ export function ExercisePlayer({
                                     )
                                   }
                                   aria-label={`Move block ${idx + 1} down`}
-                                  className="min-h-[36px] cursor-pointer rounded-lg border border-[#D0E4F7] bg-white px-2.5 py-1 text-xs font-bold text-[#0F2942] disabled:opacity-40"
+                                  className="min-h-[44px] min-w-[44px] cursor-pointer rounded-full bg-white px-3 py-1 text-sm font-extrabold text-[#0F2942] shadow-[0_3px_0_0_#CFE3F8] hover:bg-[#E3F2FD] disabled:opacity-40"
                                 >
                                   ↓
                                 </button>
@@ -799,9 +760,9 @@ export function ExercisePlayer({
                                     )
                                   }
                                   aria-label={`Remove block ${idx + 1}`}
-                                  className="min-h-[36px] cursor-pointer rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-2.5 py-1 text-xs font-bold text-[#B91C1C] flex items-center justify-center"
+                                  className="flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full bg-[#FFF4D6] px-3 py-1 text-sm font-bold text-[#92400E] hover:bg-[#FDE7A8]"
                                 >
-                                  <X className="w-3.5 h-3.5 text-[#B91C1C]" />
+                                  <X className="h-4 w-4 text-[#92400E]" />
                                 </button>
                               </div>
                             </li>
@@ -813,32 +774,32 @@ export function ExercisePlayer({
                 </div>
 
                 {/* Live Visual Classroom Stage + Simulator Output Console */}
-                <div className="rounded-2xl border-2 border-[#DCEBFA] bg-[#F8FBFF] p-5 space-y-4">
+                <div className="space-y-4 rounded-[2rem] bg-[#E3F2FD] p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-extrabold uppercase tracking-wider text-[#1565C0]">
-                      Live Visual Classroom Stage
-                    </span>
-                    <span className="rounded-full bg-white px-3 py-1 text-[11px] font-extrabold text-[#0F2942] shadow-2xs">
+                    <h3 className="text-lg font-extrabold text-[#0D47A1]">
+                      Watch it run
+                    </h3>
+                    <span className="rounded-full bg-white px-4 py-1.5 text-sm font-extrabold text-[#0F2942]">
                       {passed
-                        ? "✓ Program Running Smoothly!"
-                        : `${programBlockIds.length} / ${(cfg.correctSequenceIds ?? []).length} blocks placed`}
+                        ? "✓ It works!"
+                        : `${programBlockIds.length} of ${(cfg.correctSequenceIds ?? []).length} blocks`}
                     </span>
                   </div>
 
                   {/* Lesson 3.1 Visual Stage: Room 4B Startup Sequence */}
                   {programBlockIds.some((id) => id.startsWith("cmd-")) ||
                   (cfg.correctSequenceIds ?? [])[0]?.startsWith("cmd-") ? (
-                    <div className="rounded-2xl border border-[#D0E4F7] bg-white p-4 space-y-3">
+                    <div className="space-y-3 rounded-3xl bg-white p-4">
                       <div
-                        className={`rounded-xl px-4 py-2.5 text-xs font-extrabold transition-all ${
+                        className={`rounded-full px-5 py-3 text-sm font-extrabold transition-colors ${
                           programBlockIds.includes("cmd-banner")
                             ? "bg-[#1565C0] text-white"
-                            : "bg-slate-100 text-slate-400"
+                            : "bg-[#F3F8FE] text-[#5A718A]"
                         }`}
                       >
                         {programBlockIds.includes("cmd-banner")
                           ? '👋 Banner: "Pick 1 job to help Room 4B!"'
-                          : "Banner waiting for show_banner()..."}
+                          : "Banner is waiting..."}
                       </div>
 
                       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -856,23 +817,23 @@ export function ExercisePlayer({
                           return (
                             <div
                               key={job}
-                              className={`rounded-xl border p-3 text-center space-y-2 transition-all ${
+                              className={`space-y-2 rounded-3xl p-3 text-center transition-colors ${
                                 shown
-                                  ? "border-[#93C5FD] bg-[#F3F8FE]"
-                                  : "border-dashed border-slate-200 bg-slate-50 opacity-50"
+                                  ? "bg-[#E3F2FD]"
+                                  : "bg-[#F3F8FE] opacity-60"
                               }`}
                             >
-                              <p className="text-xs font-extrabold text-[#0F2942]">
-                                {shown ? job : "Card Hidden"}
+                              <p className="text-sm font-extrabold text-[#0F2942]">
+                                {shown ? job : "Hidden"}
                               </p>
                               <span
-                                className={`inline-block rounded-full px-2.5 py-1 text-[10px] font-extrabold ${
+                                className={`inline-block rounded-full px-3 py-1 text-xs font-extrabold ${
                                   enabled
                                     ? "bg-[#1565C0] text-white"
-                                    : "bg-slate-200 text-slate-500"
+                                    : "bg-white text-[#5A718A]"
                                 }`}
                               >
-                                {enabled ? "Volunteer →" : "Button Off"}
+                                {enabled ? "Volunteer →" : "Button off"}
                               </span>
                             </div>
                           );
@@ -881,7 +842,7 @@ export function ExercisePlayer({
                     </div>
                   ) : (cfg.correctSequenceIds ?? [])[0]?.startsWith("loop-") ? (
                     /* Lesson 3.2 Visual Stage: 4 Table Caddies Loop */
-                    <div className="rounded-2xl border border-[#D0E4F7] bg-white p-4 space-y-3">
+                    <div className="space-y-3 rounded-3xl bg-white p-4">
                       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                         {[1, 2, 3, 4].map((tableNum) => {
                           const hasLoop =
@@ -893,24 +854,24 @@ export function ExercisePlayer({
                           return (
                             <div
                               key={tableNum}
-                              className={`rounded-xl border-2 p-3 text-center space-y-1.5 transition-all ${
+                              className={`space-y-1.5 rounded-3xl p-3 text-center transition-colors ${
                                 hasBadge
-                                  ? "border-[#1565C0] bg-[#EAF4FF]"
+                                  ? "bg-[#E4F7EC]"
                                   : hasCheck
-                                  ? "border-[#93C5FD] bg-[#F3F8FE]"
-                                  : "border-slate-200 bg-slate-50"
+                                  ? "bg-[#E3F2FD]"
+                                  : "bg-[#F3F8FE]"
                               }`}
                             >
-                              <p className="text-xs font-extrabold text-[#0F2942]">
+                              <p className="text-sm font-extrabold text-[#0F2942]">
                                 Table {tableNum}
                               </p>
-                              <p className="text-[11px] font-bold text-[#47627D]">
+                              <p className="text-xs font-bold text-[#475569]">
                                 {hasCheck
-                                  ? "Markers Capped"
-                                  : "Waiting for loop..."}
+                                  ? "Markers capped"
+                                  : "Waiting..."}
                               </p>
                               {hasBadge && (
-                                <span className="inline-block rounded-full bg-[#1565C0] px-2.5 py-0.5 text-[10px] font-extrabold text-white">
+                                <span className="inline-block rounded-full bg-[#166534] px-3 py-0.5 text-xs font-extrabold text-white">
                                   ★ Tidy!
                                 </span>
                               )}
@@ -919,53 +880,53 @@ export function ExercisePlayer({
                         })}
                       </div>
                       <div
-                        className={`rounded-xl px-4 py-2 text-center text-xs font-extrabold ${
+                        className={`rounded-full px-5 py-3 text-center text-sm font-extrabold ${
                           programBlockIds[programBlockIds.length - 1] ===
                             "loop-finish" && programBlockIds.length === 4
-                            ? "bg-amber-100 text-amber-900 border border-amber-300"
-                            : "bg-slate-100 text-slate-400"
+                            ? "bg-[#FFF4D6] text-[#92400E]"
+                            : "bg-[#F3F8FE] text-[#5A718A]"
                         }`}
                       >
                         {programBlockIds.includes("loop-finish")
                           ? '📢 Final Banner: "All 4 tables are ready for dismissal!"'
-                          : "Final dismissal banner waiting for announce()..."}
+                          : "Final banner is waiting..."}
                       </div>
                     </div>
                   ) : (
                     /* Lesson 3.3 Visual Stage: If / Else Plant Sensor */
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <div
-                        className={`rounded-xl border-2 p-3.5 space-y-1 ${
+                        className={`space-y-1 rounded-3xl p-4 transition-colors ${
                           programBlockIds.includes("cond-if") &&
                           programBlockIds.includes("cond-then")
-                            ? "border-[#1565C0] bg-[#EAF4FF]"
-                            : "border-slate-200 bg-white"
+                            ? "bg-[#E3F2FD]"
+                            : "bg-white"
                         }`}
                       >
-                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#1565C0]">
-                          Branch 1 · 3:02 PM (Maya Taps when OPEN)
+                        <span className="text-xs font-extrabold text-[#1565C0]">
+                          IF · 3:02 PM · Maya taps when OPEN
                         </span>
-                        <p className="text-xs font-extrabold text-[#0F2942]">
+                        <p className="text-sm font-extrabold text-[#0F2942]">
                           {programBlockIds.includes("cond-then")
                             ? '🪴 Status: Claimed → "Grab the blue watering can!"'
-                            : "Waiting for IF branch..."}
+                            : "Waiting for the IF..."}
                         </p>
                       </div>
                       <div
-                        className={`rounded-xl border-2 p-3.5 space-y-1 ${
+                        className={`space-y-1 rounded-3xl p-4 transition-colors ${
                           programBlockIds.includes("cond-else") &&
                           programBlockIds.includes("cond-else-body")
-                            ? "border-amber-300 bg-amber-50"
-                            : "border-slate-200 bg-white"
+                            ? "bg-[#FFF4D6]"
+                            : "bg-white"
                         }`}
                       >
-                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-900">
-                          Branch 2 · 3:05 PM (Leo Taps when DONE)
+                        <span className="text-xs font-extrabold text-[#92400E]">
+                          ELSE · 3:05 PM · Leo taps when DONE
                         </span>
-                        <p className="text-xs font-extrabold text-[#0F2942]">
+                        <p className="text-sm font-extrabold text-[#0F2942]">
                           {programBlockIds.includes("cond-else-body")
                             ? '📚 Protected! → "Already watered! Try stacking storybooks."'
-                            : "Waiting for ELSE branch..."}
+                            : "Waiting for the ELSE..."}
                         </p>
                       </div>
                     </div>
@@ -974,13 +935,13 @@ export function ExercisePlayer({
 
                 {/* Constrained Simulator Output Console */}
                 {outputLines.length > 0 && (
-                  <div className="rounded-2xl border border-[#1E293B] bg-[#0F172A] p-4 text-white">
-                    <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#93C5FD]">
-                      Playground Simulator Output
+                  <div className="rounded-[2rem] bg-white p-5 shadow-[0_4px_0_0_#CFE3F8]">
+                    <p className="text-sm font-extrabold text-[#1565C0]">
+                      What your program said
                     </p>
-                    <ul className="mt-2 space-y-1 font-mono text-xs">
+                    <ul className="mt-2 space-y-1 font-mono text-sm">
                       {outputLines.map((line, i) => (
-                        <li key={i} className="text-[#E2E8F0]">
+                        <li key={i} className="text-[#0F2942]">
                           {line}
                         </li>
                       ))}
@@ -1002,11 +963,11 @@ export function ExercisePlayer({
             const cfg = exercise.config as MiniProjectConfig;
             return (
               <>
-                <div className="rounded-2xl bg-[#F0F7FF] p-4 space-y-1">
-                  <p className="text-sm font-extrabold text-[#0F2942]">
-                    Mini-Project: {cfg.projectTitle}
+                <div className="space-y-1 rounded-3xl bg-white p-4">
+                  <p className="text-lg font-extrabold text-[#0F2942]">
+                    {cfg.projectTitle}
                   </p>
-                  <p className="text-xs font-semibold text-[#47627D]">
+                  <p className="text-base font-semibold leading-relaxed text-[#475569]">
                     {cfg.scenario} — <strong>For:</strong> {cfg.whoNeedsIt}
                   </p>
                 </div>
@@ -1023,25 +984,25 @@ export function ExercisePlayer({
                     (o) => o.id === projectChoices[cfg.designChoices[2].id]
                   );
                   return (
-                    <div className="rounded-2xl border-2 border-[#93C5FD] bg-white p-5 shadow-xs space-y-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6F0FA] pb-2.5">
-                        <span className="text-xs font-extrabold uppercase tracking-wider text-[#1565C0]">
-                          Live Prototype Preview · Room 4B Board
-                        </span>
-                        <span className="text-[11px] font-bold text-[#5A718A]">
-                          Updates live as you pick options below!
+                    <div className="space-y-3 rounded-[2rem] bg-[#E3F2FD] p-5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="text-lg font-extrabold text-[#0D47A1]">
+                          Your board
+                        </h3>
+                        <span className="text-sm font-bold text-[#475569]">
+                          Changes as you pick
                         </span>
                       </div>
 
-                      <div className="flex flex-col justify-between gap-4 rounded-2xl bg-[#F3F8FE] p-4 sm:flex-row sm:items-center">
+                      <div className="flex flex-col justify-between gap-4 rounded-3xl bg-white p-4 sm:flex-row sm:items-center">
                         <div className="space-y-1">
-                          <p className="text-sm font-extrabold text-[#0F2942]">
+                          <p className="text-base font-extrabold text-[#0F2942]">
                             {chosenTitleOpt
                               ? chosenTitleOpt.text
-                              : "Select a Task Card Title in #1 below..."}
+                              : "Pick a card title below"}
                           </p>
                           <span
-                            className={`inline-block rounded-full px-3 py-0.5 text-xs font-extrabold ${
+                            className={`inline-block rounded-full px-3 py-1 text-sm font-extrabold ${
                               chosenFbOpt?.isClear
                                 ? "bg-[#1565C0] text-white"
                                 : "bg-slate-200 text-slate-600"
@@ -1049,12 +1010,12 @@ export function ExercisePlayer({
                           >
                             {chosenFbOpt
                               ? chosenFbOpt.text
-                              : "Status feedback preview..."}
+                              : "Status message"}
                           </span>
                         </div>
 
                         <span
-                          className={`rounded-full px-4 py-2 text-xs font-extrabold ${
+                          className={`rounded-full px-5 py-2.5 text-sm font-extrabold ${
                             chosenBtnOpt?.isClear
                               ? "bg-[#1565C0] text-white"
                               : "bg-slate-300 text-slate-800"
@@ -1062,7 +1023,7 @@ export function ExercisePlayer({
                         >
                           {chosenBtnOpt
                             ? chosenBtnOpt.text
-                            : "[ Action Button ]"}
+                            : "Action button"}
                         </span>
                       </div>
                     </div>
@@ -1071,15 +1032,15 @@ export function ExercisePlayer({
 
                 {/* Part A: Design Decisions */}
                 <div className="space-y-4">
-                  <h4 className="text-base font-extrabold text-[#0F2942]">
-                    Part A: Choose Clear Labels &amp; Feedback
-                  </h4>
+                  <h3 className="text-lg font-extrabold text-[#0F2942]">
+                    1. Pick clear words
+                  </h3>
                   {(cfg.designChoices ?? []).map((group) => (
                     <div
                       key={group.id}
-                      className="rounded-2xl border border-[#D0E4F7] bg-white p-4 space-y-2.5"
+                      className="space-y-3 rounded-[2rem] bg-white p-5 shadow-[0_4px_0_0_#CFE3F8]"
                     >
-                      <p className="text-sm font-extrabold text-[#1565C0]">
+                      <p className="text-base font-extrabold text-[#1565C0]">
                         {group.areaLabel}
                       </p>
                       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -1089,10 +1050,10 @@ export function ExercisePlayer({
                           return (
                             <label
                               key={opt.id}
-                              className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 ${
+                              className={`flex min-h-[56px] cursor-pointer items-center gap-3 rounded-3xl p-4 transition-colors ${
                                 isSelected
-                                  ? "border-[#1565C0] bg-[#E6F2FF]"
-                                  : "border-[#D0E4F7] bg-[#F5FAFF]"
+                                  ? "bg-[#E3F2FD] shadow-[0_3px_0_0_#90CAF9]"
+                                  : "bg-[#F3F8FE] hover:bg-[#E3F2FD]"
                               }`}
                             >
                               <input
@@ -1106,9 +1067,9 @@ export function ExercisePlayer({
                                     [group.id]: opt.id,
                                   }))
                                 }
-                                className="mt-1 h-4 w-4 accent-[#1565C0]"
+                                className="h-5 w-5 shrink-0 accent-[#1565C0]"
                               />
-                              <span className="text-xs font-bold text-[#0F2942]">
+                              <span className="text-base font-bold leading-snug text-[#0F2942]">
                                 {opt.text}
                               </span>
                             </label>
@@ -1120,21 +1081,17 @@ export function ExercisePlayer({
                 </div>
 
                 {/* Part B: Creator Testing Checklist */}
-                <div className="space-y-3 rounded-2xl border border-[#D0E4F7] bg-[#F5FAFF] p-5">
-                  <h4 className="text-base font-extrabold text-[#0F2942]">
-                    Part B: Thoughtful Creator Testing Checklist
-                  </h4>
-                  <p className="text-xs text-[#47627D]">
-                    Check off each step as you verify your Classroom Task Board
-                    design:
-                  </p>
+                <div className="space-y-3 rounded-[2rem] bg-white/70 p-5">
+                  <h3 className="text-lg font-extrabold text-[#0F2942]">
+                    2. Check your design
+                  </h3>
                   <div className="space-y-2.5">
                     {(cfg.checklistTasks ?? []).map((task) => {
                       const isChecked = checkedTasks.includes(task.id);
                       return (
                         <label
                           key={task.id}
-                          className="flex cursor-pointer items-start gap-3 rounded-xl border border-[#D0E4F7] bg-white p-3.5"
+                          className="flex min-h-[64px] cursor-pointer items-center gap-4 rounded-3xl bg-white p-4 shadow-[0_3px_0_0_#CFE3F8]"
                         >
                           <input
                             type="checkbox"
@@ -1148,13 +1105,13 @@ export function ExercisePlayer({
                                 );
                               }
                             }}
-                            className="mt-1 h-4 w-4 accent-[#1565C0]"
+                            className="h-5 w-5 shrink-0 accent-[#1565C0]"
                           />
                           <div>
-                            <span className="block text-sm font-extrabold text-[#0F2942]">
+                            <span className="block text-base font-extrabold text-[#0F2942]">
                               {task.label}
                             </span>
-                            <span className="block text-xs text-[#47627D]">
+                            <span className="block text-sm font-semibold text-[#475569]">
                               {task.detail}
                             </span>
                           </div>
@@ -1170,62 +1127,48 @@ export function ExercisePlayer({
       )}
 
       {/* Submit / Run Button */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
+      <div className="flex flex-wrap items-center gap-4">
         <button
           type="button"
           onClick={handleSubmit}
           disabled={submitting}
-          className="min-h-[48px] cursor-pointer rounded-xl bg-[#1565C0] px-6 py-3 text-sm font-extrabold text-white shadow-sm hover:bg-[#0D47A1] disabled:opacity-50"
+          className={`${bigButtonClass} cursor-pointer disabled:opacity-60`}
         >
           {submitting ? (
             "Checking..."
           ) : exercise.type === "coding_blocks" ? (
-            <span className="inline-flex items-center gap-2">
-              <Play className="w-4 h-4 fill-white" />
-              <span>Run Program &amp; Check</span>
-            </span>
+            <>
+              <Play className="h-5 w-5 fill-white" aria-hidden="true" />
+              Run it
+            </>
           ) : passed ? (
-            <span className="inline-flex items-center gap-2">
-              <RotateCcw className="w-4 h-4" />
-              <span>Check Again / Retry Anytime</span>
-            </span>
+            <>
+              <RotateCcw className="h-5 w-5" aria-hidden="true" />
+              Try again
+            </>
           ) : (
-            "Check My Answer"
+            "Check my answer"
           )}
         </button>
-
-        <span className="text-xs font-semibold text-[#47627D]">
-          Retries are always free and encouraged—experiment and learn!
+        <span className="text-sm font-bold text-[#475569]">
+          Try as many times as you like.
         </span>
       </div>
 
-      {/* Feedback Banner */}
-      {feedback && (
-        <div
-          role="status"
-          aria-live="polite"
-          className={`rounded-2xl border p-5 ${
-            passed
-              ? "border-[#93C5FD] bg-[#EAF4FF] text-[#0F2942]"
-              : "border-[#FDE68A] bg-[#FFFBEB] text-[#78350F]"
-          }`}
-        >
-          <p className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider">
-            {passed ? (
-              <>
-                <CheckCircle2 className="w-4 h-4 text-[#1565C0]" />
-                <span>Exercise Completed! Why this works:</span>
-              </>
-            ) : (
-              <>
-                <Lightbulb className="w-4 h-4 text-amber-600" />
-                <span>Let's look closer (Try again anytime):</span>
-              </>
-            )}
-          </p>
-          <p className="mt-1 text-sm font-bold">{feedback}</p>
-        </div>
-      )}
+      {/* Feedback from Byto */}
+      <div role="status" aria-live="polite">
+        {feedback && (
+          <BytoSays
+            tone={passed ? "blue" : "gold"}
+            pose={passed ? "happy" : "pointing"}
+          >
+            <span className="mb-1 block text-sm font-extrabold text-[#1565C0]">
+              {passed ? "Nice! Here is why it works" : "Not yet. Look closer"}
+            </span>
+            {feedback}
+          </BytoSays>
+        )}
+      </div>
     </section>
   );
 }

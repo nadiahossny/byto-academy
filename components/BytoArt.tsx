@@ -3,7 +3,6 @@ import {
   AlertTriangle,
   CheckCircle2,
   XCircle,
-  Sparkles,
   Droplets,
   Smartphone,
   Tag,
@@ -564,69 +563,45 @@ export function LessonVisualStoryboard({ lessonSlug }: { lessonSlug: string }) {
 
   return (
     <div
-      aria-label="3-Panel Visual Lesson Storyboard"
-      className="rounded-3xl border-2 border-[#DCEBFA] bg-white p-5 sm:p-6 shadow-xs space-y-4"
+      role="group"
+      aria-label="Story in 3 pictures"
+      className="rounded-[2rem] bg-[#F3F8FE] p-4 sm:p-6"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EAF4FF] px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider text-[#1565C0]">
-          <Sparkles className="w-3.5 h-3.5 text-[#1565C0]" />
-          <span>3-Panel Visual Storyboard</span>
-        </span>
-        <span className="text-xs font-bold text-[#5A718A]">
-          See the problem → Spot the trap → Design the smart fix
-        </span>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <ol className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {panels.map((panel, idx) => {
           const cardStyles =
             panel.tone === "trap"
-              ? "border-[#F59E0B]/40 bg-[#FFFBEB]"
+              ? "bg-[#FFF4D6]"
               : panel.tone === "solution"
-              ? "border-[#1565C0]/40 bg-[#EAF4FF]"
-              : "border-[#DCEBFA] bg-[#F3F8FE]";
-
-          const badgeStyles =
-            panel.tone === "trap"
-              ? "bg-[#FEF3C7] text-[#B45309]"
-              : panel.tone === "solution"
-              ? "bg-[#1565C0] text-white"
-              : "bg-white text-[#1565C0]";
+              ? "bg-[#E4F7EC]"
+              : "bg-[#E3F2FD]";
 
           return (
-            <div
+            <li
               key={idx}
-              className={`flex flex-col justify-between rounded-2xl border-2 p-4 space-y-3 ${cardStyles}`}
+              className={`flex flex-col gap-3 rounded-[1.75rem] p-4 ${cardStyles}`}
             >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${badgeStyles}`}
-                  >
-                    {panel.badge}
-                  </span>
-                  <span className="text-xs font-extrabold text-[#5A718A]">
-                    #{idx + 1}
-                  </span>
-                </div>
-
-                <h4 className="text-sm font-extrabold text-[#0F2942]">
+              <div className="flex items-center gap-2.5">
+                <span
+                  aria-hidden="true"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-sm font-extrabold text-[#1565C0]"
+                >
+                  {idx + 1}
+                </span>
+                <h3 className="text-base font-extrabold leading-snug text-[#0F2942]">
                   {panel.title}
-                </h4>
+                </h3>
               </div>
 
-              {/* Center Visual Graphic */}
-              <div className="rounded-xl bg-white/90 p-2 shadow-2xs">
-                {panel.visual}
-              </div>
+              <div className="rounded-3xl bg-white/90 p-2">{panel.visual}</div>
 
-              <p className="text-xs font-semibold leading-snug text-[#47627D]">
+              <p className="text-sm font-semibold leading-snug text-[#475569]">
                 {panel.caption}
               </p>
-            </div>
+            </li>
           );
         })}
-      </div>
+      </ol>
     </div>
   );
 }
@@ -655,22 +630,22 @@ export function VisualExampleComparison({ text }: { text: string }) {
     if (isLeftNegative && leftBody && rightBody) {
       return (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="rounded-2xl border-2 border-[#F59E0B]/40 bg-[#FFFBEB] p-4 space-y-1.5">
-            <div className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#B45309]">
-              <AlertTriangle className="w-4 h-4 shrink-0 text-[#F59E0B]" />
+          <div className="space-y-1.5 rounded-3xl bg-[#FFF4D6] p-4">
+            <div className="flex items-center gap-1.5 text-sm font-extrabold text-[#92400E]">
+              <AlertTriangle className="h-4 w-4 shrink-0 text-[#F59E0B]" aria-hidden="true" />
               <span>{leftLabel}</span>
             </div>
-            <p className="font-mono text-xs font-bold text-[#0F2942] leading-relaxed">
+            <p className="text-base font-bold leading-snug text-[#0F2942]">
               {leftBody}
             </p>
           </div>
 
-          <div className="rounded-2xl border-2 border-[#1565C0]/40 bg-[#EAF4FF] p-4 space-y-1.5">
-            <div className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#1565C0]">
-              <CheckCircle2 className="w-4 h-4 shrink-0 text-[#1565C0]" />
+          <div className="space-y-1.5 rounded-3xl bg-[#E4F7EC] p-4">
+            <div className="flex items-center gap-1.5 text-sm font-extrabold text-[#166534]">
+              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{rightLabel}</span>
             </div>
-            <p className="font-mono text-xs font-bold text-[#0F2942] leading-relaxed">
+            <p className="text-base font-bold leading-snug text-[#0F2942]">
               {rightBody}
             </p>
           </div>
@@ -679,22 +654,25 @@ export function VisualExampleComparison({ text }: { text: string }) {
     }
   }
 
-  // Otherwise render as visual step pills / cards
+  // Otherwise render as simple numbered tiles
   return (
-    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+    <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {lines.map((line, i) => (
-        <div
+        <li
           key={i}
-          className="flex items-start gap-2.5 rounded-2xl border border-[#DCEBFA] bg-white p-3.5 shadow-2xs"
+          className="flex items-start gap-3 rounded-3xl bg-white p-4 shadow-[0_3px_0_0_#CFE3F8]"
         >
-          <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#EAF4FF] text-xs font-extrabold text-[#1565C0]">
+          <span
+            aria-hidden="true"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E3F2FD] text-sm font-extrabold text-[#0D47A1]"
+          >
             {i + 1}
           </span>
-          <p className="font-mono text-xs font-bold text-[#0F2942] leading-relaxed">
+          <p className="text-base font-bold leading-snug text-[#0F2942]">
             {line.replace(/^\d+\.\s*/, "")}
           </p>
-        </div>
+        </li>
       ))}
-    </div>
+    </ol>
   );
 }

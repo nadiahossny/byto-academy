@@ -3,32 +3,32 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
-  CheckCircle2,
-  Check,
-  Sparkles,
-  Award,
-  Clock,
-  Layers,
-  LayoutList,
-  HelpCircle,
-  Smile,
-  Meh,
-  LifeBuoy,
-  ArrowRight,
   ArrowLeft,
-  Video,
+  ArrowRight,
+  Award,
+  BookOpen,
+  Check,
+  ChevronDown,
+  Flag,
+  HelpCircle,
+  Lightbulb,
+  LifeBuoy,
+  Meh,
+  PenLine,
+  Play,
+  Puzzle,
+  Smile,
+  Sparkles,
   Star,
   Target,
-  ChevronDown,
-  ChevronUp,
-  PenLine,
 } from "lucide-react";
-import { useBbyto } from "@/lib/bbyto-context";
+import { useByto } from "@/lib/byto-context";
 import { DEFAULT_REFLECTION_CHIPS, SPARK_REWARDS } from "@/lib/gamification";
 import type {
   CourseRecord,
   EarnedBadgeRecord,
   LearnerSatisfaction,
+  LearningLoopStage,
   LessonRecord,
 } from "@/lib/types";
 import {
@@ -37,6 +37,14 @@ import {
 } from "./BytoArt";
 import { ExercisePlayer } from "./ExercisePlayer";
 import { LessonMediaPlayer } from "./LessonMediaPlayer";
+import {
+  BytoSays,
+  Disclosure,
+  LOOP_STAGES,
+  LoopPath,
+  bigButtonClass,
+  softButtonClass,
+} from "./KidUI";
 import { VisualAssetSlot } from "./VisualAssetSlot";
 
 interface LessonPlayerViewProps {
@@ -48,48 +56,19 @@ interface LessonPlayerViewProps {
   sampleMode?: boolean;
 }
 
-const LOOP_BADGE_LABELS: Record<string, string> = {
-  notice: "Step 1 · Notice",
-  understand: "Step 2 · Understand",
-  design: "Step 3 · Design",
-  build: "Step 4 · Build",
-  test: "Step 5 · Test",
-};
-
 const SATISFACTION_OPTIONS: {
   id: LearnerSatisfaction;
   label: string;
-  sublabel: string;
   icon: typeof Smile;
-  activeClass: string;
 }[] = [
-  {
-    id: "confident",
-    label: "I feel confident!",
-    sublabel: "Ready to use this skill",
-    icon: Smile,
-    activeClass: "border-[#1565C0] bg-[#EAF4FF] text-[#0F2942]",
-  },
-  {
-    id: "practicing",
-    label: "Still practicing",
-    sublabel: "Getting the hang of it",
-    icon: Meh,
-    activeClass: "border-amber-500 bg-amber-50 text-amber-900",
-  },
-  {
-    id: "needs_help",
-    label: "I'd like more examples",
-    sublabel: "Let's review together",
-    icon: LifeBuoy,
-    activeClass: "border-[#1565C0] bg-[#EAF4FF] text-[#0F2942]",
-  },
+  { id: "confident", label: "Got it!", icon: Smile },
+  { id: "practicing", label: "Still practicing", icon: Meh },
+  { id: "needs_help", label: "Show me more", icon: LifeBuoy },
 ];
 
 export function LessonPlayerView({
   course,
   lesson,
-  previousLesson,
   nextLesson,
   orderedCourseLessons,
   sampleMode = false,
@@ -97,23 +76,18 @@ export function LessonPlayerView({
   const {
     authenticated,
     user,
-    activeProfile,
     progress,
     sampleProgress,
     updateSampleProgress,
     refreshAll,
-  } = useBbyto();
+  } = useByto();
 
-  // Interactive step deck vs full scroll view
-  const [viewMode, setViewMode] = useState<"guided" | "scroll">("guided");
+  // Four friendly steps: Watch, Learn, Try, Finish
   const [activeDeckStep, setActiveDeckStep] = useState<1 | 2 | 3 | 4>(1);
-  const [outlineOpen, setOutlineOpen] = useState(false);
+  const [reachedStep, setReachedStep] = useState<1 | 2 | 3 | 4>(1);
 
   // Lesson interactive state
   const [simpleAskAnswer, setSimpleAskAnswer] = useState<string>("");
-  const [showBonusExample, setShowBonusExample] = useState(false);
-  const [showFullStory, setShowFullStory] = useState(false);
-  const [showCustomNote, setShowCustomNote] = useState(false);
   const [satisfactionRating, setSatisfactionRating] =
     useState<LearnerSatisfaction>("confident");
   const [reflectionText, setReflectionText] = useState("");
@@ -137,12 +111,18 @@ export function LessonPlayerView({
 
   const isEffectiveSample = sampleMode || !authenticated;
 
+  // Start at "Watch" only when the lesson itself changes. Saving progress must
+  // never bounce a learner back to step 1 or hide the badge they just earned.
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     setNewlyEarnedBadge(null);
     setCompletionError(null);
     setActiveDeckStep(1);
-    setShowBonusExample(false);
+    setReachedStep(1);
+  }, [lesson.id]);
 
+  // Hydrate lesson progress whenever the active learner or saved progress changes.
+  useEffect(() => {
     if (isEffectiveSample) {
       const passed = Boolean(
         sampleProgress.exercisePassedByLesson[lesson.id]
@@ -170,8 +150,8 @@ export function LessonPlayerView({
       setEarnedStars(saved?.stars || (saved?.status === "completed" ? 3 : 0));
       setSaveStatus(
         saved?.status === "completed"
-          ? `Completed (${activeProfile?.nickname})`
-          : `Learning as ${activeProfile?.nickname}`
+          ? `Completed (${user?.nickname})`
+          : `Learning as ${user?.nickname}`
       );
     }
   }, [
@@ -179,8 +159,9 @@ export function LessonPlayerView({
     lesson.id,
     progress,
     sampleProgress,
-    activeProfile?.nickname,
+    user?.nickname,
   ]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   function handleSelectSimpleAsk(optionId: string) {
     const firstTime = !simpleAskAnswer;
@@ -225,7 +206,7 @@ export function LessonPlayerView({
       });
       setSaveStatus("Activity Passed (Sample)");
     } else {
-      setSaveStatus(`Activity Saved (${activeProfile?.nickname})`);
+      setSaveStatus(`Activity Saved (${user?.nickname})`);
       refreshAll();
     }
   }
@@ -236,9 +217,7 @@ export function LessonPlayerView({
 
     if (lesson.requiresExercise && !exercisePassed) {
       setCompletionError("Please complete the hands-on activity first!");
-      if (viewMode === "guided") {
-        setActiveDeckStep(3);
-      }
+      changeDeckStep(3);
       return;
     }
 
@@ -257,7 +236,7 @@ export function LessonPlayerView({
         body: JSON.stringify({
           action: "complete_lesson",
           lessonId: lesson.id,
-          profileId: activeProfile?.id,
+          userId: user?.id,
           sampleMode: isEffectiveSample,
           reflectionText,
           simpleAskAnswer,
@@ -275,6 +254,7 @@ export function LessonPlayerView({
       }
 
       setLessonCompleted(true);
+      window.scrollTo({ top: 0, behavior: "smooth" });
       const starsAwarded = Number(data.stars || 3);
       setEarnedStars(starsAwarded);
       if (isEffectiveSample) {
@@ -305,7 +285,7 @@ export function LessonPlayerView({
         if (data.xpEarned > 0) {
           triggerSparkToast(`+${data.xpEarned} Sparks! Lesson Complete`);
         }
-        setSaveStatus(`Completed (${activeProfile?.nickname})`);
+        setSaveStatus(`Completed (${user?.nickname})`);
         await refreshAll();
       }
     } catch {
@@ -317,11 +297,6 @@ export function LessonPlayerView({
 
   const lessonIdx = orderedCourseLessons.findIndex((l) => l.id === lesson.id);
   const simpleAskDone = Boolean(simpleAskAnswer);
-  const stepProgressPct =
-    15 +
-    (simpleAskDone ? 15 : 0) +
-    (exercisePassed ? 35 : 0) +
-    (lessonCompleted ? 35 : 0);
 
   const selectedSimpleAskOption = lesson.simpleAsk?.options.find(
     (o) => o.id === simpleAskAnswer
@@ -330,822 +305,715 @@ export function LessonPlayerView({
   const deckTabs: {
     step: 1 | 2 | 3 | 4;
     label: string;
+    icon: typeof Play;
     done: boolean;
   }[] = [
-    { step: 1, label: "1. Visual Story & Video", done: true },
-    { step: 2, label: "2. Concept & Quick Ask", done: simpleAskDone },
-    { step: 3, label: "3. Interactive Lab", done: exercisePassed },
-    { step: 4, label: "4. Reflect & Finish", done: lessonCompleted },
+    { step: 1, label: "Watch", icon: Play, done: reachedStep > 1 || lessonCompleted },
+    {
+      step: 2,
+      label: "Learn",
+      icon: Lightbulb,
+      done: lesson.simpleAsk ? simpleAskDone : reachedStep > 2,
+    },
+    {
+      step: 3,
+      label: "Try",
+      icon: Puzzle,
+      done: lesson.exercise ? exercisePassed : reachedStep > 3,
+    },
+    { step: 4, label: "Finish", icon: Flag, done: lessonCompleted },
   ];
 
-  const showStep = (stepNumber: 1 | 2 | 3 | 4) =>
-    viewMode === "scroll" || activeDeckStep === stepNumber;
+  function changeDeckStep(step: 1 | 2 | 3 | 4) {
+    setActiveDeckStep(step);
+    setReachedStep((r) => (step > r ? step : r));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.setTimeout(() => {
+      document.getElementById("lesson-step")?.focus({ preventScroll: true });
+    }, 0);
+  }
+
+  const reflectionChips =
+    lesson.reflectionChips && lesson.reflectionChips.length > 0
+      ? lesson.reflectionChips
+      : DEFAULT_REFLECTION_CHIPS.slice(0, 3);
+
+  const finishForm = (
+    <form onSubmit={handleCompleteLesson} className="space-y-8">
+      <section aria-labelledby="feel-heading" className="space-y-4">
+        <h2
+          id="feel-heading"
+          className="text-2xl font-extrabold text-[#0F2942] sm:text-3xl"
+        >
+          How did it feel?
+        </h2>
+        <div className="grid grid-cols-3 gap-3">
+          {SATISFACTION_OPTIONS.map((item) => {
+            const Icon = item.icon;
+            const isSelected = satisfactionRating === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleSelectSatisfaction(item.id)}
+                aria-pressed={isSelected}
+                className={`flex min-h-[110px] cursor-pointer flex-col items-center justify-center gap-2 rounded-3xl p-3 text-center transition-colors ${
+                  isSelected
+                    ? "bg-[#E3F2FD] shadow-[0_4px_0_0_#90CAF9]"
+                    : "bg-white shadow-[0_4px_0_0_#CFE3F8] hover:bg-[#F3F8FE]"
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`flex h-12 w-12 items-center justify-center rounded-full ${
+                    isSelected
+                      ? "bg-[#1565C0] text-white"
+                      : "bg-[#F3F8FE] text-[#1565C0]"
+                  }`}
+                >
+                  <Icon className="h-6 w-6" />
+                </span>
+                <span className="text-sm font-extrabold leading-tight text-[#0F2942]">
+                  {item.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <section aria-labelledby="reflection-heading" className="space-y-4">
+        <div className="space-y-1">
+          <h2
+            id="reflection-heading"
+            className="text-2xl font-extrabold text-[#0F2942] sm:text-3xl"
+          >
+            Pick your big idea
+          </h2>
+          <p className="text-base font-semibold text-[#475569]">
+            {lesson.reflectionPrompt}
+          </p>
+        </div>
+
+        <div role="group" aria-labelledby="reflection-heading" className="grid gap-3 sm:grid-cols-3">
+          {reflectionChips.map((chip) => {
+            const selected = reflectionText.trim() === chip.trim();
+            return (
+              <button
+                key={chip}
+                type="button"
+                onClick={() => setReflectionText(chip)}
+                aria-pressed={selected}
+                className={`flex min-h-[64px] cursor-pointer items-center justify-between gap-2 rounded-3xl p-4 text-left text-base font-bold leading-snug transition-colors ${
+                  selected
+                    ? "bg-[#1565C0] text-white shadow-[0_4px_0_0_#0D47A1]"
+                    : "bg-white text-[#0F2942] shadow-[0_4px_0_0_#CFE3F8] hover:bg-[#E3F2FD]"
+                }`}
+              >
+                <span>{chip}</span>
+                {selected && (
+                  <Check
+                    className="h-5 w-5 shrink-0 text-[#FBBF24]"
+                    strokeWidth={3}
+                    aria-hidden="true"
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        <Disclosure
+          summary="Write my own"
+          icon={<PenLine className="h-4 w-4" aria-hidden="true" />}
+        >
+          <textarea
+            id="reflection-input"
+            aria-label="Your own big idea"
+            rows={2}
+            value={reflectionText}
+            onChange={(e) => setReflectionText(e.target.value)}
+            placeholder="One sentence in your own words..."
+            className="w-full rounded-[1.5rem] bg-white p-4 text-base font-semibold text-[#0F2942] shadow-[0_3px_0_0_#CFE3F8] outline-none focus:ring-2 focus:ring-[#1565C0]/30"
+          />
+        </Disclosure>
+      </section>
+
+      {!exercisePassed && lesson.requiresExercise && (
+        <BytoSays tone="gold">
+          Do the{" "}
+          <button
+            type="button"
+            onClick={() => changeDeckStep(3)}
+            className="cursor-pointer font-extrabold text-[#1565C0] underline underline-offset-2"
+          >
+            Try step
+          </button>{" "}
+          first, then finish.
+        </BytoSays>
+      )}
+
+      {completionError && (
+        <div
+          role="alert"
+          className="rounded-[1.5rem] bg-[#FFF4D6] px-5 py-4 text-base font-extrabold text-[#92400E]"
+        >
+          {completionError}
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={() => changeDeckStep(3)}
+          className={`${softButtonClass} cursor-pointer`}
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          Back
+        </button>
+        <button
+          type="submit"
+          disabled={submittingCompletion}
+          className={`${bigButtonClass} cursor-pointer disabled:opacity-60`}
+        >
+          {submittingCompletion ? (
+            "Saving..."
+          ) : lessonCompleted ? (
+            <>
+              <Check className="h-5 w-5" strokeWidth={3} aria-hidden="true" />
+              Save changes
+            </>
+          ) : (
+            <>
+              <Flag className="h-5 w-5" aria-hidden="true" />
+              Finish lesson
+            </>
+          )}
+        </button>
+      </div>
+    </form>
+  );
+
+  const loopFocus = Array.from(
+    new Set(
+      lesson.explanationBlocks
+        .map((b) => b.loopStage)
+        .filter((s): s is LearningLoopStage => Boolean(s))
+    )
+  );
+
+  const quickQuestion = lesson.simpleAsk?.question.replace(
+    /^quick check-?in:\s*/i,
+    ""
+  );
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
-      {/* Spark Micro-Celebration Toast */}
+    <div className="mx-auto max-w-4xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
+      {/* Sparks pop: short, playful, and announced politely */}
       {sparkToast && (
         <div
           role="status"
-          className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-full bg-[#1565C0] px-5 py-3 text-sm font-extrabold text-white shadow-xl shadow-[#1565C0]/30"
+          className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full bg-[#FFF4D6] px-6 py-3 text-base font-extrabold text-[#92400E] shadow-[0_5px_0_0_#FDE7A8] transition-all duration-300 starting:translate-y-6 starting:scale-75 starting:opacity-0"
         >
-          <Sparkles className="w-4 h-4 text-[#FBBF24]" />
+          <Sparkles
+            className="h-5 w-5 text-[#F59E0B]"
+            aria-hidden="true"
+          />
           <span>{sparkToast}</span>
         </div>
       )}
 
-      {/* Top Lesson Navigation & Mode Switcher Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-[#F3F8FE] px-5 py-3.5 border border-[#DCEBFA]">
-        <div className="flex flex-wrap items-center gap-2.5 text-xs font-bold">
+      {/* Quiet save status for screen readers only */}
+      <p role="status" className="sr-only">
+        {saveStatus}
+      </p>
+
+      {/* Header: where am I + 4 big steps */}
+      <header className="space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             href={`/courses/${course.slug}`}
-            className="text-[#1565C0] hover:underline"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#F3F8FE] px-5 py-2 text-sm font-extrabold text-[#1565C0] transition-colors hover:bg-[#E3F2FD]"
           >
-            ← {course.title}
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <span className="max-w-[16rem] truncate">{course.title}</span>
           </Link>
-          <span className="text-[#CBD5E1]">·</span>
-          <span className="text-[#0F2942]">
-            Lesson {lessonIdx + 1}/{orderedCourseLessons.length} · ~
-            {lesson.estimatedMinutes}m
-          </span>
-          {isEffectiveSample && (
-            <Link
-              href="/login"
-              className="rounded-full bg-[#FFFBEB] border border-amber-200 px-3 py-0.5 text-[11px] font-extrabold text-[#B45309] hover:bg-amber-100"
-            >
-              Sample · Sign in to save →
-            </Link>
-          )}
-        </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          {/* Progress Bar */}
-          <div
-            aria-label="Lesson progress bar"
-            className="flex items-center gap-2 rounded-full bg-white px-3 py-1 shadow-2xs"
-          >
-            <div className="h-2 w-20 overflow-hidden rounded-full bg-[#E6F0FA]">
-              <div
-                className="h-full bg-[#1565C0] transition-all"
-                style={{ width: `${stepProgressPct}%` }}
-              />
-            </div>
-            <span className="text-[11px] font-extrabold text-[#1565C0]">
-              {stepProgressPct}%
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-[#F3F8FE] px-4 py-2 text-sm font-extrabold text-[#0F2942]">
+              Lesson {lessonIdx + 1} of {orderedCourseLessons.length} ·{" "}
+              {lesson.estimatedMinutes} min
             </span>
-          </div>
-
-          {/* Save Status Badge */}
-          <span
-            role="status"
-            className={`rounded-full px-3 py-1 text-[11px] font-extrabold ${
-              lessonCompleted
-                ? "bg-[#1565C0] text-white"
-                : isEffectiveSample
-                ? "bg-[#FEF3C7] text-[#F59E0B]"
-                : "bg-white text-[#1565C0]"
-            }`}
-          >
-            {saveStatus}
-          </span>
-
-          {/* Guided Step Mode vs All-in-One Scroll View Toggle */}
-          <button
-            type="button"
-            onClick={() =>
-              setViewMode((m) => (m === "guided" ? "scroll" : "guided"))
-            }
-            className="inline-flex items-center gap-1.5 cursor-pointer rounded-full bg-white px-3.5 py-1 text-xs font-extrabold text-[#1565C0] shadow-2xs hover:bg-[#EAF4FF]"
-          >
-            {viewMode === "guided" ? (
-              <>
-                <LayoutList className="w-3.5 h-3.5" />
-                <span>Show All Steps</span>
-              </>
-            ) : (
-              <>
-                <Layers className="w-3.5 h-3.5" />
-                <span>Step-by-Step Cards</span>
-              </>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setOutlineOpen((v) => !v)}
-            aria-expanded={outlineOpen}
-            className="cursor-pointer rounded-full bg-white px-3.5 py-1 text-xs font-extrabold text-[#0F2942] hover:bg-[#E8F2FD]"
-          >
-            {outlineOpen ? "Hide Path" : "Course Path"}
-          </button>
-        </div>
-      </div>
-
-      {/* Collapsible Course Path Strip */}
-      {outlineOpen && (
-        <nav
-          aria-label="Course Lesson Path"
-          className="rounded-3xl bg-[#F3F8FE] p-4 border border-[#DCEBFA]"
-        >
-          <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
-            <span className="text-[#5A718A]">Lessons in {course.title}:</span>
-            {orderedCourseLessons.map((item, idx) => (
+            {isEffectiveSample && (
               <Link
-                key={item.id}
-                href={`/lessons/${item.slug}`}
-                className={`rounded-full px-3.5 py-1.5 ${
-                  item.id === lesson.id
-                    ? "bg-[#1565C0] text-white"
-                    : "bg-white text-[#0F2942] hover:bg-[#E8F2FD]"
-                }`}
+                href="/login"
+                className="inline-flex min-h-[44px] items-center rounded-full bg-[#FFF4D6] px-4 py-2 text-sm font-extrabold text-[#92400E] transition-colors hover:bg-[#FDE7A8]"
               >
-                {idx + 1}. {item.title}
+                Sign in to save
               </Link>
-            ))}
+            )}
           </div>
+        </div>
+
+        <nav aria-label="Lesson steps">
+          <ol className="grid grid-cols-4 gap-2">
+            {deckTabs.map((tab) => {
+              const isCurrent = activeDeckStep === tab.step;
+              const Icon = tab.icon;
+              return (
+                <li key={tab.step}>
+                  <button
+                    type="button"
+                    onClick={() => changeDeckStep(tab.step)}
+                    aria-current={isCurrent ? "step" : undefined}
+                    className={`flex w-full cursor-pointer flex-col items-center gap-1.5 rounded-3xl px-1 py-3 transition-colors ${
+                      isCurrent ? "bg-[#E3F2FD]" : "hover:bg-[#F3F8FE]"
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`flex h-11 w-11 items-center justify-center rounded-full ${
+                        isCurrent
+                          ? "bg-[#1565C0] text-white shadow-[0_4px_0_0_#0D47A1]"
+                          : tab.done
+                          ? "bg-[#E4F7EC] text-[#166534]"
+                          : "bg-white text-[#7C93AD] shadow-[0_3px_0_0_#CFE3F8]"
+                      }`}
+                    >
+                      {tab.done && !isCurrent ? (
+                        <Check className="h-5 w-5" strokeWidth={3} />
+                      ) : (
+                        <Icon className="h-5 w-5" />
+                      )}
+                    </span>
+                    <span
+                      className={`text-xs font-extrabold sm:text-sm ${
+                        isCurrent ? "text-[#0D47A1]" : "text-[#475569]"
+                      }`}
+                    >
+                      {tab.label}
+                      {tab.done && <span className="sr-only"> (done)</span>}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
         </nav>
-      )}
+      </header>
 
-      {/* 4-Step Interactive Deck Stepper Bar */}
-      <nav
-        aria-label="Lesson Interactive Steps"
-        className="grid grid-cols-2 gap-2.5 sm:grid-cols-4"
+      <main
+        id="lesson-step"
+        tabIndex={-1}
+        className="space-y-8 outline-none"
+        key={`${lesson.id}-${activeDeckStep}`}
       >
-        {deckTabs.map((tab) => {
-          const isCurrent =
-            viewMode === "guided" && activeDeckStep === tab.step;
-          return (
-            <button
-              key={tab.step}
-              type="button"
-              onClick={() => {
-                setActiveDeckStep(tab.step);
-                if (viewMode === "scroll") {
-                  const targetId =
-                    tab.step === 1
-                      ? "part-1-problem"
-                      : tab.step === 2
-                      ? "part-3-explanation"
-                      : tab.step === 3
-                      ? "part-4-exercise"
-                      : "part-6-reflection";
-                  document
-                    .getElementById(targetId)
-                    ?.scrollIntoView({ behavior: "smooth" });
-                }
-              }}
-              className={`flex items-center justify-between gap-2 cursor-pointer rounded-2xl border-2 px-4 py-3 text-left text-xs font-extrabold transition-all ${
-                isCurrent
-                  ? "border-[#1565C0] bg-[#1565C0] text-white shadow-md shadow-[#1565C0]/20"
-                  : tab.done
-                  ? "border-[#1565C0]/30 bg-[#EAF4FF] text-[#0F2942] hover:border-[#1565C0]"
-                  : "border-[#DCEBFA] bg-[#F3F8FE] text-[#0F2942] hover:bg-[#E8F2FD]"
-              }`}
+        {/* ================= STEP 1: WATCH ================= */}
+        {activeDeckStep === 1 && (
+          <>
+            <section
+              aria-labelledby="lesson-title"
+              className="grid items-center gap-6 rounded-[2.5rem] bg-gradient-to-br from-[#E3F2FD] to-[#F3F8FE] p-7 sm:grid-cols-[1fr_auto] sm:p-10"
             >
-              <span className="truncate">{tab.label}</span>
-              {tab.done && (
-                <CheckCircle2
-                  className={`w-4 h-4 shrink-0 ${
-                    isCurrent ? "text-[#FBBF24]" : "text-[#1565C0]"
-                  }`}
-                />
-              )}
-            </button>
-          );
-        })}
-      </nav>
-
-      {/* ===================================================================== */}
-      {/* STEP 1: VISUAL STORY COMIC, GOAL & CURATED VIDEO EXPLAINER            */}
-      {/* ===================================================================== */}
-      {showStep(1) && (
-        <section
-          id="part-1-problem"
-          className="rounded-[2.5rem] bg-[#F3F8FE] p-6 sm:p-9 space-y-6 border border-[#DCEBFA]"
-        >
-          <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
-            <div className="space-y-2 max-w-2xl">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="bbyto-pill-tag text-[#1565C0]">
+              <div className="space-y-3">
+                <span className="inline-flex rounded-full bg-white px-4 py-1.5 text-xs font-extrabold text-[#1565C0]">
                   {course.topic}
                 </span>
-                <span className="bbyto-pill-tag">
-                  Who needs help: {lesson.problemCharacter}
-                </span>
-                {lesson.videoConfig && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] px-3 py-1 text-xs font-extrabold text-[#F59E0B]">
-                    <Video className="w-3.5 h-3.5" />
-                    <span>Includes Video</span>
-                  </span>
-                )}
-              </div>
-              <h1 className="text-2xl font-extrabold text-[#0F2942] sm:text-4xl">
-                {lesson.title}
-              </h1>
-              <p className="text-sm sm:text-base font-semibold text-[#5A718A]">
-                {lesson.summary}
-              </p>
-            </div>
-
-            <img
-              src="/byto pointing.png"
-              alt="Byto introducing the lesson"
-              className="h-24 sm:h-28 w-auto shrink-0 object-contain drop-shadow-sm"
-            />
-          </div>
-
-          {/* 1-Line Mission Goal Pill */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#FFFBEB] border border-amber-200 px-5 py-3.5">
-            <div className="flex items-center gap-2.5">
-              <Target className="w-5 h-5 text-[#F59E0B] shrink-0" />
-              <p className="text-sm font-extrabold text-[#0F2942]">
-                <span className="text-[#B45309]">Mission: </span>
-                {lesson.learningGoal}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowFullStory((v) => !v)}
-              className="inline-flex items-center gap-1 cursor-pointer rounded-full bg-white px-3.5 py-1 text-xs font-extrabold text-[#1565C0] border border-[#DCEBFA] hover:bg-[#EAF4FF]"
-            >
-              <span>{showFullStory ? "Hide Story Text" : "Read Story"}</span>
-              {showFullStory ? (
-                <ChevronUp className="w-3.5 h-3.5" />
-              ) : (
-                <ChevronDown className="w-3.5 h-3.5" />
-              )}
-            </button>
-          </div>
-
-          {/* Visual Story Comic Slot (shows /public/lessons/*.png or clean placeholder) */}
-          {lesson.storyboardImagePath ? (
-            <VisualAssetSlot
-              src={lesson.storyboardImagePath}
-              alt={`${lesson.title} 3-panel story comic`}
-              label={`3-Panel Story Comic: ${lesson.title}`}
-              caption={`Help ${lesson.problemCharacter} solve the real-life puzzle!`}
-            />
-          ) : (
-            <LessonVisualStoryboard lessonSlug={lesson.slug} />
-          )}
-
-          {showFullStory && (
-            <div className="space-y-4">
-              <div className="rounded-3xl bg-white p-5 space-y-1.5 shadow-2xs border border-[#DCEBFA]">
-                <span className="text-xs font-extrabold uppercase tracking-wider text-[#1565C0]">
-                  Real-Life Story
-                </span>
-                <p className="text-sm font-semibold leading-relaxed text-[#0F2942]">
-                  {lesson.realLifeProblem}
+                <h1
+                  id="lesson-title"
+                  className="text-3xl font-extrabold tracking-tight text-[#0F2942] sm:text-4xl"
+                >
+                  {lesson.title}
+                </h1>
+                <p className="text-base font-semibold leading-relaxed text-[#475569]">
+                  {lesson.summary}
                 </p>
               </div>
-              {lesson.storyboardImagePath && (
-                <LessonVisualStoryboard lessonSlug={lesson.slug} />
-              )}
-            </div>
-          )}
-
-          {/* Local-First Media Player (with clean placeholder & optional external link) */}
-          {lesson.videoConfig && (
-            <LessonMediaPlayer
-              localVideoPath={lesson.videoConfig.localVideoPath}
-              posterImagePath={lesson.videoConfig.posterImagePath}
-              youtubeUrl={lesson.videoConfig.youtubeUrl}
-              title={lesson.videoConfig.title}
-              description={lesson.videoConfig.description}
-              writtenAlternative={lesson.videoConfig.writtenAlternative}
-              allowExternalVideos={user?.allowExternalVideos ?? true}
-            />
-          )}
-
-          {viewMode === "guided" && (
-            <div className="flex justify-end pt-2">
-              <button
-                type="button"
-                onClick={() => setActiveDeckStep(2)}
-                className="inline-flex items-center gap-2 cursor-pointer rounded-full bg-[#1565C0] px-7 py-3 text-sm font-extrabold text-white shadow-md shadow-[#1565C0]/20 hover:bg-[#0D47A1]"
-              >
-                <span>Next: Visual Concept &amp; Quick Check-In</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          )}
-        </section>
-      )}
-
-      {/* ===================================================================== */}
-      {/* STEP 2: VISUAL CONCEPT CARDS + RESTORED SIMPLE ASK CHECK-IN           */}
-      {/* ===================================================================== */}
-      {showStep(2) && (
-        <div className="space-y-6">
-          <section
-            id="part-3-explanation"
-            aria-labelledby="explanation-heading"
-            className="space-y-5"
-          >
-            <div className="px-2">
-              <p className="text-xs font-extrabold uppercase tracking-wider text-[#1565C0]">
-                Visual Concept Guide
-              </p>
-              <h2
-                id="explanation-heading"
-                className="text-2xl font-extrabold text-[#0F2942]"
-              >
-                See the Difference at a Glance
-              </h2>
-            </div>
-
-            {lesson.conceptImagePath && (
-              <VisualAssetSlot
-                src={lesson.conceptImagePath}
-                alt={`${lesson.title} visual concept diagram`}
-                label={`Visual Concept Diagram: ${lesson.title}`}
-                caption="See how it works at a glance before answering the quick check-in."
+              <img
+                src="/byto pointing.png"
+                alt=""
+                className="mx-auto h-24 w-auto object-contain drop-shadow-lg sm:h-40"
               />
+            </section>
+
+            {loopFocus.length > 0 && (
+              <section
+                aria-labelledby="loop-heading"
+                className="space-y-4 rounded-[2rem] bg-[#F3F8FE] p-5 sm:p-7"
+              >
+                <h2
+                  id="loop-heading"
+                  className="text-sm font-extrabold text-[#1565C0]"
+                >
+                  Today on the Byto Loop
+                </h2>
+                <LoopPath focus={loopFocus} />
+              </section>
             )}
 
-            <div className="grid grid-cols-1 gap-5">
-              {lesson.explanationBlocks.map((block) => (
-                <div
-                  key={block.id}
-                  className="rounded-[2rem] bg-[#F3F8FE] border border-[#DCEBFA] p-6 sm:p-8 space-y-4"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-lg font-extrabold text-[#0F2942]">
-                      {block.heading}
-                    </h3>
-                    {block.loopStage && (
-                      <span className="rounded-full bg-[#FEF3C7] px-3.5 py-1 text-xs font-extrabold text-[#F59E0B]">
-                        {LOOP_BADGE_LABELS[block.loopStage] ?? block.loopStage}
-                      </span>
-                    )}
-                  </div>
-
-                  <p className="whitespace-pre-line text-sm sm:text-base font-semibold leading-relaxed text-[#0F2942]">
-                    {block.body}
-                  </p>
-
-                  {/* Visual Before/After Comparison Card or Step Tiles */}
-                  {block.exampleBox && (
-                    <VisualExampleComparison text={block.exampleBox} />
-                  )}
-
-                  {block.bytoTip && (
-                    <div className="flex items-center gap-3.5 rounded-2xl bg-white p-4 shadow-2xs border border-[#DCEBFA]">
-                      <img
-                        src="/byto pointing.png"
-                        alt="Byto tip"
-                        className="h-11 w-auto shrink-0 object-contain"
-                      />
-                      <p className="text-xs font-bold text-[#0F2942]">
-                        <strong className="text-[#1565C0]">Byto says:</strong>{" "}
-                        {block.bytoTip}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {/* Restored Part 2: Simple Ask Quick Check-In */}
-          {lesson.simpleAsk && (
             <section
-              id="part-2-simple-ask"
-              aria-labelledby="simple-ask-heading"
-              className="rounded-[2rem] border-2 border-[#93C5FD] bg-white p-6 sm:p-8 space-y-4 shadow-xs"
+              aria-labelledby="mission-heading"
+              className="flex items-start gap-4 rounded-[2rem] bg-[#FFF4D6] p-5 sm:p-6"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EAF4FF] px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider text-[#1565C0]">
-                  <HelpCircle className="w-3.5 h-3.5" />
-                  <span>Quick 10-Second Check-In</span>
-                </span>
-                {selectedSimpleAskOption?.isHelpful && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#EAF4FF] px-3 py-1 text-xs font-extrabold text-[#1565C0]">
-                    <Check className="w-3.5 h-3.5" />
-                    <span>Spot On!</span>
-                  </span>
+              <span
+                aria-hidden="true"
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-[#F59E0B] shadow-[0_3px_0_0_#FDE7A8]"
+              >
+                <Target className="h-6 w-6" />
+              </span>
+              <div className="space-y-1">
+                <h2
+                  id="mission-heading"
+                  className="text-sm font-extrabold text-[#92400E]"
+                >
+                  Your mission
+                </h2>
+                <p className="text-base font-bold leading-snug text-[#0F2942] sm:text-lg">
+                  {lesson.learningGoal}
+                </p>
+              </div>
+            </section>
+
+            <section aria-label="Story" className="space-y-4">
+              {lesson.storyboardImagePath ? (
+                <VisualAssetSlot
+                  src={lesson.storyboardImagePath}
+                  alt={`${lesson.title} story comic`}
+                  label={`Story comic: ${lesson.title}`}
+                />
+              ) : (
+                <LessonVisualStoryboard lessonSlug={lesson.slug} />
+              )}
+
+              <div className="flex flex-wrap gap-3">
+                <Disclosure
+                  summary="Read the story"
+                  icon={<BookOpen className="h-4 w-4" aria-hidden="true" />}
+                >
+                  <div className="space-y-2 rounded-[2rem] bg-[#F3F8FE] p-5 sm:p-6">
+                    <p className="text-sm font-extrabold text-[#1565C0]">
+                      Who needs help: {lesson.problemCharacter}
+                    </p>
+                    <p className="text-base font-semibold leading-relaxed text-[#0F2942]">
+                      {lesson.realLifeProblem}
+                    </p>
+                  </div>
+                </Disclosure>
+
+                {lesson.videoConfig && (
+                  <Disclosure
+                    summary="Watch a short clip"
+                    icon={<Play className="h-4 w-4" aria-hidden="true" />}
+                    className="w-full sm:w-auto"
+                  >
+                    <LessonMediaPlayer
+                      localVideoPath={lesson.videoConfig.localVideoPath}
+                      posterImagePath={lesson.videoConfig.posterImagePath}
+                      youtubeUrl={lesson.videoConfig.youtubeUrl}
+                      title={lesson.videoConfig.title}
+                      description={lesson.videoConfig.description}
+                      writtenAlternative={lesson.videoConfig.writtenAlternative}
+                      allowExternalVideos={user?.allowExternalVideos ?? true}
+                    />
+                  </Disclosure>
                 )}
               </div>
+            </section>
 
-              <h3
-                id="simple-ask-heading"
-                className="text-base sm:text-lg font-extrabold text-[#0F2942]"
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => changeDeckStep(2)}
+                className={`${bigButtonClass} cursor-pointer`}
               >
-                {lesson.simpleAsk.question}
-              </h3>
+                Let&apos;s learn
+                <ArrowRight className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+          </>
+        )}
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {lesson.simpleAsk.options.map((opt) => {
-                  const isChosen = simpleAskAnswer === opt.id;
-                  const chosenStyle = isChosen
-                    ? opt.isHelpful
-                      ? "border-[#1565C0] bg-[#EAF4FF]"
-                      : "border-[#F59E0B] bg-[#FFFBEB]"
-                    : "border-[#DCEBFA] bg-[#F3F8FE] hover:bg-[#E8F2FD]";
+        {/* ================= STEP 2: LEARN ================= */}
+        {activeDeckStep === 2 && (
+          <>
+            <h1 className="sr-only">Learn: {lesson.title}</h1>
+            <section aria-labelledby="learn-heading" className="space-y-5">
+              <h2
+                id="learn-heading"
+                className="text-2xl font-extrabold text-[#0F2942] sm:text-3xl"
+              >
+                Learn it
+              </h2>
 
+              {lesson.conceptImagePath && (
+                <VisualAssetSlot
+                  src={lesson.conceptImagePath}
+                  alt={`${lesson.title} picture guide`}
+                  label={`Picture guide: ${lesson.title}`}
+                />
+              )}
+
+              <div className="space-y-3">
+                {lesson.explanationBlocks.map((block, i) => {
+                  const stage = LOOP_STAGES.find((s) => s.id === block.loopStage);
+                  const StageIcon = stage?.icon;
                   return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => handleSelectSimpleAsk(opt.id)}
-                      aria-pressed={isChosen}
-                      className={`cursor-pointer rounded-2xl border-2 p-4 text-left transition-all ${chosenStyle}`}
+                    <details
+                      key={`${lesson.id}-${block.id}`}
+                      open={i === 0}
+                      className="group rounded-[2rem] bg-[#F3F8FE]"
                     >
-                      <p className="text-sm font-extrabold text-[#0F2942]">
-                        {opt.text}
-                      </p>
-                      {isChosen && (
-                        <p
-                          className={`mt-2 text-xs font-bold ${
-                            opt.isHelpful
-                              ? "text-[#1565C0]"
-                              : "text-[#B45309]"
-                          }`}
-                        >
-                          {opt.feedback}
+                      <summary className="flex min-h-[72px] cursor-pointer list-none items-center gap-4 rounded-[2rem] p-5 transition-colors hover:bg-[#E3F2FD] sm:px-7 [&::-webkit-details-marker]:hidden">
+                        {StageIcon && (
+                          <span
+                            aria-hidden="true"
+                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#1565C0] text-white shadow-[0_4px_0_0_#0D47A1]"
+                          >
+                            <StageIcon className="h-5 w-5" />
+                          </span>
+                        )}
+                        <span className="flex-1 space-y-0.5">
+                          {stage && (
+                            <span className="block text-xs font-extrabold text-[#1565C0]">
+                              {stage.label}
+                            </span>
+                          )}
+                          <span className="block text-lg font-extrabold leading-snug text-[#0F2942]">
+                            {block.heading}
+                          </span>
+                        </span>
+                        <ChevronDown
+                          aria-hidden="true"
+                          className="h-5 w-5 shrink-0 text-[#1565C0] transition-transform group-open:rotate-180"
+                        />
+                      </summary>
+
+                      <div className="space-y-5 px-5 pb-6 sm:px-7">
+                        <p className="whitespace-pre-line text-base font-semibold leading-relaxed text-[#0F2942]">
+                          {block.body}
                         </p>
-                      )}
-                    </button>
+                        {block.exampleBox && (
+                          <VisualExampleComparison text={block.exampleBox} />
+                        )}
+                        {block.bytoTip && <BytoSays>{block.bytoTip}</BytoSays>}
+                      </div>
+                    </details>
                   );
                 })}
               </div>
+            </section>
 
-              {selectedSimpleAskOption && (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#F3F8FE] p-4">
-                  <p className="text-xs font-extrabold text-[#1565C0]">
-                    ★ {lesson.simpleAsk.encouragement}
+            {lesson.simpleAsk && (
+              <section
+                aria-labelledby="simple-ask-heading"
+                className="space-y-5 rounded-[2.5rem] bg-gradient-to-br from-[#E3F2FD] to-[#F3F8FE] p-6 sm:p-9"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="inline-flex items-center gap-2 text-sm font-extrabold text-[#1565C0]">
+                    <HelpCircle className="h-4 w-4" aria-hidden="true" />
+                    Quick check
                   </p>
-                  {lesson.simpleAsk.bonusExample && (
-                    <button
-                      type="button"
-                      onClick={() => setShowBonusExample((v) => !v)}
-                      className="cursor-pointer rounded-full bg-white px-3.5 py-1.5 text-xs font-extrabold text-[#0F2942] shadow-2xs hover:bg-[#FFFBEB]"
-                    >
-                      {showBonusExample
-                        ? "Hide Extra Example"
-                        : "✨ See Byto's Real-World Bonus Example"}
-                    </button>
+                  {selectedSimpleAskOption?.isHelpful && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E4F7EC] px-3 py-1 text-xs font-extrabold text-[#166534]">
+                      <Check className="h-3.5 w-3.5" strokeWidth={3} />
+                      Spot on!
+                    </span>
                   )}
                 </div>
-              )}
 
-              {showBonusExample && lesson.simpleAsk.bonusExample && (
-                <div className="rounded-2xl border border-amber-200 bg-[#FFFBEB] p-4 text-xs font-bold leading-relaxed text-[#0F2942]">
-                  {lesson.simpleAsk.bonusExample}
+                <h3
+                  id="simple-ask-heading"
+                  className="text-xl font-extrabold leading-snug text-[#0F2942] sm:text-2xl"
+                >
+                  {quickQuestion}
+                </h3>
+
+                <div role="group" aria-labelledby="simple-ask-heading" className="grid gap-3 sm:grid-cols-2">
+                  {lesson.simpleAsk.options.map((opt) => {
+                    const isChosen = simpleAskAnswer === opt.id;
+                    const style = isChosen
+                      ? opt.isHelpful
+                        ? "bg-[#E4F7EC] shadow-[0_4px_0_0_#B7E4C7]"
+                        : "bg-[#FFF4D6] shadow-[0_4px_0_0_#FDE7A8]"
+                      : "bg-white shadow-[0_4px_0_0_#CFE3F8] hover:bg-[#E3F2FD]";
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => handleSelectSimpleAsk(opt.id)}
+                        aria-pressed={isChosen}
+                        className={`min-h-[64px] cursor-pointer rounded-3xl p-4 text-left text-base font-bold leading-snug text-[#0F2942] transition-colors ${style}`}
+                      >
+                        {opt.text}
+                      </button>
+                    );
+                  })}
                 </div>
-              )}
-            </section>
-          )}
 
-          {viewMode === "guided" && (
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setActiveDeckStep(1)}
-                className="inline-flex items-center gap-2 cursor-pointer rounded-full bg-[#F3F8FE] px-6 py-3 text-xs font-extrabold text-[#0F2942] hover:bg-[#E8F2FD]"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                <span>Back to Story &amp; Video</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveDeckStep(3)}
-                className="inline-flex items-center gap-2 cursor-pointer rounded-full bg-[#1565C0] px-7 py-3 text-sm font-extrabold text-white shadow-md shadow-[#1565C0]/20 hover:bg-[#0D47A1]"
-              >
-                <span>Next: Hands-On Interactive Lab</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          )}
-        </div>
-      )}
+                <div aria-live="polite">
+                  {selectedSimpleAskOption && (
+                    <div className="space-y-4">
+                      <BytoSays
+                        tone={selectedSimpleAskOption.isHelpful ? "blue" : "gold"}
+                        pose={selectedSimpleAskOption.isHelpful ? "happy" : "pointing"}
+                      >
+                        {selectedSimpleAskOption.feedback}
+                      </BytoSays>
+                      {lesson.simpleAsk.bonusExample && (
+                        <Disclosure
+                          summary="One more example"
+                          icon={<Sparkles className="h-4 w-4" aria-hidden="true" />}
+                        >
+                          <p className="rounded-[2rem] bg-white p-5 text-base font-semibold leading-relaxed text-[#0F2942]">
+                            {lesson.simpleAsk.bonusExample}
+                          </p>
+                        </Disclosure>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </section>
+            )}
 
-      {/* ===================================================================== */}
-      {/* STEP 3: HANDS-ON INTERACTIVE EXERCISE LAB                             */}
-      {/* ===================================================================== */}
-      {showStep(3) && (
-        <div id="part-4-exercise" className="space-y-6">
-          {lesson.exercise && (
-            <ExercisePlayer
-              lessonId={lesson.id}
-              exercise={lesson.exercise}
-              initialPassed={exercisePassed}
-              initialChecklist={projectChecklist}
-              sampleMode={isEffectiveSample}
-              activeProfileId={activeProfile?.id}
-              onExercisePassed={handleExercisePassed}
-            />
-          )}
-
-          {viewMode === "guided" && (
             <div className="flex flex-wrap items-center justify-between gap-3">
               <button
                 type="button"
-                onClick={() => setActiveDeckStep(2)}
-                className="inline-flex items-center gap-2 cursor-pointer rounded-full bg-[#F3F8FE] px-6 py-3 text-xs font-extrabold text-[#0F2942] hover:bg-[#E8F2FD]"
+                onClick={() => changeDeckStep(1)}
+                className={`${softButtonClass} cursor-pointer`}
               >
-                <ArrowLeft className="w-4 h-4" />
-                <span>Back to Concept &amp; Quick Ask</span>
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                Back
               </button>
               <button
                 type="button"
-                onClick={() => setActiveDeckStep(4)}
-                className="inline-flex items-center gap-2 cursor-pointer rounded-full bg-[#1565C0] px-7 py-3 text-sm font-extrabold text-white shadow-md shadow-[#1565C0]/20 hover:bg-[#0D47A1]"
+                onClick={() => changeDeckStep(3)}
+                className={`${bigButtonClass} cursor-pointer`}
               >
-                <span>Next: Confidence Check &amp; Finish</span>
-                <ArrowRight className="w-4 h-4" />
+                Try it
+                <ArrowRight className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
-          )}
-        </div>
-      )}
+          </>
+        )}
 
-      {/* ===================================================================== */}
-      {/* STEP 4: RESTORED CONFIDENCE CHECK-IN, REFLECTION & CELEBRATION        */}
-      {/* ===================================================================== */}
-      {showStep(4) && (
-        <div className="space-y-6">
-          {/* Restored Part 5: Learner Confidence / Satisfaction Check-In */}
-          <section
-            id="part-5-satisfaction"
-            aria-labelledby="satisfaction-heading"
-            className="rounded-[2.25rem] bg-[#F3F8FE] border border-[#DCEBFA] p-6 sm:p-8 space-y-4"
-          >
-            <div>
-              <span className="text-xs font-extrabold uppercase tracking-wider text-[#1565C0]">
-                Learner Check-In
-              </span>
-              <h2
-                id="satisfaction-heading"
-                className="text-lg font-extrabold text-[#0F2942]"
-              >
-                How did today&apos;s discovery feel?
-              </h2>
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              {SATISFACTION_OPTIONS.map((item) => {
-                const Icon = item.icon;
-                const isSelected = satisfactionRating === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => handleSelectSatisfaction(item.id)}
-                    aria-pressed={isSelected}
-                    className={`flex items-center gap-3 cursor-pointer rounded-2xl border-2 p-4 text-left transition-all ${
-                      isSelected
-                        ? item.activeClass
-                        : "border-white bg-white text-[#0F2942] hover:border-[#93C5FD]"
-                    }`}
-                  >
-                    <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F3F8FE] text-[#1565C0]">
-                      <Icon className="w-5 h-5" />
-                    </span>
-                    <div>
-                      <p className="text-xs font-extrabold">{item.label}</p>
-                      <p className="text-[11px] font-semibold opacity-80">
-                        {item.sublabel}
-                      </p>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* Part 6: 1-Tap Quick Reflection */}
-          <section
-            id="part-6-reflection"
-            aria-labelledby="reflection-heading"
-            className="rounded-[2.25rem] bg-[#F3F8FE] border border-[#DCEBFA] p-7 sm:p-9 space-y-5"
-          >
-            <div className="space-y-1">
-              <span className="text-xs font-extrabold uppercase tracking-wider text-[#1565C0]">
-                1-Tap Takeaway
-              </span>
-              <h2
-                id="reflection-heading"
-                className="text-xl font-extrabold text-[#0F2942]"
-              >
-                Pick Your Key Takeaway
-              </h2>
-              <p className="text-sm font-bold text-[#5A718A]">
-                {lesson.reflectionPrompt}
-              </p>
-            </div>
-
-            <form onSubmit={handleCompleteLesson} className="space-y-4">
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                {(lesson.reflectionChips && lesson.reflectionChips.length > 0
-                  ? lesson.reflectionChips
-                  : DEFAULT_REFLECTION_CHIPS.slice(0, 3)
-                ).map((chip) => {
-                  const selected = reflectionText.trim() === chip.trim();
-                  return (
-                    <button
-                      key={chip}
-                      type="button"
-                      onClick={() => setReflectionText(chip)}
-                      aria-pressed={selected}
-                      className={`flex items-center justify-between gap-2 cursor-pointer rounded-2xl border-2 px-4 py-3.5 text-left text-xs font-extrabold transition-all ${
-                        selected
-                          ? "border-[#1565C0] bg-[#1565C0] text-white shadow-sm"
-                          : "border-[#DCEBFA] bg-white text-[#0F2942] hover:border-[#93C5FD]"
-                      }`}
-                    >
-                      <span>{chip}</span>
-                      {selected && <Check className="w-4 h-4 shrink-0 text-[#FBBF24]" />}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-                <button
-                  type="button"
-                  onClick={() => setShowCustomNote((v) => !v)}
-                  className="inline-flex items-center gap-1.5 cursor-pointer text-xs font-extrabold text-[#1565C0] hover:underline"
-                >
-                  <PenLine className="w-3.5 h-3.5" />
-                  <span>
-                    {showCustomNote
-                      ? "Hide custom note"
-                      : "Or write your own note (optional)"}
-                  </span>
-                </button>
-
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#5A718A]">
-                  {exercisePassed ? (
-                    <>
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[#1565C0]" />
-                      <span>Hands-On Lab Completed</span>
-                    </>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setActiveDeckStep(3)}
-                      className="inline-flex items-center gap-1 cursor-pointer text-[#1565C0] hover:underline"
-                    >
-                      <Clock className="w-3.5 h-3.5" />
-                      <span>Complete Step 3 Interactive Lab First →</span>
-                    </button>
-                  )}
-                </span>
-              </div>
-
-              {showCustomNote && (
-                <textarea
-                  id="reflection-input"
-                  aria-label="Your reflection"
-                  rows={2}
-                  value={reflectionText}
-                  onChange={(e) => setReflectionText(e.target.value)}
-                  placeholder="Write 1 sentence in your own words (optional)..."
-                  className="w-full rounded-2xl bg-white p-4 text-sm font-semibold text-[#0F2942] border border-[#DCEBFA] outline-none focus:ring-2 focus:ring-[#1565C0]/25"
-                />
-              )}
-
-              {completionError && (
-                <div
-                  role="alert"
-                  className="rounded-2xl border border-[#F59E0B]/50 bg-[#FFFBEB] px-4 py-3 text-xs font-extrabold text-[#B45309]"
-                >
-                  {completionError}
-                </div>
-              )}
-
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                {viewMode === "guided" && (
-                  <button
-                    type="button"
-                    onClick={() => setActiveDeckStep(3)}
-                    className="inline-flex items-center gap-2 cursor-pointer rounded-full bg-white px-5 py-3 text-xs font-extrabold text-[#0F2942] hover:bg-[#E8F2FD]"
-                  >
-                    <ArrowLeft className="w-4 h-4" />
-                    <span>Back to Lab</span>
-                  </button>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={submittingCompletion}
-                  className="cursor-pointer rounded-full bg-[#1565C0] px-8 py-3.5 text-sm font-extrabold text-white shadow-md shadow-[#1565C0]/20 hover:bg-[#0D47A1] disabled:opacity-50"
-                >
-                  {submittingCompletion ? (
-                    "Saving..."
-                  ) : lessonCompleted ? (
-                    <span className="inline-flex items-center gap-1.5">
-                      <Check className="w-4 h-4 text-white" />
-                      <span>Update Saved Reflection</span>
-                    </span>
-                  ) : (
-                    "Complete Lesson & Claim Badge"
-                  )}
-                </button>
-              </div>
-            </form>
-          </section>
-
-          {/* Part 7: Calm Stop Point & Next Step */}
-          <section
-            id="part-7-next"
-            aria-labelledby="next-step-heading"
-            className="rounded-[2.25rem] bg-[#F3F8FE] border border-[#DCEBFA] p-7 sm:p-9 space-y-5"
-          >
-            {lessonCompleted && (
-              <div className="flex flex-col items-center gap-5 rounded-3xl bg-[#EAF4FF] border border-[#93C5FD] p-6 sm:flex-row">
-                <img
-                  src="/byto.png"
-                  alt="Byto celebrating your thoughtful work"
-                  className="h-20 w-auto shrink-0 object-contain"
-                />
-                <div className="space-y-1.5 text-center sm:text-left">
-                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                    <span className="inline-block rounded-full bg-[#1565C0] px-3 py-0.5 text-xs font-extrabold text-white">
-                      Lesson Completed!
-                    </span>
-                    <span className="inline-flex items-center gap-0.5 rounded-full bg-white px-2.5 py-0.5 text-xs font-extrabold text-[#F59E0B] border border-amber-200">
-                      {[1, 2, 3].map((s) => (
-                        <Star
-                          key={s}
-                          className={`w-3.5 h-3.5 ${
-                            s <= (earnedStars || 3)
-                              ? "fill-[#F59E0B] text-[#F59E0B]"
-                              : "text-slate-300"
-                          }`}
-                        />
-                      ))}
-                    </span>
-                  </div>
-                  <h3 className="text-lg font-extrabold text-[#0F2942]">
-                    Wonderful job thinking about people first!
-                  </h3>
-                  <p className="text-xs sm:text-sm font-semibold text-[#1565C0]">
-                    You reached a comfortable place to pause—or continue to the
-                    next discovery whenever you feel ready.
-                  </p>
-                  {newlyEarnedBadge && (
-                    <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#FFFBEB] px-4 py-1.5 text-xs font-extrabold text-[#F59E0B]">
-                      <Award className="w-4 h-4 text-amber-600" />
-                      <span>Badge Earned: {newlyEarnedBadge.badge.title}</span>
-                    </div>
-                  )}
-                </div>
-              </div>
+        {/* ================= STEP 3: TRY ================= */}
+        {activeDeckStep === 3 && (
+          <>
+            <h1 className="sr-only">Try: {lesson.title}</h1>
+            {lesson.exercise ? (
+              <ExercisePlayer
+                lessonId={lesson.id}
+                exercise={lesson.exercise}
+                initialPassed={exercisePassed}
+                initialChecklist={projectChecklist}
+                sampleMode={isEffectiveSample}
+                userId={user?.id}
+                onExercisePassed={handleExercisePassed}
+              />
+            ) : (
+              <BytoSays tone="gold">
+                No activity here. You are ready for the last step!
+              </BytoSays>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <h2
-                  id="next-step-heading"
-                  className="text-base font-extrabold text-[#0F2942]"
-                >
-                  Where to Go Next
-                </h2>
-                <p className="text-xs font-semibold text-[#5A718A]">
-                  {lesson.nextStepNote}
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-3">
-                {previousLesson && (
-                  <Link
-                    href={`/lessons/${previousLesson.slug}`}
-                    className="inline-flex min-h-[44px] items-center rounded-full bg-white px-5 py-2 text-xs font-extrabold text-[#0F2942] hover:bg-[#E8F2FD]"
-                  >
-                    ← Previous
-                  </Link>
-                )}
-
-                <Link
-                  href="/dashboard"
-                  className="inline-flex min-h-[44px] items-center rounded-full bg-white px-5 py-2 text-xs font-bold text-[#5A718A] hover:text-[#0F2942]"
-                >
-                  Dashboard
-                </Link>
-
-                {nextLesson ? (
-                  <Link
-                    href={`/lessons/${nextLesson.slug}`}
-                    className="inline-flex min-h-[44px] items-center rounded-full bg-[#1565C0] px-6 py-2.5 text-xs font-extrabold text-white shadow-xs hover:bg-[#0D47A1]"
-                  >
-                    Next: {nextLesson.title} →
-                  </Link>
-                ) : (
-                  <Link
-                    href="/certificates"
-                    className="inline-flex min-h-[44px] items-center rounded-full bg-[#1565C0] px-6 py-2.5 text-xs font-extrabold text-white shadow-xs hover:bg-[#0D47A1]"
-                  >
-                    View Course Certificate →
-                  </Link>
-                )}
-              </div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => changeDeckStep(2)}
+                className={`${softButtonClass} cursor-pointer`}
+              >
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                Back
+              </button>
+              <button
+                type="button"
+                onClick={() => changeDeckStep(4)}
+                className={`${bigButtonClass} cursor-pointer`}
+              >
+                {exercisePassed ? "Finish up" : "Skip to finish"}
+                <ArrowRight className="h-5 w-5" aria-hidden="true" />
+              </button>
             </div>
-          </section>
-        </div>
-      )}
+          </>
+        )}
+
+        {/* ================= STEP 4: FINISH ================= */}
+        {activeDeckStep === 4 && (
+          <>
+            <h1 className="sr-only">Finish: {lesson.title}</h1>
+
+            {lessonCompleted && (
+              <section
+                aria-labelledby="done-heading"
+                className="grid items-center gap-6 rounded-[2.5rem] bg-gradient-to-br from-[#FFF4D6] to-[#F3F8FE] p-7 text-center sm:grid-cols-[auto_1fr] sm:p-10 sm:text-left"
+              >
+                <img
+                  src="/byto.png"
+                  alt=""
+                  className="mx-auto h-36 w-auto object-contain drop-shadow-lg"
+                />
+                <div className="space-y-4">
+                  <h2
+                    id="done-heading"
+                    className="text-3xl font-extrabold text-[#0F2942] sm:text-4xl"
+                  >
+                    You did it!
+                  </h2>
+                  <div
+                    role="img"
+                    aria-label={`${earnedStars || 3} of 3 stars`}
+                    className="flex justify-center gap-2 sm:justify-start"
+                  >
+                    {[1, 2, 3].map((s) => (
+                      <Star
+                        key={s}
+                        aria-hidden="true"
+                        className={`h-10 w-10 transition-all duration-500 starting:scale-0 starting:rotate-45 ${
+                          s <= (earnedStars || 3)
+                            ? "fill-[#F59E0B] text-[#F59E0B]"
+                            : "fill-white text-[#CBD5E1]"
+                        }`}
+                        style={{ transitionDelay: `${s * 150}ms` }}
+                      />
+                    ))}
+                  </div>
+                  {newlyEarnedBadge && (
+                    <p className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2 text-sm font-extrabold text-[#92400E] shadow-[0_3px_0_0_#FDE7A8]">
+                      <Award className="h-4 w-4 text-[#F59E0B]" aria-hidden="true" />
+                      New badge: {newlyEarnedBadge.badge.title}
+                    </p>
+                  )}
+                  <div className="flex flex-wrap justify-center gap-3 pt-1 sm:justify-start">
+                    {nextLesson ? (
+                      <Link
+                        href={`/lessons/${nextLesson.slug}`}
+                        className={bigButtonClass}
+                      >
+                        Next lesson
+                        <ArrowRight className="h-5 w-5" aria-hidden="true" />
+                      </Link>
+                    ) : (
+                      <Link href="/certificates" className={bigButtonClass}>
+                        See my certificate
+                        <ArrowRight className="h-5 w-5" aria-hidden="true" />
+                      </Link>
+                    )}
+                    <Link href="/dashboard" className={softButtonClass}>
+                      Home
+                    </Link>
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {lessonCompleted ? (
+              <Disclosure summary="Change my answers">{finishForm}</Disclosure>
+            ) : (
+              finishForm
+            )}
+          </>
+        )}
+      </main>
     </div>
   );
 }

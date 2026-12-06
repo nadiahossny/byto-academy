@@ -7,20 +7,16 @@ import { buildPrivacyEnhancedYouTubeEmbedUrl } from "@/lib/validation";
 interface PrivacyVideoEmbedProps {
   youtubeUrl: string;
   title: string;
-  description?: string;
   startSeconds?: number | null;
   endSeconds?: number | null;
-  writtenAlternative: string;
   allowExternalVideos?: boolean;
 }
 
 export function PrivacyVideoEmbed({
   youtubeUrl,
   title,
-  description,
   startSeconds,
   endSeconds,
-  writtenAlternative,
   allowExternalVideos = true,
 }: PrivacyVideoEmbedProps) {
   const [loaded, setLoaded] = useState(false);
@@ -33,66 +29,38 @@ export function PrivacyVideoEmbed({
   );
 
   return (
-    <div className="bbyto-soft-panel p-5 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <span className="inline-block rounded-full bg-[#FEF3C7] px-3 py-1 text-xs font-extrabold text-[#F59E0B]">
-            Optional Curated Video
-          </span>
-          <h4 className="mt-1.5 text-base font-extrabold text-[#0F2942]">
-            {title}
-          </h4>
-          {description && (
-            <p className="mt-0.5 text-sm text-[#47627D]">{description}</p>
-          )}
-        </div>
-      </div>
-
-      {/* Written Alternative is ALWAYS accessible so watching video is never required */}
-      <div className="rounded-xl border border-[#D0E4F7] bg-white p-4">
-        <p className="text-xs font-extrabold uppercase tracking-wider text-[#1565C0]">
-          Written Summary &amp; Alternative (No Video Needed)
-        </p>
-        <p className="mt-1.5 whitespace-pre-line text-sm text-[#0F2942]">
-          {writtenAlternative ||
-            "All key concepts from this clip are explained in the written lesson text above."}
-        </p>
-      </div>
-
+    <div className="space-y-3">
       {!allowExternalVideos ? (
-        <div className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-4 text-xs font-semibold text-[#F59E0B]">
-          External video loading is turned off in Parent Account Settings. You
-          can read the complete written summary above!
-        </div>
+        <p className="rounded-3xl bg-[#FFF4D6] p-4 text-base font-bold text-[#92400E]">
+          Videos are turned off in your settings. Read the summary instead!
+        </p>
       ) : !embedUrl || embedError ? (
-        <div className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-4 text-xs font-semibold text-[#F59E0B]">
-          This external video link is currently unavailable. Please use the
-          complete written explanation above.
-        </div>
+        <p className="rounded-3xl bg-[#FFF4D6] p-4 text-base font-bold text-[#92400E]">
+          This video is not available right now. Read the summary instead!
+        </p>
       ) : !loaded ? (
-        <div className="rounded-xl border border-[#D0E4F7] bg-white p-5 text-center">
-          <p className="text-sm font-bold text-[#0F2942]">
-            Click-to-Load Privacy-Enhanced Video (YouTube No-Cookie)
-          </p>
-          <p className="mx-auto mt-1 max-w-xl text-xs text-[#47627D]">
-            To protect your privacy, Byto Academy does not load YouTube players
-            automatically. Clicking below connects to{" "}
-            <code>youtube-nocookie.com</code> with autoplay disabled. Note:
-            third-party YouTube recommendations or platform overlays are
-            controlled by YouTube and cannot be fully removed.
-          </p>
+        <div className="space-y-4 rounded-[2rem] bg-white p-6 text-center">
           <button
             type="button"
             onClick={() => setLoaded(true)}
-            className="mt-3 inline-flex items-center gap-2 min-h-[44px] cursor-pointer rounded-full bg-[#1565C0] px-6 py-2.5 text-sm font-bold text-white shadow-md shadow-[#1565C0]/20 hover:bg-[#0D47A1] transition"
+            className="inline-flex min-h-[56px] cursor-pointer items-center justify-center gap-2 rounded-full bg-[#1565C0] px-8 py-3 text-base font-extrabold text-white shadow-[0_5px_0_0_#0D47A1] transition-[transform,box-shadow,background-color] duration-150 hover:bg-[#1A73D6] motion-safe:active:translate-y-[3px] motion-safe:active:shadow-[0_2px_0_0_#0D47A1]"
           >
-            <Play className="w-4 h-4 fill-white text-white" />
-            <span>Load Optional Video Player</span>
+            <Play className="h-5 w-5 fill-white text-white" aria-hidden="true" />
+            Play video
           </button>
+          <details className="mx-auto max-w-md text-left">
+            <summary className="cursor-pointer text-center text-sm font-bold text-[#1565C0]">
+              About this video
+            </summary>
+            <p className="pt-2 text-sm font-semibold leading-relaxed text-[#475569]">
+              It plays in YouTube privacy mode and never starts by itself.
+              YouTube controls any suggestions it shows. Watching is optional.
+            </p>
+          </details>
         </div>
       ) : (
         <div className="space-y-2">
-          <div className="aspect-video w-full overflow-hidden rounded-xl border border-[#D0E4F7] bg-black">
+          <div className="aspect-video w-full overflow-hidden rounded-[2rem] bg-[#E3F2FD]">
             <iframe
               src={embedUrl}
               title={title}
@@ -103,19 +71,13 @@ export function PrivacyVideoEmbed({
               onError={() => setEmbedError(true)}
             />
           </div>
-          <div className="flex items-center justify-between text-xs text-[#47627D]">
-            <span>
-              Loaded via privacy-enhanced mode (autoplay disabled). Watching is
-              optional.
-            </span>
-            <button
-              type="button"
-              onClick={() => setLoaded(false)}
-              className="cursor-pointer font-bold text-[#1565C0] hover:underline"
-            >
-              Hide Video Player
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setLoaded(false)}
+            className="min-h-[44px] cursor-pointer px-2 text-sm font-extrabold text-[#1565C0] hover:underline"
+          >
+            Hide video
+          </button>
         </div>
       )}
     </div>
