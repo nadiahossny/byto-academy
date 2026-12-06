@@ -1,0 +1,101 @@
+/*
+ * Byto Academy design tokens — single source of truth.
+ * Matches docs/design-system.md. Source of truth for look & feel = the landing page.
+ *
+ * STATUS: proposal. This file is NOT imported anywhere yet, so it changes nothing.
+ * To adopt: add `@import "./byto-tokens.css";` under `@import "tailwindcss";`
+ * in app/globals.css (see docs/design-migration-checklist.md, step 1).
+ *
+ * Tailwind v4: tokens inside @theme become utilities, e.g.
+ *   --color-byto-ink      -> text-byto-ink, bg-byto-ink
+ *   --radius-byto-card    -> rounded-byto-card
+ *   --shadow-byto-soft    -> shadow-byto-soft
+ *   --text-byto-body      -> text-byto-body
+ */
+
+@theme {
+  /* ---------- Colour: ink (text) ---------- */
+  --color-byto-ink: #0f2942;        /* 14.8:1 on paper. All headings + body */
+  --color-byto-ink-soft: #5a718a;   /* 5.0:1 paper, 4.7:1 cloud, 4.5:1 sky. Secondary text ONLY on those 3 surfaces */
+
+  /* ---------- Colour: surfaces ---------- */
+  --color-byto-paper: #ffffff;      /* page + raised cards */
+  --color-byto-cloud: #f3f8fe;      /* soft panels, page sections (merges F5FAFF/F0F7FF/F8FBFF) */
+  --color-byto-sky: #eaf4ff;        /* chips, tinted tiles (merges E3F2FD/E8F2FD/E6F2FF) */
+  --color-byto-line: #dcebfa;       /* decorative hairlines ONLY (1.2:1, never the sole boundary of a control) */
+  --color-byto-edge: #4f93d6;       /* outline of inputs / unselected choices (3.2:1 on paper, WCAG 1.4.11) */
+
+  /* ---------- Colour: brand blue ---------- */
+  --color-byto-blue: #1565c0;       /* primary. White on it 5.75:1 */
+  --color-byto-blue-hover: #1a73d6; /* hover/lit. White on it 4.70:1 */
+  --color-byto-blue-deep: #0d47a1;  /* tactile bottom edge, pressed, text on sky (7.6:1) */
+
+  /* ---------- Colour: sun (Sparks, rewards, "next") ---------- */
+  --color-byto-sun: #f59e0b;        /* FILL ONLY (stars, flame, bars). 2.15:1 on white: never text, never white-on-sun */
+  --color-byto-sun-soft: #fef3c7;   /* tile background; ink on it 13.3:1 */
+  --color-byto-sun-wash: #fffbeb;   /* lightest wash */
+  --color-byto-sun-text: #b45309;   /* gold TEXT on paper 5.0:1 / on sun-wash 4.8:1 */
+  --color-byto-sun-deep: #92400e;   /* gold text on sun-soft 6.4:1 */
+
+  /* ---------- Colour: mint (done, correct) ---------- */
+  --color-byto-mint-soft: #e4f7ec;  /* tile background */
+  --color-byto-mint: #2e9e5b;       /* FILL ONLY (check badge, bar). 3.4:1 on paper */
+  --color-byto-mint-text: #166534;  /* text on mint-soft 6.4:1 */
+
+  /* ---------- Colour: oops (try again, never "wrong") ---------- */
+  --color-byto-oops-soft: #fef2f2;
+  --color-byto-oops-line: #fecaca;
+  --color-byto-oops-text: #b91c1c;  /* 5.9:1 on oops-soft */
+
+  /* ---------- Type ---------- */
+  --font-sans: var(--font-nunito), "Nunito", ui-rounded, "Segoe UI", system-ui, sans-serif;
+  --font-mono: var(--font-ibm-mono), "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Floor for anything a learner must read = 14px. No text-xs/[9-11px] for learner copy. */
+  --text-byto-caption: 0.875rem;   --text-byto-caption--line-height: 1.5;   /* 14 */
+  --text-byto-body: 1.0625rem;     --text-byto-body--line-height: 1.6;      /* 17  UI + cards */
+  --text-byto-read: 1.1875rem;     --text-byto-read--line-height: 1.65;     /* 19  lesson story/instructions */
+  --text-byto-lead: 1.375rem;      --text-byto-lead--line-height: 1.5;      /* 22 */
+  --text-byto-h3: 1.625rem;        --text-byto-h3--line-height: 1.25;       /* 26 */
+  --text-byto-h2: 2.125rem;        --text-byto-h2--line-height: 1.2;        /* 34 */
+  --text-byto-h1: 3rem;            --text-byto-h1--line-height: 1.12;       /* 48 (hero up to 60 via clamp) */
+  --text-byto-number: 2.25rem;     --text-byto-number--line-height: 1;      /* 36 big stat numbers */
+
+  /* ---------- Radius: 4 stops + pill ---------- */
+  --radius-byto-control: 1rem;     /* inputs, small tiles, code boxes   (rounded-2xl) */
+  --radius-byto-card: 1.5rem;      /* cards, panels                     (rounded-3xl) */
+  --radius-byto-hero: 2rem;        /* hero + big feature panels         (replaces 2rem/2.25rem/2.5rem) */
+  /* buttons, chips, progress bars, dots = rounded-full */
+
+  /* ---------- Shadow: soft + tactile only. No shadow-xl/2xl. ---------- */
+  --shadow-byto-soft: 0 12px 32px -12px rgb(15 41 66 / 0.08);          /* resting card */
+  --shadow-byto-lift: 0 16px 36px -14px rgb(21 101 192 / 0.28);        /* hover on tappable card */
+  --shadow-byto-press: 0 5px 0 0 #0d47a1;                              /* primary button bottom edge */
+  --shadow-byto-press-down: 0 2px 0 0 #0d47a1;                         /* while pressed */
+  --shadow-byto-glow: 0 0 0 4px #fef3c7;                               /* "your next step" halo */
+
+  /* ---------- Motion ---------- */
+  --ease-byto: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-byto-pop: byto-pop 320ms var(--ease-byto) both;
+}
+
+@keyframes byto-pop {
+  0% { transform: scale(0.92); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* Non-theme tokens (layout rhythm). Use via var() or arbitrary values. */
+:root {
+  /* Spacing steps (4px base). Use Tailwind 1,2,3,4,6,8,12,16,24 for layout gaps. */
+  --byto-page-max: 72rem;          /* ONE page width (max-w-6xl). Reading column below. */
+  --byto-read-max: 42rem;          /* lesson text column (~60 chars at 19px) */
+  --byto-page-x: 1rem;             /* px-4; sm: 1.5rem (px-6); lg: 2.5rem (px-10) */
+  --byto-section-y: 4rem;          /* py-16 between landing-style sections; app screens use 2rem (py-8) */
+
+  /* Touch targets */
+  --byto-target-primary: 3.5rem;   /* 56px  main action of a screen */
+  --byto-target: 3rem;             /* 48px  every other tappable thing */
+  --byto-target-min: 2.75rem;      /* 44px  absolute floor (admin tools may go to 40) */
+
+  --byto-focus-ring: 3px solid #1565c0; /* already global in globals.css; keep */
+}
