@@ -1,7 +1,7 @@
 # Byto Academy: from a wall of text to learning by doing
 
 **A learning app for ages 8 and up that teaches problem solving, design and first coding ideas.**
-*Reading time: about 3 minutes.*
+*Reading time: about 3 minutes.* **[Try it live](https://byto-academy.vercel.app)**
 
 ![Byto Academy landing page](case-study-images/home.jpg)
 
@@ -9,13 +9,15 @@
 
 | | |
 |---|---|
-| **My role** | Product owner and designer: direction, scope, curriculum decisions, review and final calls |
-| **How it was built** | Implemented with an AI coding assistant (Claude Code) working to my specifications |
+| **My role** | Product Designer and Frontend Developer: direction, scope, curriculum, design, audit and final calls |
+| **How it was built** | Implemented with AI coding assistants (including Claude Code) working to my specifications, then reviewed and audited by me |
 | **Timeline** | October to December 2026 |
-| **Stack** | Next.js 16, React 19, TypeScript, Tailwind CSS v4, SQLite |
-| **Status** | Working product, verified locally. First pilot walkthrough completed with a 14-year-old learner; formal 8–11 testing still next |
+| **Stack** | Next.js 16, React 19, TypeScript, Tailwind CSS v4, Firebase (Auth and Firestore), SQLite fallback, Vercel |
+| **Status** | Live. First pilot walkthrough done with a 14-year-old learner; testing with 8–11 year olds still to come |
 
-## The problem
+The work runs in four moves: **Problem, Design, Code, Ship.**
+
+## 1. Problem
 
 The landing page felt right. Inside, the product did not.
 
@@ -50,11 +52,13 @@ I treat this as a **research-backed target scope**, not proof of usability.
 
 - **No clear bridge back from Loop Lab:** Added a persistent helper banner linking stuck learners back to the Loops lesson and Guides & Tips.
 - **Flat Quick Check options and hidden Solve alerts:** Added tactile choice cards with `A`/`B` markers so Quick Check options look clickable, and gave the Solve alert a warm amber border and direct `"Go to Try"` button so it never blends into `#F3F8FE`.
-- **Visual drift and muddy grays:** Replaced slate grays on upcoming nodes with crisp sky-blue (`#BFDBFE` / `#1D4ED8`), shifted done-state green to emerald-teal (`#0F766E`, 5.4:1 contrast with white), brightened the Saved star to warm gold on `#FEF3C7`, restored hero flow arrows with unified `#1565C0` pill text, fixed the Paths dropdown overflow, and reordered the navbar to `Home → Dashboard → Paths → Loop Lab`.
+- **Visual drift and muddy grays:** Replaced slate grays on upcoming nodes with crisp sky-blue (`#BFDBFE` / `#1D4ED8`), shifted done-state green to emerald-teal (later brightened to `#16A34A`), brightened the Saved star to warm gold on `#FEF3C7`, restored hero flow arrows with unified `#1565C0` pill text, fixed the Paths dropdown overflow, and reordered the navbar to `Home → Dashboard → Paths → Loop Lab`.
 - **Broken external videos and text-card lesson starts:** Removed broken `code.org` video embeds in favor of a self-contained interactive **5-Step Byto Learning Loop** guide, and wired story illustrations into Path 3 so all six lessons open visually.
 - **Account readiness:** Clarified `"Hi, explorer!"` labels, added an optional newsletter opt-in for future Byto resources, and wired Resend-ready non-blocking email verification.
 
-## Design iterations and key decisions
+## 2. Design
+
+### Key decisions
 
 **1. A learner-only product.** Parent roles and views were removed completely. One user, one point of view.
 *Trade-off: no adult reporting.*
@@ -70,11 +74,11 @@ I treat this as a **research-backed target scope**, not proof of usability.
 
 **6. Fix the trust bugs.** A ticked Quick Check could vanish after moving between steps. Answers are now saved the moment they are picked.
 
-**7. One visual system.** White and pale blue surfaces, one blue (`#1565C0`) for actions and hero pills, warm amber for rewards and tips, emerald-teal (`#0F766E`) for "done" at WCAG AA contrast, and zero muddy grays, dark panels, or neon gradients.
+**7. One visual system.** White and pale blue surfaces, one blue (`#1565C0`) for actions and hero pills, warm amber for rewards and tips, bright emerald (`#16A34A` on `#F0FDF4`) for "done", warm orange accents in Loop Lab, and zero muddy grays, dark panels, or neon gradients.
 
-**8. A mascot that sits in the space.** Byto's baked-in shadow was split into its own layer. As he floats up, the shadow shrinks and fades, and it holds still when reduced motion is on.
+**8. A mascot that carries the idea.** Byto floats above his own shadow inside a slow orbit of three badges, Think, Design and Code. One component serves the landing page and the dashboard, and it holds still when reduced motion is on.
 
-## Final solution highlights
+### Final screens
 
 ### One next step
 ![Dashboard with the next lesson and a learning path](case-study-images/dashboard.jpg)
@@ -92,17 +96,26 @@ A picture story, a quick check, a hands-on activity and a one-tap check-in.
 Five levels where children set the loop, run it and watch Byto move.
 
 ### Built for research from day one
-Each finished lesson records the steps done, Sparks, how it felt and an optional note, stored in the browser and downloadable as JSON. It is ready for observed sessions.
+Each finished lesson records the steps done, Sparks, how it felt and an optional note. The browser keeps a downloadable JSON log, and signed-in learners' entries also reach the admin view. A skipped feeling is recorded as no answer, so the numbers are not flattered.
 
-## What I verified
+## 3. Code
 
-- Type check, production build, and end-to-end script (including visual-first coverage across all 6 lessons, zero broken `code.org` links, and email verification + newsletter persistence) pass.
-- Pilot walkthrough with a 14-year-old learner (Arwa) completed all 5 Loop Lab levels independently.
-- Routes checked at phone (`375px`) and desktop (`1280px`) widths: no broken images, missing pages, dropdown overflow, or sideways scrolling.
-- Sparks, badge, streak and reflection entry matched across screens in a full lesson run.
+- **Two backends, one app.** Firebase Auth (email or Google) and Firestore on the live site; Next.js route handlers and SQLite when Firebase is not configured.
+- **Rules as the safety net.** Firestore rules keep each learner's data private and make the catalog admin-only to write.
+- **Audit before trust.** Reviewing the generated code caught a rules mismatch that blocked curriculum seeding, and a skipped check-in being saved as "Great".
+
+## 4. Ship
+
+The app is deployed on Vercel: **[byto-academy.vercel.app](https://byto-academy.vercel.app)**.
+
+### What I verified
+
+- Type check, lint (no errors), production build and the end-to-end script pass. The script covers the local SQLite mode.
+- Arwa, 14, completed all 5 Loop Lab levels on her own in a first walkthrough.
+- Routes checked at phone and desktop widths on 7 December: no broken images, missing pages or sideways scrolling.
 - Touch drag, tap to swap and keyboard controls work with emulated touch.
 
-**What I cannot claim yet:** that younger children (ages 8–11) understand it, finish it unassisted, or learn from it over time.
+**What I cannot claim yet:** that children aged 8 to 11 understand it, finish it unassisted or learn from it over time. None of that has been measured. One walkthrough with a 14-year-old is a first signal, not a result.
 
 ## Key takeaways
 
@@ -113,11 +126,10 @@ Each finished lesson records the steps done, Sparks, how it felt and an optional
 
 ## Next steps
 
-1. Test drag and drop on real phones and tablets, including iPhone Safari.
+1. Test drag and tap on real phones and tablets, including iPhone Safari.
 2. Run sessions with five children aged 8 to 11: can they start, finish and explain a Spark?
-3. Secure it for launch: remove default account passwords, choose hosting, write a children's privacy notice.
-4. Record "no answer" when a child skips the check-in.
-5. Clear the remaining lint and development dependency warnings, and update the setup guide.
-6. Consider Arabic and right-to-left support.
+3. Write a children's privacy notice before any pilot.
+4. Make the admin figures complete, and upgrade the dependencies with open advisories.
+5. Consider Arabic and right-to-left support.
 
 *Full requirements: [PRD](PRD.md).*

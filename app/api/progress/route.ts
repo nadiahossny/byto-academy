@@ -113,11 +113,13 @@ export async function POST(request: Request) {
       const lessonSlugOrId = String(body.lessonId || "");
       const reflectionText = sanitizeText(body.reflectionText, 2000);
       const simpleAskAnswer = sanitizeText(body.simpleAskAnswer, 200);
-      const satRaw = String(body.satisfactionRating || "confident");
-      const satisfactionRating: LearnerSatisfaction =
-        satRaw === "practicing" || satRaw === "needs_help"
+      const satRaw = String(body.satisfactionRating || "");
+      const satisfactionRating: LearnerSatisfaction | null =
+        satRaw === "confident" ||
+        satRaw === "practicing" ||
+        satRaw === "needs_help"
           ? satRaw
-          : "confident";
+          : null;
 
       const projectChecklist = Array.isArray(body.projectChecklist)
         ? body.projectChecklist.map((x) => sanitizeText(x, 100))

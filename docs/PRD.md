@@ -1,8 +1,8 @@
 # Byto Academy: Product Requirements Document
 
-**Version:** final release scope, 7 December 2026
+**Version:** 1.0 final scope, 10 December 2026
 **Product:** a web app that teaches problem solving, design for people and first coding ideas to children aged 8 and up, guided by a robot mascot, Byto.
-**Status:** built and verified locally. First pilot walkthrough completed (Arwa, age 14); formal 8–11 user testing and public deployment still next.
+**Status:** live at [byto-academy.vercel.app](https://byto-academy.vercel.app). First pilot walkthrough completed (Arwa, age 14). Formal testing with 8–11 year olds is still next, so the product is not yet ready for a pilot with that group (see section 11).
 
 ## 1. Problem
 
@@ -37,10 +37,10 @@ Working persona (an assumption to test, not research data): **Maya, 9.** She tap
 
 | Area | Route | What it does |
 |---|---|---|
-| Landing | `/` | Value proposition, Byto hero with floating animation and ground shadow, path cards |
+| Landing | `/` | Value proposition, orbiting Think, Design, Code hero (`BytoHeroOrbit`), path cards |
 | Free sample | `/sample` | Lesson 1 without an account |
-| Sign in and sign up | `/login` | Learner accounts |
-| Dashboard | `/dashboard` | Next lesson, rank and Sparks, curved learning path |
+| Sign in and sign up | `/login`, `/verify-email` | Learner accounts, Google sign-in, email verification |
+| Dashboard | `/dashboard` | Next lesson, the shared hero orbit, rank and Sparks, curved learning path |
 | Paths | `/explore`, `/courses/[slug]` | Three paths, "X of 2 lessons" progress |
 | Lessons | `/lessons/[slug]` | Watch, Learn, Try, Finish |
 | Loop Lab | `/logic-lab` | Five loop levels |
@@ -96,15 +96,35 @@ A seventh award, **Path Finisher**, is earned by finishing both lessons in any p
 
 Sparks are never taken away. There is no leaderboard.
 
-### 6.4 Reflection log
-Each finished or re-saved lesson adds one entry: learner name, time, lesson, steps completed, Sparks, feeling and note. It is stored **only in that browser** (up to 500 entries) and can be downloaded as JSON from My Profile & Awards. It is not sent to a server.
+### 6.4 Reflections, check-ins and privacy
+
+| Who | What is kept | Where |
+|---|---|---|
+| Guest on the sample lesson | Progress, Quick Check, feeling and note | In that browser only. Nothing is sent to a database |
+| Signed-in learner | Lesson progress, including Quick Check, reflection note and feeling | Firestore `users/{uid}/lessonProgress`, or the SQLite `lesson_progress` table in local mode |
+| Signed-in learner (Firebase mode) | One feedback entry per finish: user ID, nickname, lesson, feeling, note, Sparks, time | Firestore `lessonFeedback`, readable by admins and by that learner |
+
+- A skipped check-in is stored as "no answer" (`null`). Satisfaction figures count answered check-ins only.
+- Every browser also keeps a local research log (up to 500 entries: learner name, time, lesson, steps, Sparks, feeling, note) that can be downloaded as JSON from My Profile & Awards.
+- Reflection notes are free text written by children. A privacy notice for that is still open (section 11).
 
 ### 6.5 Accounts and data
-- Email and password accounts with HTTP-only session cookies.
-- Non-blocking email verification tokens (24-hour expiry, SHA-256 hashed in SQLite) delivered via Resend when `RESEND_API_KEY` is configured, with a soft reminder banner on the dashboard until verified.
-- Optional newsletter opt-in (`newsletter_opt_in`, unchecked by default) on sign-up for future Byto Academy updates and downloadable PDFs.
-- Progress, badges, certificates and Loop Lab stars are stored in SQLite.
-- Admin routes are checked on the server.
+
+The app runs on one of two backends, chosen by configuration (`isFirebaseConfigured`).
+
+| | Firebase mode (live site) | Local fallback |
+|---|---|---|
+| When | `NEXT_PUBLIC_FIREBASE_*` variables are set | They are not set |
+| Sign-in | Firebase Authentication: email and password, or Google | Next.js route handlers with HTTP-only session cookies |
+| Email verification | Firebase's built-in email | 24-hour hashed token, sent with Resend when `RESEND_API_KEY` is set |
+| Data | Cloud Firestore, protected by `firestore.rules` | SQLite (`node:sqlite`), `data/byto-academy.sqlite` |
+| Admin access | A document at `admins/{uid}`, created in the Firebase Console only | `is_admin` flag, set by `npm run create-admin` |
+
+- Verification does not block learning; the dashboard shows a soft reminder until it is done.
+- Newsletter opt-in is optional and unchecked by default.
+- Firestore rules: the catalog (`courses`, `resources`, `badges`) is public to read and admin-only to write. Learner data is scoped to its owner. Everything else is denied.
+- Until an admin seeds Firestore, the catalog comes from the starter content in the code.
+- Default local accounts are never created when `NODE_ENV` is `production`.
 
 ## 7. Experience requirements
 
@@ -117,8 +137,11 @@ Each finished or re-saved lesson adds one entry: learner name, time, lesson, ste
 | Primary action | `#1565C0` |
 | Text | `#0F2942` |
 | Reward and tips | `#F59E0B` |
-| Done | `#0F766E` / `#ECFDF5` | Emerald-teal fills/icons (5.4:1 contrast with white) and soft mint surfaces |
-| Upcoming nodes | `#BFDBFE` / `#1D4ED8` | Crisp sky outlines and blue labels (no muddy grays) |
+| Done | `#16A34A` on `#F0FDF4`, bright emerald |
+| Warm accents (Loop Lab) | `#FB923C` and `#EA580C` |
+| Upcoming nodes | `#BFDBFE` outline with `#1D4ED8` icon or number |
+
+**Hero orbit** (`components/BytoHeroOrbit.tsx`): a slow ring turns around the floating Byto while Think, Design and Code badges travel with it and stay upright. The same component is used on `/` and `/dashboard`, and it holds still for reduced motion.
 
 - Nunito type, nothing a child must read below 14px.
 - Touch targets 44px or larger as the standard.
@@ -153,31 +176,28 @@ None of these has been measured yet. They are proposed targets for a first round
 | Can say what a Spark is for | 3 of 5 |
 | Lessons rated "Confusing" in the reflection log | under 1 in 5 |
 
-## 10. Quality status (7 December 2026)
+## 10. Quality status (11 December 2026)
 
 | Check | Result |
 |---|---|
-| TypeScript | Passes |
+| TypeScript (`tsc --noEmit`) | Passes |
 | Production build | Passes |
-| End-to-end script (paths, sample, learner, admin) | Passes |
-| All 19 learner and public routes at 360, 768 and 1280px | No broken images, no 404s, no sideways scroll |
-| Touch input | Tested with emulated touch only |
-| Lint | 1 error in the admin studio, 20 warnings (mostly plain `<img>` use) |
-| Production dependencies | No known vulnerabilities |
-| Development dependencies | 8 reported (1 critical, in a tooling package) |
+| End-to-end script, on a fresh local database (includes: a skipped check-in is stored as `null`) | Passes |
+| Lint | 0 errors, 8 warnings |
+| Public site | Home page responds |
+| Layout at 360, 768 and 1280px (checked 7 December, before the Firebase and hero updates) | No broken images, 404s or sideways scroll |
+| Touch input | Emulated touch only |
+| Firebase mode | Not covered by the end-to-end script, which runs against SQLite |
+| Production dependencies | 4 high-severity advisories reported through `firebase` (`@grpc/grpc-js`) |
 
-## 11. Release blockers and open items
+## 11. Open items
 
-**Before any public deployment**
-1. Seeded admin and demo accounts have default passwords written in the code and README. Require them from environment variables and rotate them.
-2. Choose hosting with a persistent disk, or move off a local SQLite file.
-3. Children's data: write a privacy notice and check the rules that apply where it launches (for example COPPA or the UK Children's Code). This has not been assessed.
-
-**Before sharing the repository**
-4. Update both READMEs: they describe the earlier nine-lesson version, and the workspace README still lists a parent demo account.
+**Before a pilot with children aged 8 to 11**
+1. Check touch drag and tap on a real phone and tablet, including iPhone Safari and iPad.
+2. Run an observed session with five children aged 8 to 11.
+3. Write a children's privacy notice and check the rules where it launches (for example COPPA or the UK Children's Code). This has not been assessed.
 
 **Product follow-ups**
-5. Check drag and drop on a real phone and tablet, including iPhone Safari.
-6. Run the five-child session.
-7. When no feeling is chosen, the server records "confident". Store "no answer" instead.
-8. Fix the admin lint error and upgrade development dependencies.
+4. `/admin` figures in Firebase mode come from the 30 latest feedback entries, so completions, attempts and pass rate are approximations.
+5. Upgrade `firebase` to clear the dependency advisories (a major-version change).
+6. Check-ins saved as "Great" before 11 December may include skipped ones; they cannot be told apart.

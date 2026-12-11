@@ -14,7 +14,6 @@ import type {
   BadgeRecord,
   ContentStatus,
   CourseAgeBand,
-  CourseDifficulty,
   CourseRecord,
   CourseTopic,
   ExerciseRecord,
@@ -216,8 +215,8 @@ export function AdminStudioClient() {
     status: "published",
   });
 
+  // `loading` starts true, so only the first load shows the loading screen.
   const loadAdminData = useCallback(async () => {
-    setLoading(true);
     try {
       if (usingFirebase) {
         const data = await fetchAdminStudioDataFromFirestore();
@@ -297,8 +296,11 @@ export function AdminStudioClient() {
     }
   }
 
+  // Every state update in loadAdminData happens after its first await.
   useEffect(() => {
-    loadAdminData();
+    void (async () => {
+      await loadAdminData();
+    })();
   }, [loadAdminData]);
 
   // Warn before unloading tab if there are unsaved changes

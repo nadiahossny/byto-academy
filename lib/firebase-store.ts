@@ -347,7 +347,7 @@ export async function saveExerciseAttemptToFirestore(params: {
       exercisePassed: nextPassed,
       reflectionText: existing?.reflectionText || "",
       simpleAskAnswer: existing?.simpleAskAnswer || "",
-      satisfactionRating: existing?.satisfactionRating || "confident",
+      satisfactionRating: existing?.satisfactionRating ?? null,
       projectChecklist: projectChecklist ?? existing?.projectChecklist ?? [],
       completedVersion: existing?.completedVersion || 1,
       stars: existing?.stars || 0,
@@ -376,7 +376,7 @@ export async function completeLessonInFirestore(params: {
   badges: BadgeRecord[];
   reflectionText: string;
   simpleAskAnswer: string;
-  satisfactionRating?: LearnerSatisfaction;
+  satisfactionRating?: LearnerSatisfaction | null;
   projectChecklist?: string[];
 }): Promise<{
   completed: boolean;
@@ -404,7 +404,7 @@ export async function completeLessonInFirestore(params: {
     badges,
     reflectionText,
     simpleAskAnswer,
-    satisfactionRating = "confident",
+    satisfactionRating = null,
     projectChecklist,
   } = params;
 
@@ -708,7 +708,8 @@ export async function fetchAdminStudioDataFromFirestore(): Promise<{
     )
   );
 
-  const confidentTotal = recentFeedback.filter(
+  const answered = recentFeedback.filter((f) => f.sentimentRating);
+  const confidentTotal = answered.filter(
     (f) => f.sentimentRating === "confident"
   ).length;
 
@@ -724,9 +725,9 @@ export async function fetchAdminStudioDataFromFirestore(): Promise<{
       overallPassRate: recentFeedback.length > 0 ? 100 : 0,
       totalCertificatesIssued: 0,
       overallSatisfactionRate:
-        recentFeedback.length > 0
-          ? Math.round((confidentTotal / recentFeedback.length) * 100)
-          : 100,
+        answered.length > 0
+          ? Math.round((confidentTotal / answered.length) * 100)
+          : null,
       lessonStats,
       recentFeedback,
     },

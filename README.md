@@ -3,7 +3,9 @@
 **“Big ideas start with understanding.”**  
 *Learn to code, design for people, and build things that help—with Byto by your side.*
 
-Byto Academy is a learner-first creative studio for ages 8–14, with short, gently gamified lessons in coding and designing for people.
+Byto Academy is a learner-first creative studio for ages 8 and up, with short, gently gamified lessons in coding and designing for people.
+
+Live: [byto-academy.vercel.app](https://byto-academy.vercel.app). Docs: [PRD](docs/PRD.md) and [case study](docs/case-study.md).
 
 ---
 
@@ -16,19 +18,12 @@ Every path and lesson is structured around the 5-step Byto Learning Loop:
 4. **Build something small**
 5. **Test and improve**
 
-### Seeded Starter Paths (3 Paths × 3 Complete Lessons = 9 Lessons)
-1. **Think Like a Problem Solver**
-   - *Notice everyday problems* (`multiple_choice`, also available as the free Sample Lesson)
-   - *Ask before you build* (`order_steps`)
-   - *Choose a useful solution* (`choose_design`)
-2. **Design for People (HCI)**
-   - *What is HCI?* (`match_concepts`)
-   - *Make buttons and instructions clear* (`spot_confusion`)
-   - *Test an idea and improve it* (`mini_project` — Guided Mini-Project: Room 4B Classroom Task Checklist)
-3. **Start Coding**
-   - *Give clear step-by-step instructions* (`coding_blocks` — sequential commands)
-   - *Repeat actions with loops* (`coding_blocks` — `repeat 4 times` loop)
-   - *Make choices with conditions* (`coding_blocks` — `if / else` condition preventing double-watering)
+### Starter Paths (3 paths, 6 published lessons)
+1. **Think Like a Problem Solver**: *Notice everyday problems* (also the free sample), *Ask before you build*
+2. **Design for People**: *Meet the App Designer*, *Test it and make it better*
+3. **Start Coding**: *Give clear step-by-step instructions*, *Repeat actions with loops*
+
+**Loop Lab** (`/logic-lab`) adds 5 loop levels.
 
 ---
 
@@ -41,51 +36,64 @@ The three Byto mascot images are preserved with original proportions and transpa
 
 ---
 
-## 3. Setup, Database Migrations & Running Locally
+## 3. Running locally
 
-### Prerequisites
-- Node.js **v22.5+** (uses Node's built-in `node:sqlite` engine for zero-dependency persistent SQLite storage).
-
-### Quick Start
-From either `d:\projects\byto accademy\byto-academy-spa` (or the workspace root `d:\projects\byto accademy`):
+You need Node.js **v22.5+** (for the built-in `node:sqlite`).
 
 ```bash
-# 1. Install dependencies (if not already installed)
 npm install
-
-# 2. Run SQL database migrations (creates data/byto-academy.sqlite)
 npm run migrate
-
-# 3. Start the development server
 npm run dev
 ```
 
-Open `http://localhost:3000` in your browser.
+Open `http://localhost:3000`. Without Firebase variables the app uses a local SQLite database and cookie sessions.
 
 ---
 
-## 4. Environment Variables (`.env.example`)
+## 4. Firebase setup (used by the live site)
 
-Copy `.env.example` to `.env.local` to customize settings:
-
-| Variable | Default | Description |
-| :--- | :--- | :--- |
-| `DATABASE_PATH` | `./data/byto-academy.sqlite` | Path to the SQLite database file. |
-| `INITIAL_ADMIN_EMAIL` | `admin@byto.academy` | Email used when seeding the initial administrator account. |
-| `INITIAL_ADMIN_PASSWORD` | `BytoAdmin!2026` | Password used when seeding the initial administrator account. |
+1. Create a Firebase project and a Web app.
+2. Enable **Email/Password** and **Google** under Authentication, and add your domains to the authorized list.
+3. Create a Cloud Firestore database.
+4. Copy `.env.example` to `.env.local` and fill the six `NEXT_PUBLIC_FIREBASE_*` values. Add the same variables in Vercel.
+5. Publish the rules: paste `firestore.rules` into Firebase Console, Firestore, Rules, then press **Publish**.
+6. To make yourself an admin, create the document `admins/{your user ID}` in the Console, then open `/admin` and use **Seed Starter Curriculum**.
 
 ---
 
-## 5. Creating or Promoting an Administrator Account
+## 5. Environment variables
 
-Administrator access (`is_admin`) is enforced on the server and can **never** be self-selected during learner registration.
+| Variable | Used for |
+| :--- | :--- |
+| `NEXT_PUBLIC_FIREBASE_API_KEY`, `_AUTH_DOMAIN`, `_PROJECT_ID`, `_STORAGE_BUCKET`, `_MESSAGING_SENDER_ID`, `_APP_ID` | Firebase mode |
+| `DATABASE_PATH` | SQLite file (default `./data/byto-academy.sqlite`) |
+| `INITIAL_ADMIN_EMAIL`, `INITIAL_ADMIN_PASSWORD` | First local administrator |
+| `RESEND_API_KEY`, `EMAIL_FROM`, `NEXT_PUBLIC_APP_URL` | Verification emails in local mode |
 
-To create a new administrator account or promote an existing account from the command line:
+---
+
+## 6. Local accounts
+
+Outside production, a new local database gets two test accounts:
+
+- **Administrator**: `admin@byto.academy` / `BytoAdmin!2026`
+- **Learner**: `explorer@byto.academy` / `ExploreByto!2026`
+
+When `NODE_ENV` is `production`, no default password is ever used: the learner account is skipped and the administrator is only created if `INITIAL_ADMIN_PASSWORD` is set. To create or promote an administrator:
 
 ```bash
-npm run create-admin -- admin@byto.academy "YourStrongPassword!2026" "Curriculum Admin"
+npm run create-admin -- you@example.com "YourStrongPassword" "Curriculum Admin"
 ```
 
-### Default Seeded Accounts (for local verification)
-- **Administrator Account**: `admin@byto.academy` / `BytoAdmin!2026` (has access to `/admin`)
-- **Demo Learner Account**: `explorer@byto.academy` / `ExploreByto!2026` (Maya, Ages 8–10)
+---
+
+## 7. Checks
+
+```bash
+npx tsc --noEmit
+npm run lint
+npm run build
+node --experimental-strip-types --import ./scripts/ts-loader.mjs scripts/verify-e2e.mjs
+```
+
+The end-to-end script writes to the database at `DATABASE_PATH`, so point it at a throwaway file if you want your local data untouched.

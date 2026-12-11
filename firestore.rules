@@ -54,7 +54,8 @@ service cloud.firestore {
     //   - id, userId (== uid), lessonId (== lessonId), courseId: string
     //   - status: 'not_started' | 'in_progress' | 'completed'
     //   - exercisePassed: bool
-    //   - reflectionText, simpleAskAnswer, satisfactionRating: string
+    //   - reflectionText, simpleAskAnswer: string
+    //   - satisfactionRating: 'confident' | 'practicing' | 'needs_help' or null (check-in skipped)
     //   - projectChecklist: list
     //   - completedVersion, stars (0..3): number
     //   - completedAt: string or null, updatedAt: string
@@ -173,7 +174,7 @@ service cloud.firestore {
         data.exercisePassed is bool &&
         validString(data.reflectionText, 0, 1000) &&
         validString(data.simpleAskAnswer, 0, 500) &&
-        data.satisfactionRating in ['confident', 'practicing', 'needs_help'] &&
+        (data.satisfactionRating == null || data.satisfactionRating in ['confident', 'practicing', 'needs_help']) &&
         data.projectChecklist is list && data.projectChecklist.size() <= 50 &&
         data.completedVersion is number && data.completedVersion >= 1 &&
         data.stars is number && data.stars >= 0 && data.stars <= 3 &&
@@ -271,9 +272,10 @@ service cloud.firestore {
     }
 
     function isValidBadgeDoc(data) {
-      return hasRequiredFields(['id', 'name']) &&
+      return hasRequiredFields(['id', 'slug', 'title']) &&
         validString(data.id, 1, 120) &&
-        validString(data.name, 1, 120);
+        validString(data.slug, 1, 120) &&
+        validString(data.title, 1, 120);
     }
 
     // ===============================================================

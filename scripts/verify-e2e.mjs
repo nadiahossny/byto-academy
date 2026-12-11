@@ -23,7 +23,6 @@ import {
   toggleBookmarkForUser,
 } from "../lib/db.ts";
 import {
-  authenticateUser,
   registerLearnerAccount,
   verifyEmailToken,
 } from "../lib/auth.ts";
@@ -195,6 +194,17 @@ const savedProg = getUserProgress(yusufId);
 assert.equal(savedProg.length, 1);
 assert.equal(savedProg[0].status, "completed");
 assert.equal(savedProg[0].exercisePassed, true);
+assert.equal(
+  savedProg[0].satisfactionRating,
+  null,
+  "A skipped check-in must stay null, never 'confident'"
+);
+assert.equal(
+  getDb()
+    .prepare("SELECT satisfaction_rating AS r FROM lesson_progress WHERE user_id = ?")
+    .get(yusufId).r,
+  null
+);
 
 const savedBadges = getUserEarnedBadges(yusufId);
 assert.equal(savedBadges.length, 1);

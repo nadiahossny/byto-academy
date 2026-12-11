@@ -65,6 +65,26 @@ function hasColumn(db: DatabaseSync, table: string, column: string): boolean {
   return cols.some((c) => c.name === column);
 }
 
+// Older databases declared satisfaction_rating NOT NULL DEFAULT 'confident', which
+// cannot record a skipped check-in. Swap in a nullable column, keeping saved values.
+function allowSkippedCheckIn(db: DatabaseSync) {
+  const column = (
+    db.prepare("PRAGMA table_info(lesson_progress)").all() as {
+      name: string;
+      notnull: number;
+    }[]
+  ).find((c) => c.name === "satisfaction_rating");
+  if (!column?.notnull) return;
+  db.exec(`
+    BEGIN IMMEDIATE;
+    ALTER TABLE lesson_progress RENAME COLUMN satisfaction_rating TO satisfaction_rating_old;
+    ALTER TABLE lesson_progress ADD COLUMN satisfaction_rating TEXT;
+    UPDATE lesson_progress SET satisfaction_rating = satisfaction_rating_old;
+    ALTER TABLE lesson_progress DROP COLUMN satisfaction_rating_old;
+    COMMIT;
+  `);
+}
+
 function ensureIncrementalSchemaUpgrades(db: DatabaseSync) {
   if (!hasColumn(db, "courses", "certificate_title")) {
     db.exec(
@@ -83,9 +103,10 @@ function ensureIncrementalSchemaUpgrades(db: DatabaseSync) {
   }
   if (!hasColumn(db, "lesson_progress", "satisfaction_rating")) {
     db.exec(
-      "ALTER TABLE lesson_progress ADD COLUMN satisfaction_rating TEXT NOT NULL DEFAULT 'confident';"
+      "ALTER TABLE lesson_progress ADD COLUMN satisfaction_rating TEXT;"
     );
   }
+  allowSkippedCheckIn(db);
   if (!hasColumn(db, "lesson_progress", "stars")) {
     db.exec(
       "ALTER TABLE lesson_progress ADD COLUMN stars INTEGER NOT NULL DEFAULT 0;"
@@ -559,14 +580,17 @@ function runMigrationsAndSeed(db: DatabaseSync) {
     )
       .trim()
       .toLowerCase();
+    // Built-in passwords are for local development only, never production.
+    const allowDefaults = process.env.NODE_ENV !== "production";
     const adminPass =
-      process.env.INITIAL_ADMIN_PASSWORD || "BytoAdmin!2026";
+      process.env.INITIAL_ADMIN_PASSWORD ||
+      (allowDefaults ? "BytoAdmin!2026" : "");
 
     const insertUser = db.prepare(`INSERT INTO users
       (id,email,password_hash,nickname,avatar,age_band,current_course_id,current_lesson_id,xp,streak_days,is_admin,email_verified_at,newsletter_opt_in,allow_external_videos,reduced_motion,locale,created_at,updated_at)
       VALUES (?,?,?,?,?,?,?, ?,0,0,?,?,0,1,0,'en',?,?)`);
-    insertUser.run("user-admin-1", adminEmail, hashPassword(adminPass), "Byto Admin", "byto-gold", "11-14", null, null, 1, now, now, now);
-    insertUser.run("user-learner-demo", "explorer@byto.academy", hashPassword("ExploreByto!2026"), "Maya", "byto-sky", "8-10", "course-problem-solver", "lesson-notice-problems", 0, now, now, now);
+    if (adminPass) insertUser.run("user-admin-1", adminEmail, hashPassword(adminPass), "Byto Admin", "byto-gold", "11-14", null, null, 1, now, now, now);
+    if (allowDefaults) insertUser.run("user-learner-demo", "explorer@byto.academy", hashPassword("ExploreByto!2026"), "Maya", "byto-sky", "8-10", "course-problem-solver", "lesson-notice-problems", 0, now, now, now);
   }
 }
 
@@ -929,9 +953,13 @@ export function getUserProgress(userId: string): LessonProgressRecord[] {
     } catch {
       checklist = [];
     }
-    const satRaw = String(r.satisfaction_rating || "confident");
-    const satisfactionRating: LearnerSatisfaction =
-      satRaw === "practicing" || satRaw === "needs_help" ? satRaw : "confident";
+    const satRaw = String(r.satisfaction_rating || "");
+    const satisfactionRating: LearnerSatisfaction | null =
+      satRaw === "confident" ||
+      satRaw === "practicing" ||
+      satRaw === "needs_help"
+        ? satRaw
+        : null;
 
     return {
       id: String(r.id),
@@ -1342,7 +1370,7 @@ export function recordExerciseSubmission(params: {
       `INSERT INTO lesson_progress (
         id, user_id, lesson_id, course_id, status, exercise_passed,
         reflection_text, simple_ask_answer, satisfaction_rating, project_checklist_json, completed_version, completed_at, updated_at
-      ) VALUES (?, ?, ?, ?, 'in_progress', ?, '', '', 'confident', ?, 1, NULL, ?)`
+      ) VALUES (?, ?, ?, ?, 'in_progress', ?, '', '', NULL, ?, 1, NULL, ?)`
     ).run(
       `prog-${crypto.randomUUID()}`,
       params.userId,
@@ -1383,7 +1411,7 @@ export function completeLessonWithReflection(params: {
   lesson: LessonRecord;
   reflectionText: string;
   simpleAskAnswer?: string;
-  satisfactionRating?: LearnerSatisfaction;
+  satisfactionRating?: LearnerSatisfaction | null;
   projectChecklist?: string[];
 }): {
   completed: boolean;
@@ -1432,11 +1460,7 @@ export function completeLessonWithReflection(params: {
     params.simpleAskAnswer !== undefined
       ? params.simpleAskAnswer.trim()
       : String(existingProg?.simple_ask_answer || "");
-  const satisfactionRating: LearnerSatisfaction =
-    params.satisfactionRating === "practicing" ||
-    params.satisfactionRating === "needs_help"
-      ? params.satisfactionRating
-      : "confident";
+  const satisfactionRating = params.satisfactionRating ?? null;
 
   const wasAlreadyCompleted = existingProg?.status === "completed";
   const computedStars =
@@ -1598,7 +1622,7 @@ export function getAdminAnalytics(): AdminAnalyticsSummary {
   const satRow = db
     .prepare(
       `SELECT
-        COUNT(*) as total,
+        COUNT(satisfaction_rating) as total,
         SUM(CASE WHEN satisfaction_rating IN ('confident', 'practicing') THEN 1 ELSE 0 END) as positive
        FROM lesson_progress WHERE status = 'completed'`
     )
@@ -1606,7 +1630,7 @@ export function getAdminAnalytics(): AdminAnalyticsSummary {
   const overallSatisfactionRate =
     satRow.total > 0
       ? Math.round(((satRow.positive || 0) / satRow.total) * 100)
-      : 100;
+      : null;
 
   const courses = getCoursesTree(true);
   const lessonStats: AdminAnalyticsSummary["lessonStats"] = [];

@@ -1,3 +1,5 @@
+> **Archived.** This is an early plan for a nine-lesson, SQLite-only version that also considered parents. It no longer describes the product. See [PRD.md](PRD.md).
+
 # Byto Academy — Full Audit, Visual & Video Asset Prompt Playbook, and Product Requirements Document (PRD)
 
 > **Executive Summary:** Byto Academy is a full-stack educational web platform built with Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, and SQLite (`node:sqlite`). This document captures:

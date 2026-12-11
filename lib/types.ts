@@ -329,7 +329,8 @@ export interface LessonProgressRecord {
   exercisePassed: boolean;
   reflectionText: string;
   simpleAskAnswer?: string;
-  satisfactionRating?: LearnerSatisfaction;
+  /** null means the learner skipped the check-in. */
+  satisfactionRating?: LearnerSatisfaction | null;
   projectChecklist: string[];
   completedVersion: number;
   stars?: number;
@@ -390,7 +391,8 @@ export interface AdminAnalyticsSummary {
   totalExerciseAttempts: number;
   overallPassRate: number;
   totalCertificatesIssued: number;
-  overallSatisfactionRate: number;
+  /** null until at least one check-in has been answered. */
+  overallSatisfactionRate: number | null;
   lessonStats: {
     lessonId: string;
     lessonTitle: string;
