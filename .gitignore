@@ -48,3 +48,12 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
+
+# Explicit deployment exclusions
+node_modules/
+.next/
+out/
+.env
+.env.local
+.env.*.local
+.vercel/
