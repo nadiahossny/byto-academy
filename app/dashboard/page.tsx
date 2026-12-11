@@ -1,79 +1,90 @@
 "use client";
 
 import Link from "next/link";
-import { Award, Gamepad2, GraduationCap, Lock, Play, Star } from "lucide-react";
-import { CourseIllustration } from "@/components/BytoArt";
+import { useState } from "react";
+import { Award, Flame, Gamepad2, Mail, Play, X, Zap } from "lucide-react";
+import { DashboardHeroArt } from "@/components/DashboardHeroArt";
+import { LearningPath, type PathNode } from "@/components/LearningPath";
 import {
-  BigStat,
+  Page,
+  PageHeader,
   ProgressBar,
-  StepDots,
-  bigButtonClass,
+  StatusScreen,
 } from "@/components/KidUI";
+import { primaryButtonClass, secondaryButtonClass } from "@/components/ui/button";
 import { useByto } from "@/lib/byto-context";
-import { getExplorerRankInfo } from "@/lib/gamification";
+import { rankFor } from "@/lib/sparks";
+import { useSparks } from "@/lib/use-sparks";
 
 export default function LearnerDashboardPage() {
   const {
+    usingFirebase,
     isLoading,
     authenticated,
     user,
     courses,
-    badges,
     progress,
     earnedBadges,
-    logicQuestProgress,
+    resendVerificationEmail,
   } = useByto();
+  const sparks = useSparks();
+  const [verifyBannerDismissed, setVerifyBannerDismissed] = useState(false);
+  const [resendNote, setResendNote] = useState<string | null>(null);
+  const [resending, setResending] = useState(false);
+
+  async function handleResendVerification() {
+    setResending(true);
+    setResendNote(null);
+    try {
+      if (usingFirebase) {
+        await resendVerificationEmail();
+        setResendNote(`Verification link sent to ${user?.email}.`);
+        return;
+      }
+      const res = await fetch("/api/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "resend_verification" }),
+      });
+      const data = await res.json();
+      if (res.ok && data.emailSent) {
+        setResendNote(`Verification link sent to ${user?.email}.`);
+      } else if (res.ok && data.emailUnconfigured) {
+        setResendNote("Email provider is not configured yet—you can still keep learning.");
+      } else {
+        setResendNote(data.error || "Could not send right now.");
+      }
+    } catch {
+      setResendNote("Network error. Please try again.");
+    } finally {
+      setResending(false);
+    }
+  }
 
   if (isLoading) {
-    return (
-      <div className="mx-auto max-w-5xl px-4 py-16 text-center">
-        <div className="rounded-[2.25rem] bg-[#F3F8FE] p-12">
-          <p className="text-base font-extrabold text-[#1565C0]">
-            Getting your things ready...
-          </p>
-        </div>
-      </div>
-    );
+    return <StatusScreen title="Getting your things ready..." />;
   }
 
   if (!authenticated || !user) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-14">
-        <div className="space-y-6 rounded-[2.5rem] bg-[#F3F8FE] p-8 text-center sm:p-12">
-          <img
-            src="/byto hi.png"
-            alt="Byto waving hello"
-            className="mx-auto h-40 w-auto object-contain drop-shadow-md"
-          />
-          <div className="mx-auto max-w-md space-y-2">
-            <h1 className="text-3xl font-extrabold text-[#0F2942] sm:text-4xl">
-              Hi, explorer!
-            </h1>
-            <p className="text-base font-semibold leading-relaxed text-[#475569]">
-              Sign in to keep your Sparks, or try a free lesson first.
-            </p>
-          </div>
-          <div className="flex flex-wrap justify-center gap-4 pt-2">
-            <Link href="/login" className={bigButtonClass}>
-              Sign in
-            </Link>
-            <Link
-              href="/sample"
-              className="inline-flex min-h-[56px] items-center gap-2 rounded-full bg-white px-7 py-3 text-base font-extrabold text-[#0F2942] shadow-[0_5px_0_0_#CFE3F8] transition-colors hover:bg-[#E3F2FD]"
-            >
-              <Play className="h-4 w-4 fill-[#1565C0] text-[#1565C0]" />
-              Try a free lesson
-            </Link>
-          </div>
-        </div>
-      </div>
+      <StatusScreen
+        title="Hi Explorer!"
+        text="Sign in to save your progress, Sparks and Badges."
+        pose="hi"
+      >
+        <Link href="/login" className={primaryButtonClass}>
+          Sign in
+        </Link>
+        <Link href="/sample" className={secondaryButtonClass}>
+          <Play className="h-4 w-4 fill-current" aria-hidden="true" />
+          Start Learning
+        </Link>
+      </StatusScreen>
     );
   }
 
   const isCompleted = (lessonId: string) =>
     progress.some((p) => p.lessonId === lessonId && p.status === "completed");
-  const getDisplayLessonTitle = (title: string) =>
-    title === "What is HCI?" ? "Design for People" : title;
 
   const allCourseLessons = courses.flatMap((c) =>
     c.modules.flatMap((m) => m.lessons.map((l) => ({ course: c, lesson: l })))
@@ -100,319 +111,155 @@ export default function LearnerDashboardPage() {
     null;
   const allDone = allCourseLessons.length > 0 && !nextAnywhere;
 
-  const journeyLessons = allCourseLessons.slice(0, 9);
-  const doneCount = journeyLessons.filter(({ lesson }) =>
+  const doneCount = allCourseLessons.filter(({ lesson }) =>
     isCompleted(lesson.id)
   ).length;
-  const stepStates = journeyLessons.map(({ lesson }) =>
-    isCompleted(lesson.id)
-      ? ("done" as const)
-      : lesson.id === recommendedLesson?.id
-      ? ("next" as const)
-      : ("todo" as const)
-  );
 
-  const rank = getExplorerRankInfo(user.xp ?? 0);
-  const lessonStars = progress.reduce(
-    (sum, p) => sum + (p.stars ?? (p.status === "completed" ? 3 : 0)),
-    0
-  );
-  const questStars = logicQuestProgress.reduce(
-    (sum, q) => sum + (q.stars ?? 0),
-    0
-  );
-  const totalStars = lessonStars + questStars;
+  const rank = rankFor(sparks);
   const streak = user.streakDays ?? 0;
 
+  const pathNodes: PathNode[] = allCourseLessons.map(({ course, lesson }) => ({
+    id: lesson.id,
+    slug: lesson.slug,
+    title: lesson.title,
+    course: course.title,
+    minutes: lesson.estimatedMinutes,
+    state: isCompleted(lesson.id)
+      ? "done"
+      : lesson.id === recommendedLesson?.id
+      ? "next"
+      : "todo",
+  }));
+
   const earnedIds = new Set(earnedBadges.map((eb) => eb.badgeId));
-  const badgeTitle = (t: string) => (t === "HCI Explorer" ? "Design Explorer" : t);
-
+  
   return (
-    <div className="mx-auto max-w-5xl space-y-10 px-4 py-8 sm:px-6 lg:px-8">
-      {/* 1. ONE obvious thing to do: keep learning */}
-      <section
-        aria-labelledby="welcome-heading"
-        className="grid items-center gap-6 rounded-[2.5rem] bg-gradient-to-br from-[#E3F2FD] to-[#F3F8FE] p-7 sm:grid-cols-[1fr_auto] sm:p-10"
-      >
-        <div className="space-y-5">
-          <h1
-            id="welcome-heading"
-            className="text-3xl font-extrabold tracking-tight text-[#0F2942] sm:text-4xl"
-          >
-            Hi, {user.nickname}!
-          </h1>
-
-          {recommendedLesson ? (
-            <div className="space-y-1">
-              <p className="text-sm font-extrabold text-[#1565C0]">
-                {allDone ? "Play it again" : "Up next"}
+    <Page>
+      {!user.emailVerified && !user.isAdmin && !verifyBannerDismissed && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-byto-card border-[1.5px] border-border-accent bg-accent-soft px-5 py-4 text-byto-ink"
+        >
+          <div className="flex items-start gap-3">
+            <Mail className="mt-0.5 h-5 w-5 shrink-0 text-byto-sun-text" aria-hidden="true" />
+            <div className="space-y-0.5">
+              <p className="text-byto-body font-extrabold">
+                Verify your email ({user.email})
               </p>
-              <p className="text-xl font-extrabold leading-snug text-[#0F2942] sm:text-2xl">
-                {getDisplayLessonTitle(recommendedLesson.title)}
-              </p>
-              <p className="text-sm font-bold text-[#475569]">
-                {recommendedLesson.estimatedMinutes} min
+              <p className="text-byto-caption font-semibold text-byto-ink-soft">
+                {resendNote || "Verify when you have a moment so you can get Byto updates."}
               </p>
             </div>
-          ) : (
-            <p className="text-xl font-extrabold text-[#0F2942]">
-              New adventures are coming!
-            </p>
-          )}
-
-          <div className="space-y-2.5">
-            {recommendedLesson ? (
-              <Link
-                href={`/lessons/${recommendedLesson.slug}`}
-                className={bigButtonClass}
-              >
-                <Play className="h-5 w-5 fill-current" aria-hidden="true" />
-                {doneCount > 0 && !allDone ? "Keep going" : "Start"}
-              </Link>
-            ) : (
-              <Link href="/explore" className={bigButtonClass}>
-                Pick a path
-              </Link>
-            )}
-            {journeyLessons.length > 0 && (
-              <StepDots
-                states={stepStates}
-                label={`${doneCount} of ${journeyLessons.length} lessons done`}
-              />
-            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleResendVerification}
+              disabled={resending}
+              className={secondaryButtonClass}
+            >
+              {resending ? "Sending..." : "Resend email"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setVerifyBannerDismissed(true)}
+              aria-label="Dismiss reminder"
+              className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-[14px] text-byto-ink-soft hover:bg-white hover:text-byto-ink"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
           </div>
         </div>
+      )}
 
-        <img
-          src="/byto.png"
-          alt=""
-          className="mx-auto hidden h-44 w-auto object-contain drop-shadow-lg sm:block"
-        />
-      </section>
-
-      {/* 2. Sparks: big numbers, few words */}
-      <section
-        aria-labelledby="sparks-heading"
-        className="grid gap-4 md:grid-cols-5"
+      {/* 1. ONE obvious thing to do: keep learning */}
+      <PageHeader
+        title={`Hi, ${user.nickname}!`}
+        art={<DashboardHeroArt />}
       >
-        <div className="space-y-4 rounded-[2rem] bg-[#F3F8FE] p-5 md:col-span-3">
-          <div className="flex items-baseline justify-between gap-3">
-            <h2
-              id="sparks-heading"
-              className="text-lg font-extrabold text-[#0F2942]"
-            >
-              Level {rank.level} · {rank.title}
-            </h2>
-            <span className="text-xs font-bold text-[#475569]">
-              {rank.nextRankXp !== null
-                ? `${rank.xpToNext} to Level ${rank.level + 1}`
-                : "Top level!"}
-            </span>
+        {recommendedLesson ? (
+          <div className="space-y-1">
+            <p className="text-byto-caption font-extrabold text-byto-blue">
+              {allDone ? "Play it again" : "Up next"}
+            </p>
+            <p className="text-byto-lead font-extrabold text-byto-ink">
+              {recommendedLesson.title}
+            </p>
+            <p className="text-byto-caption font-bold text-byto-ink-soft">
+              {recommendedLesson.estimatedMinutes} min
+            </p>
           </div>
-          <ProgressBar
-            value={rank.progressPct}
-            label={`Level ${rank.level} progress`}
-            className="h-4"
-          />
-          <div className="grid grid-cols-3 gap-3 pt-1">
-            <BigStat
-              tone="gold"
-              icon={
-                <img
-                  src="/badges/spark-crystal.png"
-                  alt=""
-                  className="h-9 w-9 object-contain"
-                />
-              }
-              value={rank.currentXp}
-              label="Sparks"
-            />
-            <BigStat
-              tone="blue"
-              icon={
-                <img
-                  src="/badges/streak-flame.png"
-                  alt=""
-                  className="h-9 w-9 object-contain"
-                />
-              }
-              value={streak}
-              label={streak === 1 ? "Day in a row" : "Days in a row"}
-            />
-            <BigStat
-              tone="mint"
-              icon={
-                <Star className="h-8 w-8 fill-[#F59E0B] text-[#F59E0B]" />
-              }
-              value={totalStars}
-              label="Stars"
-            />
-          </div>
-        </div>
+        ) : (
+          <p className="text-byto-lead font-extrabold text-byto-ink">
+            New adventures are coming!
+          </p>
+        )}
 
-        <div className="grid gap-4 md:col-span-2">
-          <Link
-            href="/logic-lab"
-            className="group flex items-center gap-4 rounded-[2rem] bg-[#E3F2FD] p-5 transition-colors hover:bg-[#D2E8FB]"
-          >
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white text-[#1565C0]">
-              <Gamepad2 className="h-6 w-6" aria-hidden="true" />
-            </span>
-            <span className="text-base font-extrabold text-[#0F2942]">
-              Logic Lab
-              <span className="block text-xs font-bold text-[#475569]">
-                Puzzle time
-              </span>
-            </span>
-            <span
-              aria-hidden="true"
-              className="ms-auto text-xl font-extrabold text-[#1565C0] transition-transform group-hover:translate-x-1"
-            >
-              →
-            </span>
+        {recommendedLesson ? (
+          <Link href={`/lessons/${recommendedLesson.slug}`} className={primaryButtonClass}>
+            <Play className="h-5 w-5 fill-current" aria-hidden="true" />
+            {doneCount > 0 && !allDone ? "Keep Going" : "Start Learning"}
           </Link>
-          <Link
-            href="/certificates"
-            className="group flex items-center gap-4 rounded-[2rem] bg-[#FFF4D6] p-5 transition-colors hover:bg-[#FFEDB8]"
-          >
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white text-[#B45309]">
-              <GraduationCap className="h-6 w-6" aria-hidden="true" />
-            </span>
-            <span className="text-base font-extrabold text-[#0F2942]">
-              My Awards
-              <span className="block text-xs font-bold text-[#475569]">
-                Finished paths
-              </span>
-            </span>
-            <span
-              aria-hidden="true"
-              className="ms-auto text-xl font-extrabold text-[#B45309] transition-transform group-hover:translate-x-1"
-            >
-              →
-            </span>
+        ) : (
+          <Link href="/explore" className={primaryButtonClass}>
+            Pick a path
           </Link>
-        </div>
-      </section>
+        )}
+      </PageHeader>
 
-      {/* 3. Paths: title, picture, one number */}
-      <section aria-labelledby="paths-heading" className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2
-            id="paths-heading"
-            className="text-lg font-extrabold text-[#0F2942]"
-          >
-            My Paths
-          </h2>
-          <Link
-            href="/explore"
-            className="text-sm font-extrabold text-[#1565C0] hover:underline"
-          >
-            See all
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-          {courses.slice(0, 3).map((course, idx) => {
-            const lessons = course.modules.flatMap((m) => m.lessons);
-            const done = lessons.filter((l) => isCompleted(l.id)).length;
-            const pct = lessons.length
-              ? Math.round((done / lessons.length) * 100)
-              : 0;
-            const isActive = course.id === currentCourse?.id;
-            const next = lessons.find((l) => !isCompleted(l.id));
-            const href =
-              isActive && next
-                ? `/lessons/${next.slug}`
-                : `/courses/${course.slug}`;
-
-            return (
-              <article
-                key={course.id}
-                className={`group relative flex flex-col gap-3 rounded-[2rem] p-5 transition-colors ${
-                  isActive
-                    ? "bg-[#E3F2FD] hover:bg-[#D2E8FB]"
-                    : "bg-[#F3F8FE] hover:bg-[#E8F2FD]"
-                }`}
-              >
-                <div className="flex justify-center py-1">
-                  <CourseIllustration
-                    index={idx}
-                    topic={course.topic}
-                    className="h-24 w-28 transition-transform duration-300 group-hover:scale-105"
-                  />
-                </div>
-                <h3 className="text-base font-extrabold text-[#0F2942]">
-                  <Link
-                    href={href}
-                    className="after:absolute after:inset-0 after:rounded-[2rem] after:content-['']"
-                  >
-                    {course.title}
-                  </Link>
-                </h3>
-                <ProgressBar
-                  value={pct}
-                  label={`${course.title} progress`}
-                  className="h-2.5"
-                />
-                <p className="text-xs font-bold text-[#475569]">
-                  {lessons.length > 0 && done === lessons.length
-                    ? "All done!"
-                    : `${done} of ${lessons.length} lessons`}
-                </p>
-              </article>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* 4. Trophies: earned ones up front, the rest tucked away */}
-      <section aria-labelledby="trophies-heading">
-        <details className="group rounded-[2rem] bg-[#F3F8FE] p-5">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl [&::-webkit-details-marker]:hidden">
-            <h2
-              id="trophies-heading"
-              className="flex items-center gap-2 text-lg font-extrabold text-[#0F2942]"
-            >
-              <Award className="h-5 w-5 text-[#B45309]" aria-hidden="true" />
-              Trophies
-              <span className="rounded-full bg-white px-3 py-0.5 text-sm font-extrabold text-[#B45309]">
-                {earnedIds.size} / {badges.length}
-              </span>
-            </h2>
-            <span className="text-sm font-extrabold text-[#1565C0] group-open:hidden">
-              Show
-            </span>
-            <span className="hidden text-sm font-extrabold text-[#1565C0] group-open:inline">
-              Hide
-            </span>
-          </summary>
-
-          <ul className="mt-4 flex flex-wrap gap-2">
-            {badges.map((b) => {
-              const earned = earnedIds.has(b.id);
-              return (
-                <li
-                  key={b.id}
-                  title={b.description}
-                  className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-extrabold ${
-                    earned
-                      ? "bg-[#FFF4D6] text-[#92400E]"
-                      : "bg-white text-[#64748B]"
-                  }`}
-                >
-                  {earned ? (
-                    <Award className="h-4 w-4 text-[#F59E0B]" aria-hidden="true" />
-                  ) : (
-                    <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                  )}
-                  {badgeTitle(b.title)}
-                  <span className="sr-only">{earned ? "(earned)" : "(locked)"}</span>
-                </li>
-              );
-            })}
+      {/* 2. Sparks: three small numbers, one line */}
+      <section aria-label="My Sparks" className="space-y-3 rounded-byto-card surface p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-byto-body font-extrabold text-byto-ink">
+            {rank.title}
+          </p>
+          <ul className="flex flex-wrap items-center gap-2">
+            <li className="inline-flex min-h-[44px] items-center gap-2 surface-accent rounded-full px-4 text-byto-caption font-extrabold text-byto-ink">
+              <Zap className="h-5 w-5 fill-byto-sun text-byto-sun-text" aria-hidden="true" />
+              {sparks} Sparks
+            </li>
+            <li className="inline-flex min-h-[44px] items-center gap-2 surface-accent rounded-full px-4 text-byto-caption font-extrabold text-byto-ink">
+              <Flame className="h-5 w-5 fill-byto-sun text-byto-sun-text" aria-hidden="true" />
+              {streak} {streak === 1 ? "day" : "days"} in a row
+            </li>
+            <li className="inline-flex min-h-[44px] items-center gap-2 surface-accent rounded-full px-4 text-byto-caption font-extrabold text-byto-ink">
+              <Award className="h-5 w-5 text-byto-sun-text" aria-hidden="true" />
+              {earnedIds.size} {earnedIds.size === 1 ? "badge" : "badges"}
+            </li>
           </ul>
-        </details>
+        </div>
+        <ProgressBar
+          value={rank.pct}
+          label="Progress to next rank"
+          tone="gold"
+          className="h-3"
+        />
+        <p className="text-byto-caption font-bold text-byto-ink-soft">
+          {rank.next
+            ? `${rank.toNext} ${rank.toNext === 1 ? "Spark" : "Sparks"} to ${rank.next.title}`
+            : "Top rank reached!"}
+        </p>
       </section>
-    </div>
+
+      {/* 3. The path: one curve, one step per lesson, details only on tap */}
+      <section aria-labelledby="paths-heading" className="space-y-4">
+        <h2 id="paths-heading" className="text-byto-h3 font-extrabold text-byto-ink">
+          My path
+        </h2>
+        <LearningPath nodes={pathNodes} />
+      </section>
+
+      {/* 4. Quiet shortcuts */}
+      <nav aria-label="More" className="flex flex-wrap gap-3">
+        <Link href="/logic-lab" className={secondaryButtonClass}>
+          <Gamepad2 className="h-5 w-5" aria-hidden="true" />
+          Loop Lab
+        </Link>
+        <Link href="/profile" className={secondaryButtonClass}>
+          <Award className="h-5 w-5" aria-hidden="true" />
+          My Profile &amp; Awards
+        </Link>
+      </nav>
+    </Page>
   );
 }

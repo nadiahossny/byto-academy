@@ -18,7 +18,6 @@ import {
   HelpCircle,
   Save,
   Users,
-  Code2,
   Repeat,
   GitBranch,
   ArrowRight,
@@ -31,6 +30,7 @@ export function HandUnderline({ className = "w-48 h-4" }: { className?: string }
   return (
     <svg
       viewBox="0 0 220 16"
+      preserveAspectRatio="none"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
@@ -38,7 +38,7 @@ export function HandUnderline({ className = "w-48 h-4" }: { className?: string }
     >
       <path
         d="M6 12C64 4.5 148 4 214 10.5"
-        stroke="#F59E0B"
+        stroke="var(--color-accent)"
         strokeWidth="3.2"
         strokeLinecap="round"
       />
@@ -61,7 +61,7 @@ export function HandOval({ className = "inset-0 w-full h-full" }: { className?: 
     >
       <path
         d="M178 13C142 3 62 3 24 17C-2 27 2 49 32 57C74 67 154 65 188 49C212 37 204 16 164 10"
-        stroke="#1565C0"
+        stroke="var(--color-primary)"
         strokeWidth="2.2"
         strokeLinecap="round"
       />
@@ -103,7 +103,7 @@ export function CodeLoopIllustration({ className = "h-40 w-44" }: { className?: 
     <img
       src="/course-coding.png"
       alt="Code brackets intertwined with a continuous infinity loop"
-      className={`${className} object-contain select-none`}
+      className={`${className} origin-bottom scale-[1.18] object-contain select-none`}
     />
   );
 }
@@ -154,10 +154,10 @@ const LESSON_STORYBOARDS: Record<string, StoryboardPanel[]> = {
           {[1, 2, 3, 4].map((n) => (
             <div
               key={n}
-              className="flex flex-col items-center rounded-xl bg-blue-100 px-2.5 py-2 border border-blue-300"
+              className="flex flex-col items-center rounded-xl bg-byto-sky px-2.5 py-2 border border-byto-line"
             >
-              <Droplets className="w-5 h-5 text-[#1565C0]" />
-              <span className="text-[10px] font-extrabold text-[#1565C0]">???</span>
+              <Droplets className="w-5 h-5 text-byto-blue" />
+              <span className="text-byto-caption font-extrabold text-byto-blue">???</span>
             </div>
           ))}
         </div>
@@ -170,10 +170,10 @@ const LESSON_STORYBOARDS: Record<string, StoryboardPanel[]> = {
       tone: "trap",
       visual: (
         <div className="flex items-center justify-center gap-2 py-2">
-          <div className="relative rounded-2xl bg-[#FFFBEB] p-3 border border-[#F59E0B]/50 text-[#0F2942] flex items-center gap-2">
-            <Smartphone className="w-6 h-6 text-[#F59E0B]" />
-            <span className="text-xs font-extrabold line-through">GPS Radar App</span>
-            <XCircle className="w-4 h-4 text-[#F59E0B]" />
+          <div className="relative rounded-2xl bg-byto-cloud p-3 border border-byto-line text-byto-ink flex items-center gap-2">
+            <Smartphone className="w-6 h-6 text-byto-blue" />
+            <span className="text-byto-caption font-extrabold line-through">GPS Radar App</span>
+            <XCircle className="w-4 h-4 text-byto-blue" />
           </div>
         </div>
       ),
@@ -185,9 +185,9 @@ const LESSON_STORYBOARDS: Record<string, StoryboardPanel[]> = {
       tone: "solution",
       visual: (
         <div className="flex items-center justify-center gap-2 py-2">
-          <div className="rounded-2xl bg-[#EAF4FF] px-3.5 py-2.5 border border-[#1565C0]/40 text-[#0F2942] flex items-center gap-2">
-            <Tag className="w-5 h-5 text-[#1565C0]" />
-            <span className="text-xs font-extrabold">SAMIR ★ Washable Band</span>
+          <div className="rounded-2xl bg-byto-sky px-3.5 py-2.5 border border-byto-blue/40 text-byto-ink flex items-center gap-2">
+            <Tag className="w-5 h-5 text-byto-blue" />
+            <span className="text-byto-caption font-extrabold">SAMIR ★ Washable Band</span>
           </div>
         </div>
       ),
@@ -201,9 +201,9 @@ const LESSON_STORYBOARDS: Record<string, StoryboardPanel[]> = {
       tone: "trap",
       visual: (
         <div className="flex items-center justify-center py-2">
-          <div className="rounded-xl bg-[#FFFBEB] px-3 py-2 border border-[#F59E0B]/50 text-[#0F2942] flex items-center gap-2">
-            <ClipboardList className="w-5 h-5 text-[#F59E0B]" />
-            <span className="text-[11px] font-extrabold">20 Tiny Rows (Ignored)</span>
+          <div className="rounded-xl bg-byto-cloud px-3 py-2 border border-byto-line text-byto-ink flex items-center gap-2">
+            <ClipboardList className="w-5 h-5 text-byto-blue" />
+            <span className="text-byto-caption font-extrabold">20 Tiny Rows (Ignored)</span>
           </div>
         </div>
       ),
@@ -215,9 +215,9 @@ const LESSON_STORYBOARDS: Record<string, StoryboardPanel[]> = {
       tone: "problem",
       visual: (
         <div className="flex items-center justify-center py-2">
-          <div className="rounded-xl bg-blue-100 px-3.5 py-2 border border-blue-300 text-[#1565C0] flex items-center gap-2">
+          <div className="rounded-xl bg-byto-sky px-3.5 py-2 border border-byto-line text-byto-blue flex items-center gap-2">
             <MessageCircleHeart className="w-5 h-5" />
-            <span className="text-xs font-extrabold">Watch &amp; Ask First</span>
+            <span className="text-byto-caption font-extrabold">Watch &amp; Ask First</span>
           </div>
         </div>
       ),
@@ -229,11 +229,11 @@ const LESSON_STORYBOARDS: Record<string, StoryboardPanel[]> = {
       tone: "solution",
       visual: (
         <div className="flex items-center justify-center gap-2 py-2">
-          <span className="inline-flex items-center gap-1 rounded-xl bg-[#EAF4FF] px-2.5 py-1.5 text-xs font-extrabold text-[#1565C0] border border-[#1565C0]/40">
+          <span className="inline-flex items-center gap-1 rounded-xl bg-byto-sky px-2.5 py-1.5 text-byto-caption font-extrabold text-byto-blue border border-byto-blue/40">
             <BookOpen className="w-4 h-4" /> Tue
           </span>
-          <span className="inline-flex items-center gap-1 rounded-xl bg-[#FFFBEB] px-2.5 py-1.5 text-xs font-extrabold text-[#0F2942] border border-[#F59E0B]/50">
-            <Palette className="w-4 h-4 text-[#F59E0B]" /> Thu
+          <span className="inline-flex items-center gap-1 rounded-xl bg-byto-cloud px-2.5 py-1.5 text-byto-caption font-extrabold text-byto-ink border border-byto-line">
+            <Palette className="w-4 h-4 text-byto-blue" /> Thu
           </span>
         </div>
       ),
@@ -247,9 +247,9 @@ const LESSON_STORYBOARDS: Record<string, StoryboardPanel[]> = {
       tone: "problem",
       visual: (
         <div className="flex items-center justify-center gap-2 py-2">
-          <div className="rounded-xl bg-amber-100 px-3 py-2 border border-amber-300 text-amber-900 flex items-center gap-2">
-            <Palette className="w-5 h-5 text-amber-600" />
-            <span className="text-xs font-extrabold">Paint &amp; Glue on Fingers!</span>
+          <div className="rounded-xl bg-byto-sky px-3 py-2 border border-byto-line text-byto-ink flex items-center gap-2">
+            <Palette className="w-5 h-5 text-byto-blue" />
+            <span className="text-byto-caption font-extrabold">Paint &amp; Glue on Fingers!</span>
           </div>
         </div>
       ),
@@ -261,11 +261,11 @@ const LESSON_STORYBOARDS: Record<string, StoryboardPanel[]> = {
       tone: "trap",
       visual: (
         <div className="flex items-center justify-center gap-2 py-2">
-          <span className="inline-flex items-center gap-1 rounded-xl bg-[#FFFBEB] px-2.5 py-1.5 text-[11px] font-extrabold text-[#0F2942] border border-[#F59E0B]/40 line-through">
-            <Tablet className="w-4 h-4 text-[#F59E0B]" /> Sticky App
+          <span className="inline-flex items-center gap-1 rounded-xl bg-byto-cloud px-2.5 py-1.5 text-byto-caption font-extrabold text-byto-ink border border-byto-line line-through">
+            <Tablet className="w-4 h-4 text-byto-blue" /> Sticky App
           </span>
-          <span className="inline-flex items-center gap-1 rounded-xl bg-[#FFFBEB] px-2.5 py-1.5 text-[11px] font-extrabold text-[#0F2942] border border-[#F59E0B]/40 line-through">
-            <Volume2 className="w-4 h-4 text-[#F59E0B]" /> Noisy Speaker
+          <span className="inline-flex items-center gap-1 rounded-xl bg-byto-cloud px-2.5 py-1.5 text-byto-caption font-extrabold text-byto-ink border border-byto-line line-through">
+            <Volume2 className="w-4 h-4 text-byto-blue" /> Noisy Speaker
           </span>
         </div>
       ),
@@ -277,9 +277,9 @@ const LESSON_STORYBOARDS: Record<string, StoryboardPanel[]> = {
       tone: "solution",
       visual: (
         <div className="flex items-center justify-center gap-2 py-2">
-          <div className="rounded-xl bg-[#EAF4FF] px-3.5 py-2 border border-[#1565C0]/40 text-[#0F2942] flex items-center gap-2">
-            <Scissors className="w-4 h-4 text-[#1565C0]" />
-            <span className="text-xs font-extrabold">Drawer 1: Scissors &amp; Tape</span>
+          <div className="rounded-xl bg-byto-sky px-3.5 py-2 border border-byto-blue/40 text-byto-ink flex items-center gap-2">
+            <Scissors className="w-4 h-4 text-byto-blue" />
+            <span className="text-byto-caption font-extrabold">Drawer 1: Scissors &amp; Tape</span>
           </div>
         </div>
       ),
@@ -293,9 +293,9 @@ const LESSON_STORYBOARDS: Record<string, StoryboardPanel[]> = {
       tone: "trap",
       visual: (
         <div className="flex items-center justify-center py-2">
-          <div className="rounded-xl bg-[#0F2942] px-3.5 py-2 text-white flex items-center gap-2">
-            <MonitorOff className="w-4 h-4 text-[#F59E0B]" />
-            <span className="text-xs font-mono font-bold">Blank Screen... Broken?</span>
+          <div className="rounded-xl bg-byto-cloud px-3.5 py-2 text-byto-ink-soft flex items-center gap-2">
+            <MonitorOff className="w-4 h-4 text-byto-blue" />
+            <span className="text-byto-caption font-mono font-bold">Blank Screen... Broken?</span>
           </div>
         </div>
       ),
@@ -307,7 +307,7 @@ const LESSON_STORYBOARDS: Record<string, StoryboardPanel[]> = {
       tone: "problem",
       visual: (
         <div className="flex items-center justify-center py-2">
-          <div className="rounded-full bg-[#1565C0] px-4 py-1.5 text-white text-xs font-extrabold shadow-xs">
+          <div className="rounded-full bg-byto-blue px-4 py-1.5 text-white text-byto-caption font-extrabold ">
             👆 Tap Screen to Return Book
           </div>
         </div>
@@ -316,13 +316,13 @@ const LESSON_STORYBOARDS: Record<string, StoryboardPanel[]> = {
     {
       badge: "Panel 3 · Instant Feedback",
       title: "3. Friendly Confirmation",
-      caption: "A green checkmark and chime reassure Tariq: 'Success! 1 Comic Returned!'",
+      caption: "A checkmark and chime reassure Tariq: 'Success! 1 Comic Returned!'",
       tone: "solution",
       visual: (
         <div className="flex items-center justify-center py-2">
-          <div className="rounded-xl bg-[#EAF4FF] px-3.5 py-2 border border-[#1565C0]/40 text-[#0F2942] flex items-center gap-2">
-            <BellRing className="w-4 h-4 text-[#1565C0]" />
-            <span className="text-xs font-extrabold">✓ 1 Comic Book Returned!</span>
+          <div className="rounded-xl bg-byto-sky px-3.5 py-2 border border-byto-blue/40 text-byto-ink flex items-center gap-2">
+            <BellRing className="w-4 h-4 text-byto-blue" />
+            <span className="text-byto-caption font-extrabold">✓ 1 Comic Book Returned!</span>
           </div>
         </div>
       ),
@@ -336,10 +336,10 @@ const LESSON_STORYBOARDS: Record<string, StoryboardPanel[]> = {
       tone: "trap",
       visual: (
         <div className="flex items-center justify-center gap-2 py-2">
-          <span className="rounded-lg bg-slate-200 px-3 py-1 text-xs font-mono font-extrabold text-slate-700">
+          <span className="rounded-lg bg-byto-sky px-3 py-1 text-byto-caption font-mono font-extrabold text-byto-ink-soft">
             [ OK ? ]
           </span>
-          <span className="rounded-lg bg-slate-200 px-3 py-1 text-xs font-mono font-extrabold text-slate-700">
+          <span className="rounded-lg bg-byto-sky px-3 py-1 text-byto-caption font-mono font-extrabold text-byto-ink-soft">
             [ Cancel ? ]
           </span>
         </div>
@@ -352,8 +352,8 @@ const LESSON_STORYBOARDS: Record<string, StoryboardPanel[]> = {
       tone: "problem",
       visual: (
         <div className="flex items-center justify-center py-2">
-          <div className="rounded-xl bg-amber-100 px-3 py-1.5 border border-amber-300 text-amber-900 flex items-center gap-1.5 text-xs font-extrabold">
-            <HelpCircle className="w-4 h-4 text-amber-600" />
+          <div className="rounded-xl bg-byto-sky px-3 py-1.5 border border-byto-line text-byto-ink flex items-center gap-1.5 text-byto-caption font-extrabold">
+            <HelpCircle className="w-4 h-4 text-byto-blue" />
             <span>Does OK save or erase my work?</span>
           </div>
         </div>
@@ -366,10 +366,10 @@ const LESSON_STORYBOARDS: Record<string, StoryboardPanel[]> = {
       tone: "solution",
       visual: (
         <div className="flex items-center justify-center gap-2 py-2">
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#1565C0] px-3 py-1.5 text-xs font-extrabold text-white">
+          <span className="inline-flex items-center gap-1 rounded-full bg-byto-blue px-3 py-1.5 text-byto-caption font-extrabold text-white">
             <Save className="w-3.5 h-3.5" /> Save My Story
           </span>
-          <span className="rounded-full bg-white border border-[#1565C0]/40 px-3 py-1.5 text-xs font-extrabold text-[#1565C0]">
+          <span className="rounded-full bg-white border border-byto-blue/40 px-3 py-1.5 text-byto-caption font-extrabold text-byto-blue">
             Keep Writing
           </span>
         </div>
@@ -384,7 +384,7 @@ const LESSON_STORYBOARDS: Record<string, StoryboardPanel[]> = {
       tone: "trap",
       visual: (
         <div className="flex items-center justify-center py-2">
-          <div className="rounded-xl bg-[#FFFBEB] px-3 py-1.5 border border-[#F59E0B]/50 text-[#0F2942] text-xs font-extrabold">
+          <div className="rounded-xl bg-byto-cloud px-3 py-1.5 border border-byto-line text-byto-ink text-byto-caption font-extrabold">
             Double-Watered Plants!
           </div>
         </div>
@@ -397,7 +397,7 @@ const LESSON_STORYBOARDS: Record<string, StoryboardPanel[]> = {
       tone: "problem",
       visual: (
         <div className="flex items-center justify-center py-2">
-          <div className="rounded-xl bg-blue-100 px-3 py-1.5 border border-blue-300 text-[#1565C0] flex items-center gap-1.5 text-xs font-extrabold">
+          <div className="rounded-xl bg-byto-sky px-3 py-1.5 border border-byto-line text-byto-blue flex items-center gap-1.5 text-byto-caption font-extrabold">
             <Users className="w-4 h-4" />
             <span>We test the design, never the person!</span>
           </div>
@@ -411,8 +411,8 @@ const LESSON_STORYBOARDS: Record<string, StoryboardPanel[]> = {
       tone: "solution",
       visual: (
         <div className="flex items-center justify-center py-2">
-          <div className="rounded-xl bg-[#EAF4FF] px-3 py-1.5 border border-[#1565C0]/40 text-[#0F2942] flex items-center gap-1.5 text-xs font-extrabold">
-            <CheckCircle2 className="w-4 h-4 text-[#1565C0]" />
+          <div className="rounded-xl bg-byto-sky px-3 py-1.5 border border-byto-blue/40 text-byto-ink flex items-center gap-1.5 text-byto-caption font-extrabold">
+            <CheckCircle2 className="w-4 h-4 text-byto-blue" />
             <span>Done by Maya at 3:04 PM</span>
           </div>
         </div>
@@ -421,91 +421,84 @@ const LESSON_STORYBOARDS: Record<string, StoryboardPanel[]> = {
   ],
   "give-clear-step-by-step-instructions": [
     {
-      badge: "Panel 1 · Out-of-Order Bug",
-      title: "Socks OVER Sneakers?!",
-      caption: "If you tell a computer 'show_cards()' before 'load_tasks()', the screen is blank!",
+      badge: "An empty board",
+      title: "An empty board",
+      caption: "The computer shows the jobs before loading them.",
       tone: "trap",
       visual: (
-        <div className="flex items-center justify-center py-2">
-          <div className="rounded-xl bg-[#FFFBEB] px-3 py-1.5 border border-[#F59E0B]/50 text-[#0F2942] font-mono text-[11px] font-extrabold">
-            show_cards() → 0 tasks loaded!
-          </div>
+        <div className="flex flex-wrap items-center justify-center gap-1.5 py-3">
+          <span className="rounded-full bg-byto-cloud text-byto-ink-soft px-3 py-1.5 text-byto-caption font-extrabold">show</span>
+          <ArrowRight className="h-4 w-4 text-byto-blue" aria-hidden="true" />
+          <span className="rounded-full bg-byto-cloud text-byto-ink-soft px-3 py-1.5 text-byto-caption font-extrabold">load</span>
         </div>
       ),
     },
     {
-      badge: "Panel 2 · Top-to-Bottom Sequence",
-      title: "Order Your Recipe Steps",
-      caption: "1. Load tasks → 2. Draw cards → 3. Show welcome banner → 4. Enable buttons.",
+      badge: "Swap the steps",
+      title: "Swap the steps",
+      caption: "Load the jobs first. Then show them.",
       tone: "problem",
       visual: (
-        <div className="flex items-center justify-center gap-1 py-2 font-mono text-[11px] font-extrabold text-[#1565C0]">
-          <span className="rounded bg-blue-100 px-2 py-1">1.Load</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-          <span className="rounded bg-blue-100 px-2 py-1">2.Draw</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-          <span className="rounded bg-blue-100 px-2 py-1">3.Enable</span>
+        <div className="flex flex-wrap items-center justify-center gap-1.5 py-3">
+          <span className="rounded-full bg-byto-blue text-white px-3 py-1.5 text-byto-caption font-extrabold">load</span>
+          <ArrowRight className="h-4 w-4 text-byto-blue" aria-hidden="true" />
+          <span className="rounded-full bg-byto-blue text-white px-3 py-1.5 text-byto-caption font-extrabold">show</span>
         </div>
       ),
     },
     {
-      badge: "Panel 3 · Live Task Board",
-      title: "Room 4B Board Boots Up!",
-      caption: "Every instruction runs in sequence so students see a ready, friendly board.",
+      badge: "It works!",
+      title: "It works!",
+      caption: "Now Room 4B can see every job.",
       tone: "solution",
       visual: (
-        <div className="flex items-center justify-center py-2">
-          <div className="rounded-xl bg-[#EAF4FF] px-3 py-1.5 border border-[#1565C0]/40 text-[#0F2942] flex items-center gap-1.5 text-xs font-extrabold">
-            <Code2 className="w-4 h-4 text-[#1565C0]" />
-            <span>4 Tasks Loaded &amp; Ready!</span>
-          </div>
+        <div className="flex flex-wrap items-center justify-center gap-1.5 py-3">
+          <span className="rounded-full bg-byto-sky text-byto-ink px-3 py-1.5 text-byto-caption font-extrabold">Plants</span>
+          <span className="rounded-full bg-byto-sky text-byto-ink px-3 py-1.5 text-byto-caption font-extrabold">Books</span>
+          <span className="rounded-full bg-byto-sky text-byto-ink px-3 py-1.5 text-byto-caption font-extrabold">Tablets</span>
+          <span className="rounded-full bg-byto-sky text-byto-ink px-3 py-1.5 text-byto-caption font-extrabold">Board</span>
         </div>
       ),
     },
   ],
   "repeat-actions-with-loops": [
     {
-      badge: "Panel 1 · Copy-Paste Mess",
-      title: "Writing the Same Line 4x",
-      caption: "Repeating check_table() over and over is tiring—imagine 30 classrooms!",
+      badge: "So much writing",
+      title: "So much writing",
+      caption: "The same check, written 4 times.",
       tone: "trap",
       visual: (
-        <div className="flex items-center justify-center py-2">
-          <div className="rounded-xl bg-[#FFFBEB] px-3 py-1.5 border border-[#F59E0B]/50 text-[#0F2942] font-mono text-[10px] font-extrabold">
-            check(1); check(2); check(3); check(4);
-          </div>
+        <div className="flex flex-wrap items-center justify-center gap-1.5 py-3">
+          <span className="rounded-full bg-byto-cloud text-byto-ink-soft px-3 py-1.5 text-byto-caption font-extrabold">check</span>
+          <span className="rounded-full bg-byto-cloud text-byto-ink-soft px-3 py-1.5 text-byto-caption font-extrabold">check</span>
+          <span className="rounded-full bg-byto-cloud text-byto-ink-soft px-3 py-1.5 text-byto-caption font-extrabold">check</span>
+          <span className="rounded-full bg-byto-cloud text-byto-ink-soft px-3 py-1.5 text-byto-caption font-extrabold">check</span>
         </div>
       ),
     },
     {
-      badge: "Panel 2 · Wrap in a Loop",
-      title: "repeat 4 times { ... }",
-      caption: "Write the table check ONCE inside the loop block and let the computer repeat it!",
+      badge: "Use a loop",
+      title: "Use a loop",
+      caption: "Write it once and repeat it.",
       tone: "problem",
       visual: (
-        <div className="flex items-center justify-center py-2">
-          <div className="rounded-xl bg-amber-100 px-3 py-1.5 border border-amber-300 text-amber-900 flex items-center gap-1.5 font-mono text-xs font-extrabold">
-            <Repeat className="w-4 h-4 text-amber-600" />
-            <span>repeat 4 times (Table 1..4)</span>
-          </div>
+        <div className="flex flex-wrap items-center justify-center gap-1.5 py-3">
+          <Repeat className="h-5 w-5 text-byto-blue" aria-hidden="true" />
+          <span className="rounded-full bg-byto-blue text-white px-3 py-1.5 text-byto-caption font-extrabold">repeat 4 times: check</span>
         </div>
       ),
     },
     {
-      badge: "Panel 3 · All 4 Tables Tidy",
-      title: "4 Green Stars + 1 Final Banner",
-      caption: "The loop checks Tables 1, 2, 3, and 4, then announces dismissal once at the end!",
+      badge: "All 4 tables!",
+      title: "All 4 tables!",
+      caption: "The loop visits every table.",
       tone: "solution",
       visual: (
-        <div className="flex items-center justify-center gap-1.5 py-2">
-          {[1, 2, 3, 4].map((t) => (
-            <span
-              key={t}
-              className="rounded-lg bg-[#EAF4FF] border border-[#1565C0]/40 px-2 py-1 text-[11px] font-extrabold text-[#1565C0]"
-            >
-              T{t} ★
-            </span>
-          ))}
+        <div className="flex flex-wrap items-center justify-center gap-1.5 py-3">
+          <span className="rounded-full bg-byto-sky text-byto-ink px-3 py-1.5 text-byto-caption font-extrabold">Table 1</span>
+          <span className="rounded-full bg-byto-sky text-byto-ink px-3 py-1.5 text-byto-caption font-extrabold">Table 2</span>
+          <span className="rounded-full bg-byto-sky text-byto-ink px-3 py-1.5 text-byto-caption font-extrabold">Table 3</span>
+          <span className="rounded-full bg-byto-sky text-byto-ink px-3 py-1.5 text-byto-caption font-extrabold">Table 4</span>
         </div>
       ),
     },
@@ -518,7 +511,7 @@ const LESSON_STORYBOARDS: Record<string, StoryboardPanel[]> = {
       tone: "problem",
       visual: (
         <div className="flex items-center justify-center py-2">
-          <div className="rounded-xl bg-blue-100 px-3 py-1.5 border border-blue-300 text-[#1565C0] flex items-center gap-1.5 font-mono text-xs font-extrabold">
+          <div className="rounded-xl bg-byto-sky px-3 py-1.5 border border-byto-line text-byto-blue flex items-center gap-1.5 font-mono text-byto-caption font-extrabold">
             <GitBranch className="w-4 h-4" />
             <span>if (plants_task == &quot;open&quot;)</span>
           </div>
@@ -532,7 +525,7 @@ const LESSON_STORYBOARDS: Record<string, StoryboardPanel[]> = {
       tone: "solution",
       visual: (
         <div className="flex items-center justify-center py-2">
-          <div className="rounded-xl bg-[#EAF4FF] px-3 py-1.5 border border-[#1565C0]/40 text-[#0F2942] text-xs font-extrabold">
+          <div className="rounded-xl bg-byto-sky px-3 py-1.5 border border-byto-blue/40 text-byto-ink text-byto-caption font-extrabold">
             TRUE → Grab Blue Watering Can!
           </div>
         </div>
@@ -545,7 +538,7 @@ const LESSON_STORYBOARDS: Record<string, StoryboardPanel[]> = {
       tone: "solution",
       visual: (
         <div className="flex items-center justify-center py-2">
-          <div className="rounded-xl bg-amber-100 px-3 py-1.5 border border-amber-300 text-amber-900 text-xs font-extrabold">
+          <div className="rounded-xl bg-byto-sky px-3 py-1.5 border border-byto-line text-byto-ink text-byto-caption font-extrabold">
             ELSE → 📚 Try Stacking Storybooks!
           </div>
         </div>
@@ -565,37 +558,33 @@ export function LessonVisualStoryboard({ lessonSlug }: { lessonSlug: string }) {
     <div
       role="group"
       aria-label="Story in 3 pictures"
-      className="rounded-[2rem] bg-[#F3F8FE] p-4 sm:p-6"
+      className="rounded-byto-hero surface p-4 sm:p-6"
     >
       <ol className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {panels.map((panel, idx) => {
           const cardStyles =
-            panel.tone === "trap"
-              ? "bg-[#FFF4D6]"
-              : panel.tone === "solution"
-              ? "bg-[#E4F7EC]"
-              : "bg-[#E3F2FD]";
+            panel.tone === "trap" ? "surface-accent" : "bg-byto-sky";
 
           return (
             <li
               key={idx}
-              className={`flex flex-col gap-3 rounded-[1.75rem] p-4 ${cardStyles}`}
+              className={`flex flex-col gap-3 rounded-byto-card p-4 ${cardStyles}`}
             >
               <div className="flex items-center gap-2.5">
                 <span
                   aria-hidden="true"
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-sm font-extrabold text-[#1565C0]"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-byto-caption font-extrabold text-byto-blue"
                 >
                   {idx + 1}
                 </span>
-                <h3 className="text-base font-extrabold leading-snug text-[#0F2942]">
+                <h3 className="text-byto-body font-extrabold leading-snug text-byto-ink">
                   {panel.title}
                 </h3>
               </div>
 
-              <div className="rounded-3xl bg-white/90 p-2">{panel.visual}</div>
+              <div className="rounded-byto-card bg-white/90 p-2">{panel.visual}</div>
 
-              <p className="text-sm font-semibold leading-snug text-[#475569]">
+              <p className="text-byto-caption font-semibold leading-snug text-byto-ink-soft">
                 {panel.caption}
               </p>
             </li>
@@ -623,29 +612,29 @@ export function VisualExampleComparison({ text }: { text: string }) {
     const rightBody = rightRest.join(":").trim();
 
     const isLeftNegative =
-      /rushed|instead|confusing|without|out-of-order|draft 1|no condition|guessing/i.test(
+      /rushed|instead|confusing|without|out-of-order|draft 1|no condition|guessing|wrong|before/i.test(
         leftLabel
       );
 
     if (isLeftNegative && leftBody && rightBody) {
       return (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="space-y-1.5 rounded-3xl bg-[#FFF4D6] p-4">
-            <div className="flex items-center gap-1.5 text-sm font-extrabold text-[#92400E]">
-              <AlertTriangle className="h-4 w-4 shrink-0 text-[#F59E0B]" aria-hidden="true" />
+          <div className="space-y-1.5 rounded-byto-card surface p-4">
+            <div className="flex items-center gap-1.5 text-byto-caption font-extrabold text-byto-ink-soft">
+              <AlertTriangle className="h-4 w-4 shrink-0 text-byto-ink-soft" aria-hidden="true" />
               <span>{leftLabel}</span>
             </div>
-            <p className="text-base font-bold leading-snug text-[#0F2942]">
+            <p className="text-byto-body font-bold leading-snug text-byto-ink">
               {leftBody}
             </p>
           </div>
 
-          <div className="space-y-1.5 rounded-3xl bg-[#E4F7EC] p-4">
-            <div className="flex items-center gap-1.5 text-sm font-extrabold text-[#166534]">
+          <div className="surface-accent space-y-1.5 rounded-byto-card p-4">
+            <div className="flex items-center gap-1.5 text-byto-caption font-extrabold text-byto-mint-text">
               <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{rightLabel}</span>
             </div>
-            <p className="text-base font-bold leading-snug text-[#0F2942]">
+            <p className="text-byto-body font-bold leading-snug text-byto-ink">
               {rightBody}
             </p>
           </div>
@@ -660,15 +649,15 @@ export function VisualExampleComparison({ text }: { text: string }) {
       {lines.map((line, i) => (
         <li
           key={i}
-          className="flex items-start gap-3 rounded-3xl bg-white p-4 shadow-[0_3px_0_0_#CFE3F8]"
+          className="flex items-start gap-3 rounded-byto-card surface p-4"
         >
           <span
             aria-hidden="true"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E3F2FD] text-sm font-extrabold text-[#0D47A1]"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-byto-sky text-byto-caption font-extrabold text-byto-blue-deep"
           >
             {i + 1}
           </span>
-          <p className="text-base font-bold leading-snug text-[#0F2942]">
+          <p className="text-byto-body font-bold leading-snug text-byto-ink">
             {line.replace(/^\d+\.\s*/, "")}
           </p>
         </li>

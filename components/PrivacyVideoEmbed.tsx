@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Play } from "lucide-react";
+import { secondaryButtonClass } from "@/components/ui/button";
 import { buildPrivacyEnhancedYouTubeEmbedUrl } from "@/lib/validation";
 
 interface PrivacyVideoEmbedProps {
@@ -31,28 +32,28 @@ export function PrivacyVideoEmbed({
   return (
     <div className="space-y-3">
       {!allowExternalVideos ? (
-        <p className="rounded-3xl bg-[#FFF4D6] p-4 text-base font-bold text-[#92400E]">
+        <p className="rounded-byto-card bg-byto-sky p-4 text-byto-body font-bold text-byto-ink">
           Videos are turned off in your settings. Read the summary instead!
         </p>
       ) : !embedUrl || embedError ? (
-        <p className="rounded-3xl bg-[#FFF4D6] p-4 text-base font-bold text-[#92400E]">
+        <p className="rounded-byto-card bg-byto-sky p-4 text-byto-body font-bold text-byto-ink">
           This video is not available right now. Read the summary instead!
         </p>
       ) : !loaded ? (
-        <div className="space-y-4 rounded-[2rem] bg-white p-6 text-center">
+        <div className="space-y-4 rounded-byto-hero surface p-6 text-center">
           <button
             type="button"
             onClick={() => setLoaded(true)}
-            className="inline-flex min-h-[56px] cursor-pointer items-center justify-center gap-2 rounded-full bg-[#1565C0] px-8 py-3 text-base font-extrabold text-white shadow-[0_5px_0_0_#0D47A1] transition-[transform,box-shadow,background-color] duration-150 hover:bg-[#1A73D6] motion-safe:active:translate-y-[3px] motion-safe:active:shadow-[0_2px_0_0_#0D47A1]"
+            className={secondaryButtonClass}
           >
-            <Play className="h-5 w-5 fill-white text-white" aria-hidden="true" />
+            <Play className="h-5 w-5 fill-current" aria-hidden="true" />
             Play video
           </button>
           <details className="mx-auto max-w-md text-left">
-            <summary className="cursor-pointer text-center text-sm font-bold text-[#1565C0]">
+            <summary className="cursor-pointer py-3 text-center text-byto-caption font-bold text-byto-blue">
               About this video
             </summary>
-            <p className="pt-2 text-sm font-semibold leading-relaxed text-[#475569]">
+            <p className="pt-2 text-byto-caption font-semibold leading-relaxed text-byto-ink-soft">
               It plays in YouTube privacy mode and never starts by itself.
               YouTube controls any suggestions it shows. Watching is optional.
             </p>
@@ -60,7 +61,7 @@ export function PrivacyVideoEmbed({
         </div>
       ) : (
         <div className="space-y-2">
-          <div className="aspect-video w-full overflow-hidden rounded-[2rem] bg-[#E3F2FD]">
+          <div className="aspect-video w-full overflow-hidden rounded-byto-hero bg-byto-sky">
             <iframe
               src={embedUrl}
               title={title}
@@ -74,7 +75,7 @@ export function PrivacyVideoEmbed({
           <button
             type="button"
             onClick={() => setLoaded(false)}
-            className="min-h-[44px] cursor-pointer px-2 text-sm font-extrabold text-[#1565C0] hover:underline"
+            className={secondaryButtonClass}
           >
             Hide video
           </button>

@@ -1,0 +1,63 @@
+/*
+ * Logic Lab motion. Short, plays once, and the global reduced-motion rules in
+ * globals.css cut every one of these down to nothing.
+ */
+
+.logic-walk { animation: logic-walk 360ms var(--ease-byto) both; }
+.logic-hop { animation: logic-hop 440ms var(--ease-byto) both; }
+.logic-bump { animation: logic-bump 380ms var(--ease-byto) both; }
+.logic-wobble { animation: logic-wobble 600ms ease-in-out both; }
+.logic-cheer { animation: logic-cheer 700ms var(--ease-byto) both; }
+.logic-drop { animation: logic-drop 420ms ease-in both; }
+.logic-ripple { animation: logic-ripple 600ms ease-out both; }
+.logic-star { animation: logic-star 480ms var(--ease-byto) both; }
+.logic-burst { animation: logic-burst 900ms var(--ease-byto) both; }
+
+@keyframes logic-walk {
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes logic-hop {
+  50% { transform: translateY(-34px) rotate(8deg); }
+}
+
+@keyframes logic-bump {
+  35% { transform: translateX(10px) rotate(10deg); }
+  70% { transform: translateX(-4px); }
+}
+
+@keyframes logic-wobble {
+  20% { transform: rotate(-12deg); }
+  45% { transform: rotate(10deg); }
+  70% { transform: rotate(-6deg); }
+}
+
+@keyframes logic-cheer {
+  30% { transform: translateY(-18px) scale(1.08); }
+  55% { transform: translateY(0); }
+  75% { transform: translateY(-8px); }
+}
+
+/* Water drop: falls onto the tile, then is gone. */
+@keyframes logic-drop {
+  0% { transform: translateY(-26px); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translateY(4px); opacity: 0; }
+}
+
+@keyframes logic-ripple {
+  0% { transform: scale(0.4); opacity: 1; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+
+@keyframes logic-star {
+  0% { transform: scale(0) rotate(-40deg); opacity: 0; }
+  70% { transform: scale(1.2) rotate(6deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+
+/* Sparks fly out from the middle once. --dx / --dy are set per spark. */
+@keyframes logic-burst {
+  0% { transform: translate(0, 0) scale(0.4); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 0; }
+}

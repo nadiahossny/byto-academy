@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { StatusScreen } from "@/components/KidUI";
+import { primaryButtonClass } from "@/components/ui/button";
 import { LessonPlayerView } from "@/components/LessonPlayerView";
 import { useByto } from "@/lib/byto-context";
 
@@ -8,15 +10,7 @@ export default function SampleLessonPage() {
   const { courses, isLoading } = useByto();
 
   if (isLoading && courses.length === 0) {
-    return (
-      <div className="mx-auto max-w-4xl px-4 py-16 text-center">
-        <div className="rounded-[2.25rem] bg-[#F3F8FE] p-12">
-          <p className="text-base font-extrabold text-[#1565C0]">
-            Getting your lesson ready...
-          </p>
-        </div>
-      </div>
-    );
+    return <StatusScreen title="Getting your lesson ready..." />;
   }
 
   let sampleCourse = courses[0] ?? null;
@@ -38,19 +32,11 @@ export default function SampleLessonPage() {
 
   if (!sampleCourse || !sampleLesson) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-12 text-center">
-        <div className="byto-card p-8 space-y-4">
-          <p className="font-bold text-[#0F2942]">
-            No sample lesson is currently configured.
-          </p>
-          <Link
-            href="/explore"
-            className="min-h-[44px] inline-flex items-center rounded-xl bg-[#1565C0] px-5 py-2.5 text-sm font-extrabold text-white"
-          >
-            Explore Courses
-          </Link>
-        </div>
-      </div>
+      <StatusScreen title="No lesson here yet">
+        <Link href="/explore" className={primaryButtonClass}>
+          Pick a path
+        </Link>
+      </StatusScreen>
     );
   }
 

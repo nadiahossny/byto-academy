@@ -24,6 +24,8 @@ export interface LogicQuestLevel {
   story: string;
   missionGoal: string;
   hint: string;
+  /** Second, more exact hint. */
+  clue: string;
   tiles: LogicGridTile[];
   allowedActions: {
     id: LoopActionType;
@@ -54,6 +56,10 @@ export interface LogicSimulationStep {
   wateredTileIndices: number[];
   litBeaconIndices: number[];
   logLine: string;
+  /** Byto tried to walk past the last tile. */
+  bumped: boolean;
+  /** This action broke the level (splash or too much water). */
+  trouble: boolean;
 }
 
 export interface LogicSimulationResult {
@@ -65,6 +71,8 @@ export interface LogicSimulationResult {
   wateredTileIndices: number[];
   litBeaconIndices: number[];
   hitPuddle: boolean;
+  /** Solved with no bumps, no extra blocks and the intended step size. */
+  neat: boolean;
   generatedJsCode: string;
   generatedPythonCode: string;
 }
@@ -73,14 +81,13 @@ export const LOGIC_QUEST_LEVELS: LogicQuestLevel[] = [
   {
     id: "quest-1-for-loop-sprint",
     order: 1,
-    title: "Level 1: The Straight-Line Garden Sprint",
-    subtitle: "Learn how a `for` loop counts from 0 up to N",
+    title: "Level 1: Garden Sprint",
+    subtitle: "Repeat one step",
     conceptTag: "for (let i = 0; i < 5; i++)",
-    story:
-      "Byto is at Tile 0 and needs to walk 5 steps forward to reach the Solar Charging Flag at Tile 5! Instead of writing `moveForward()` 5 separate times, set the `for` loop limit so Byto repeats `moveForward()` 5 times.",
-    missionGoal:
-      "Set `i < 5` with `step = 1` and place `moveForward()` inside the loop body so Byto lands on Tile 5.",
-    hint: "When `i` starts at 0 and stops at `i < 5` (going up by 1 each time), the loop runs for i = 0, 1, 2, 3, 4 — that's 5 steps total!",
+    story: "Byto wants to reach the flag on Tile 5.",
+    missionGoal: "Make Byto walk 5 steps to the flag.",
+    hint: "Count the steps to the flag.",
+    clue: "Make Stop 5.",
     tiles: [
       { index: 0, label: "Start (0)" },
       { index: 1, label: "Tile 1" },
@@ -92,9 +99,9 @@ export const LOGIC_QUEST_LEVELS: LogicQuestLevel[] = [
     allowedActions: [
       {
         id: "move_forward",
-        label: "moveForward()",
+        label: "Walk",
         codeSnippet: "byto.moveForward();",
-        description: "Moves Byto 1 tile to the right.",
+        description: "Walk 1 tile.",
       },
     ],
     defaultConfig: {
@@ -109,20 +116,18 @@ export const LOGIC_QUEST_LEVELS: LogicQuestLevel[] = [
       stepValue: 1,
       bodyActions: ["move_forward"],
     },
-    takeawayMessage:
-      "Awesome! You just used your first `for` loop (`for (let i = 0; i < 5; i++)`) to repeat an action 5 times cleanly!",
+    takeawayMessage: "You made your first loop. 5 steps, one rule!",
   },
   {
     id: "quest-2-water-row-plants",
     order: 2,
-    title: "Level 2: Room 4B Window Plant Row",
-    subtitle: "Put multiple commands inside a single `for` loop",
+    title: "Level 2: Plant Row",
+    subtitle: "Two actions in one loop",
     conceptTag: "Multi-Step Loop Body",
-    story:
-      "Room 4B has 4 thirsty window plants sitting on Tiles 1, 2, 3, and 4. On each round of the `for` loop, Byto needs to first step onto the next tile AND then water the plant on that tile!",
-    missionGoal:
-      "Run the loop 4 times (`i = 0` to `i < 4`) with two actions inside the loop body in order: `moveForward()` followed by `waterPlant()`.",
-    hint: "Make sure `moveForward()` comes first inside the loop, and `waterPlant()` comes second, with `i < 4`.",
+    story: "Four thirsty plants are waiting by the window.",
+    missionGoal: "Walk and water all 4 plants.",
+    hint: "Byto must walk, then do one more thing.",
+    clue: "Add Water after Walk.",
     tiles: [
       { index: 0, label: "Start (0)" },
       { index: 1, label: "Plant 1", hasDryPlant: true },
@@ -133,15 +138,15 @@ export const LOGIC_QUEST_LEVELS: LogicQuestLevel[] = [
     allowedActions: [
       {
         id: "move_forward",
-        label: "moveForward()",
+        label: "Walk",
         codeSnippet: "byto.moveForward();",
-        description: "Moves Byto 1 tile forward.",
+        description: "Walk 1 tile.",
       },
       {
         id: "water_plant",
-        label: "waterPlant()",
+        label: "Water",
         codeSnippet: "byto.waterPlant();",
-        description: "Waters the plant on Byto's current tile.",
+        description: "Water this tile.",
       },
     ],
     defaultConfig: {
@@ -156,20 +161,18 @@ export const LOGIC_QUEST_LEVELS: LogicQuestLevel[] = [
       stepValue: 1,
       bodyActions: ["move_forward", "water_plant"],
     },
-    takeawayMessage:
-      "3 Stars! Putting both `moveForward()` and `waterPlant()` inside the curly braces `{ ... }` watered all 4 plants with just 1 loop!",
+    takeawayMessage: "One loop watered all 4 plants!",
   },
   {
     id: "quest-3-stepping-stones-step-by-2",
     order: 3,
-    title: "Level 3: The Even-Numbered Stepping Stones",
-    subtitle: "Change the loop step size (`i += 2`) to skip puddles",
+    title: "Level 3: Stepping Stones",
+    subtitle: "Count by 2",
     conceptTag: "for (let i = 0; i < 6; i += 2)",
-    story:
-      "Oh no! Odd-numbered tiles (1, 3, 5) have muddy rain puddles after recess! Byto needs to hop 2 tiles at a time onto the dry even tiles (2, 4, 6) by changing the loop step increment to `i += 2`.",
-    missionGoal:
-      "Set `i = 0`, `i < 6`, and `step = 2` (`i += 2`), and place `hopTwoTiles()` inside the loop so Byto lands safely on Tiles 2, 4, and 6!",
-    hint: "When `i` starts at 0, stops at `i < 6`, and increases by `step = 2`, `i` takes the values 0, 2, 4 — that's 3 two-tile hops straight to Tile 6!",
+    story: "Rain left puddles on Tiles 1, 3 and 5.",
+    missionGoal: "Hop over the puddles to Tile 6.",
+    hint: "Let i count by 2.",
+    clue: "Make Step 2. Keep Stop 6.",
     tiles: [
       { index: 0, label: "Start (0)" },
       { index: 1, label: "Puddle 1", hasPuddle: true },
@@ -182,15 +185,15 @@ export const LOGIC_QUEST_LEVELS: LogicQuestLevel[] = [
     allowedActions: [
       {
         id: "hop_two_tiles",
-        label: "hopTwoTiles()",
+        label: "Hop 2",
         codeSnippet: "byto.hop(2);",
-        description: "Jumps 2 tiles forward over a puddle.",
+        description: "Jump 2 tiles.",
       },
       {
         id: "move_forward",
-        label: "moveForward()",
+        label: "Walk",
         codeSnippet: "byto.moveForward();",
-        description: "Moves 1 tile forward (watch out for puddles!).",
+        description: "Walk 1 tile.",
       },
     ],
     defaultConfig: {
@@ -205,20 +208,18 @@ export const LOGIC_QUEST_LEVELS: LogicQuestLevel[] = [
       stepValue: 2,
       bodyActions: ["hop_two_tiles"],
     },
-    takeawayMessage:
-      "Brilliant! You learned that a `for` loop doesn't have to count by 1—using `i += 2` lets your loop count by 2s (0, 2, 4)!",
+    takeawayMessage: "Your loop can count by 2s!",
   },
   {
     id: "quest-4-loop-with-if-else",
     order: 4,
-    title: "Level 4: Smart Sensor Garden (`for` + `if / else`)",
-    subtitle: "Combine a `for` loop with a smart `if` condition",
+    title: "Level 4: Smart Garden",
+    subtitle: "Loop with a check",
     conceptTag: "for + if (plantIsDry)",
-    story:
-      "In the school greenhouse, Maya already watered Tiles 2 and 4, while Tiles 1, 3, and 5 are still dry! If Byto uses regular `waterPlant()` on every tile, Tiles 2 and 4 will get flooded. Use `if (plantIsDry) waterPlant()` inside your 5-step loop!",
-    missionGoal:
-      "Loop 5 times (`i = 0` to `i < 5`, `step = 1`) using `moveForward()` followed by `if (plantIsDry) waterPlant()` so only dry plants get watered.",
-    hint: "Add `moveForward()` first, then add `if (plantIsDry) waterPlant()` second inside the loop body, with `i < 5`.",
+    story: "Maya already watered two plants. Do not flood them!",
+    missionGoal: "Water only the dry plants.",
+    hint: "Check the plant before you water.",
+    clue: "Add Water if dry after Walk.",
     tiles: [
       { index: 0, label: "Start (0)" },
       { index: 1, label: "Dry (1)", hasDryPlant: true },
@@ -230,22 +231,22 @@ export const LOGIC_QUEST_LEVELS: LogicQuestLevel[] = [
     allowedActions: [
       {
         id: "move_forward",
-        label: "moveForward()",
+        label: "Walk",
         codeSnippet: "byto.moveForward();",
-        description: "Steps 1 tile forward.",
+        description: "Walk 1 tile.",
       },
       {
         id: "smart_sensor_water",
-        label: "if (plantIsDry) waterPlant()",
+        label: "Water if dry",
         codeSnippet: "if (tile.isDry) { byto.waterPlant(); }",
         description:
-          "Checks soil sensor first: waters ONLY if the plant is dry!",
+          "Water only if dry.",
       },
       {
         id: "water_plant",
-        label: "waterPlant() (Always)",
+        label: "Water",
         codeSnippet: "byto.waterPlant();",
-        description: "Pours water without checking (risks over-watering!).",
+        description: "Water without checking.",
       },
     ],
     defaultConfig: {
@@ -260,20 +261,18 @@ export const LOGIC_QUEST_LEVELS: LogicQuestLevel[] = [
       stepValue: 1,
       bodyActions: ["move_forward", "smart_sensor_water"],
     },
-    takeawayMessage:
-      "Masterful logic! Combining a `for` loop with an `if` condition inside it is one of the most powerful patterns in all of computer programming.",
+    takeawayMessage: "Your loop checked before it acted!",
   },
   {
     id: "quest-5-makerspace-beacons",
     order: 5,
-    title: "Level 5: Makerspace Energy Beacons (Boss Quest)",
-    subtitle: "Light up every beacon and water every plant in one loop!",
+    title: "Level 5: Science Fair",
+    subtitle: "Three actions in one loop",
     conceptTag: "Full Sequence Inside a Loop",
-    story:
-      "It's Science Fair Night in Room 4B! Across 4 display stations (Tiles 1 to 4), Byto needs to move to each station, water its display plant, AND light up its presentation beacon!",
-    missionGoal:
-      "Run a 4-iteration loop (`i = 0` to `i < 4`, `step = 1`) with 3 actions in the body: `moveForward()`, `waterPlant()`, and `lightBeacon()`.",
-    hint: "Place all 3 actions inside the loop in order: `moveForward()` → `waterPlant()` → `lightBeacon()`, and set `i < 4`.",
+    story: "It is Science Fair night at four stations.",
+    missionGoal: "Water each plant and light each beacon.",
+    hint: "One thing is missing from the loop.",
+    clue: "Add Light after Water.",
     tiles: [
       { index: 0, label: "Start (0)" },
       {
@@ -305,21 +304,21 @@ export const LOGIC_QUEST_LEVELS: LogicQuestLevel[] = [
     allowedActions: [
       {
         id: "move_forward",
-        label: "moveForward()",
+        label: "Walk",
         codeSnippet: "byto.moveForward();",
-        description: "Moves Byto to the next Science Fair station.",
+        description: "Walk to the next station.",
       },
       {
         id: "water_plant",
-        label: "waterPlant()",
+        label: "Water",
         codeSnippet: "byto.waterPlant();",
-        description: "Waters the display plant at the current station.",
+        description: "Water this plant.",
       },
       {
         id: "light_beacon",
-        label: "lightBeacon()",
+        label: "Light",
         codeSnippet: "byto.lightBeacon();",
-        description: "Switches on the Science Fair spotlight at this station.",
+        description: "Switch on the light.",
       },
     ],
     defaultConfig: {
@@ -334,10 +333,18 @@ export const LOGIC_QUEST_LEVELS: LogicQuestLevel[] = [
       stepValue: 1,
       bodyActions: ["move_forward", "water_plant", "light_beacon"],
     },
-    takeawayMessage:
-      "Congratulations, Loop Legend! You mastered `for` loops, loop counters, custom step sizes (`i += 2`), and conditional sensors!",
+    takeawayMessage: "You are a Loop Legend!",
   },
 ];
+
+/**
+ * The star rule, kept in one place so it is easy to tune.
+ * 1 = solved with "Show me", 2 = solved it yourself, 3 = yourself and neat.
+ */
+export function scoreStars(neat: boolean, usedShowMe: boolean): number {
+  if (usedShowMe) return 1;
+  return neat ? 3 : 2;
+}
 
 export function simulateLogicQuest(
   quest: LogicQuestLevel,
@@ -346,6 +353,7 @@ export function simulateLogicQuest(
     endValue: number;
     stepValue: number;
     bodyActions: LoopActionType[];
+    usedShowMe?: boolean;
   }
 ): LogicSimulationResult {
   const start = Math.max(0, Math.min(20, Number(config.startValue ?? 0)));
@@ -381,13 +389,13 @@ export function simulateLogicQuest(
     return {
       passed: false,
       stars: 0,
-      feedback:
-        "Your `for` loop body is empty! Add at least one action block inside `{ ... }` before running.",
+      feedback: "Your loop is empty. Add a block first.",
       steps: [],
       finalPosition: 0,
       wateredTileIndices: [],
       litBeaconIndices: [],
       hitPuddle: false,
+      neat: false,
       generatedJsCode,
       generatedPythonCode,
     };
@@ -397,12 +405,13 @@ export function simulateLogicQuest(
     return {
       passed: false,
       stars: 0,
-      feedback: `Because start (${start}) is already >= end (${end}), the condition \`i < ${end}\` is false right away and the loop runs 0 times! Make sure \`end\` is bigger than \`start\`.`,
+      feedback: "The loop runs 0 times. Make Stop bigger than Start.",
       steps: [],
       finalPosition: 0,
       wateredTileIndices: [],
       litBeaconIndices: [],
       hitPuddle: false,
+      neat: false,
       generatedJsCode,
       generatedPythonCode,
     };
@@ -414,6 +423,7 @@ export function simulateLogicQuest(
   const beacons = new Set<number>();
   let hitPuddle = false;
   let overWatered = false;
+  let bumps = 0;
   const steps: LogicSimulationStep[] = [];
 
   let iterCount = 0;
@@ -421,20 +431,26 @@ export function simulateLogicQuest(
     iterCount++;
     for (const act of actions) {
       let logLine = "";
+      let bumped = false;
+      let trouble = false;
       if (act === "move_forward") {
+        bumped = pos + 1 > maxTileIdx;
         pos = Math.min(maxTileIdx, pos + 1);
         const tile = quest.tiles[pos];
         if (tile?.hasPuddle) {
           hitPuddle = true;
+          trouble = true;
           logLine = `[i = ${i}] moveForward() → Splash! Stepped into Puddle at Tile ${pos}!`;
         } else {
           logLine = `[i = ${i}] moveForward() → Byto moved to Tile ${pos}`;
         }
       } else if (act === "hop_two_tiles") {
+        bumped = pos + 2 > maxTileIdx;
         pos = Math.min(maxTileIdx, pos + 2);
         const tile = quest.tiles[pos];
         if (tile?.hasPuddle) {
           hitPuddle = true;
+          trouble = true;
           logLine = `[i = ${i}] hop(2) → Splash! Landed in Puddle at Tile ${pos}!`;
         } else {
           logLine = `[i = ${i}] hop(2) → Byto hopped over puddle to Tile ${pos}`;
@@ -443,6 +459,7 @@ export function simulateLogicQuest(
         const tile = quest.tiles[pos];
         if (tile?.hasWateredPlant) {
           overWatered = true;
+          trouble = true;
           logLine = `[i = ${i}] waterPlant() at Tile ${pos} → Oops! That plant was ALREADY watered by Maya!`;
         } else if (tile?.hasDryPlant) {
           watered.add(pos);
@@ -468,6 +485,8 @@ export function simulateLogicQuest(
         }
       }
 
+      if (bumped) bumps++;
+
       steps.push({
         iterationIndex: iterCount,
         loopVarValue: i,
@@ -476,6 +495,8 @@ export function simulateLogicQuest(
         wateredTileIndices: Array.from(watered),
         litBeaconIndices: Array.from(beacons),
         logLine,
+        bumped,
+        trouble,
       });
     }
   }
@@ -489,107 +510,43 @@ export function simulateLogicQuest(
     .map((t) => t.index);
   const goalTile = quest.tiles.find((t) => t.isGoal)?.index ?? maxTileIdx;
 
-  if (hitPuddle) {
-    return {
-      passed: false,
-      stars: 0,
-      feedback:
-        "Splash! Byto stepped into a puddle. Try using `hopTwoTiles()` and `i += 2` to jump onto the even stepping stones!",
-      steps,
-      finalPosition: pos,
-      wateredTileIndices: Array.from(watered),
-      litBeaconIndices: Array.from(beacons),
-      hitPuddle: true,
-      generatedJsCode,
-      generatedPythonCode,
-    };
-  }
-
-  if (overWatered) {
-    return {
-      passed: false,
-      stars: 0,
-      feedback:
-        "Careful! Using regular `waterPlant()` flooded the plants Maya already watered on Tiles 2 and 4. Use `if (plantIsDry) waterPlant()` instead!",
-      steps,
-      finalPosition: pos,
-      wateredTileIndices: Array.from(watered),
-      litBeaconIndices: Array.from(beacons),
-      hitPuddle: false,
-      generatedJsCode,
-      generatedPythonCode,
-    };
-  }
-
   const allPlantsWatered = requiredDryPlants.every((idx) => watered.has(idx));
   const allBeaconsLit = requiredBeacons.every((idx) => beacons.has(idx));
   const reachedGoal = pos === goalTile;
 
-  if (!reachedGoal) {
-    return {
-      passed: false,
-      stars: 0,
-      feedback: `Byto stopped at Tile ${pos}, but the goal is at Tile ${goalTile}. Check your loop's \`i < ${end}\` limit and step value (${step})!`,
-      steps,
-      finalPosition: pos,
-      wateredTileIndices: Array.from(watered),
-      litBeaconIndices: Array.from(beacons),
-      hitPuddle: false,
-      generatedJsCode,
-      generatedPythonCode,
-    };
-  }
+  const problem = hitPuddle
+    ? "Splash! Hop over the puddles."
+    : overWatered
+    ? "Too much water! Check before you water."
+    : !reachedGoal
+    ? `Byto stopped on ${pos}. The flag is on ${goalTile}.`
+    : !allPlantsWatered
+    ? "Some plants are still dry."
+    : !allBeaconsLit
+    ? "Almost! Some lights are still off."
+    : null;
 
-  if (!allPlantsWatered) {
-    return {
-      passed: false,
-      stars: 0,
-      feedback: `Byto reached Tile ${pos}, but ${
-        requiredDryPlants.length - watered.size
-      } dry plant(s) still need water! Make sure a watering action is inside your loop body after moving.`,
-      steps,
-      finalPosition: pos,
-      wateredTileIndices: Array.from(watered),
-      litBeaconIndices: Array.from(beacons),
-      hitPuddle: false,
-      generatedJsCode,
-      generatedPythonCode,
-    };
-  }
-
-  if (!allBeaconsLit) {
-    return {
-      passed: false,
-      stars: 0,
-      feedback:
-        "Byto moved and watered the plants, but the Science Fair beacons aren't all lit! Add `lightBeacon()` inside your loop body.",
-      steps,
-      finalPosition: pos,
-      wateredTileIndices: Array.from(watered),
-      litBeaconIndices: Array.from(beacons),
-      hitPuddle: false,
-      generatedJsCode,
-      generatedPythonCode,
-    };
-  }
-
-  // Check if they matched the target step increment (e.g. step=2 on Quest 3)
-  const matchesTargetStep = step === quest.targetConfig.stepValue;
-  const stars =
-    matchesTargetStep &&
-    actions.length <= quest.targetConfig.bodyActions.length
-      ? 3
-      : 2;
+  const neat =
+    problem === null &&
+    bumps === 0 &&
+    step === quest.targetConfig.stepValue &&
+    actions.length <= quest.targetConfig.bodyActions.length;
 
   return {
-    passed: true,
-    stars,
-    feedback: quest.takeawayMessage,
+    passed: problem === null,
+    stars:
+      problem === null ? scoreStars(neat, Boolean(config.usedShowMe)) : 0,
+    feedback:
+      problem ??
+      (bumps > 0
+        ? "Solved, but Byto bumped the edge."
+        : quest.takeawayMessage),
     steps,
     finalPosition: pos,
     wateredTileIndices: Array.from(watered),
     litBeaconIndices: Array.from(beacons),
-    hitPuddle: false,
+    hitPuddle,
+    neat,
     generatedJsCode,
     generatedPythonCode,
   };

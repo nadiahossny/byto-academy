@@ -3,25 +3,31 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import {
-  GraduationCap,
-  CheckCircle2,
+  Check,
   Lock,
   Printer,
   ArrowRight,
   Award,
   Sparkles,
-  ShieldCheck,
-  Check,
+  Star,
 } from "lucide-react";
-import { useBbyto } from "@/lib/bbyto-context";
+import {
+  Page,
+  PageHeader,
+  ProgressBar,
+  StaticByto,
+  inputClass,
+} from "@/components/KidUI";
+import { primaryButtonClass } from "@/components/ui/button";
+import { useByto } from "@/lib/byto-context";
 
 export default function CertificatesPage() {
   const {
     courses,
     progress,
     certificates,
-    activeProfile,
-  } = useBbyto();
+    user,
+  } = useByto();
 
   const [customRecipientName, setCustomRecipientName] = useState("");
   const [selectedCertCourseId, setSelectedCertCourseId] = useState<string | null>(null);
@@ -48,13 +54,13 @@ export default function CertificatesPage() {
       dbCert?.certificateCode ??
       `BYTO-CERT-${course.slug
         .slice(0, 8)
-        .toUpperCase()}-${(activeProfile?.id ?? "GUEST").slice(-4).toUpperCase()}`;
+        .toUpperCase()}-${(user?.id ?? "GUEST").slice(-4).toUpperCase()}`;
 
     const issuedAt = dbCert?.issuedAt ?? new Date().toISOString();
     const certificateTitle =
       dbCert?.certificateTitle ||
       course.certificateTitle ||
-      `${course.title} — Official Certificate`;
+      `${course.title} Certificate`;
 
     return {
       course,
@@ -75,11 +81,11 @@ export default function CertificatesPage() {
 
   const recipientDisplay =
     customRecipientName.trim() ||
-    activeProfile?.nickname ||
+    user?.nickname ||
     "Young Maker & Scholar";
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+    <Page>
       {/* Printable-specific styles */}
       <style jsx global>{`
         @media print {
@@ -87,11 +93,12 @@ export default function CertificatesPage() {
             display: none !important;
           }
           body {
-            background: #ffffff !important;
-            color: #0f2942 !important;
+            background: var(--color-bg-card) !important;
+            color: var(--color-ink) !important;
           }
           #printable-certificate {
-            border: 2px solid #1565c0 !important;
+            border: 4px solid var(--color-primary) !important;
+            print-color-adjust: exact;
             box-shadow: none !important;
             margin: 0 !important;
             padding: 2.5rem !important;
@@ -102,46 +109,29 @@ export default function CertificatesPage() {
         }
       `}</style>
 
-      {/* Header Banner */}
-      <div className="bbyto-soft-panel p-8 sm:p-10 border border-[#DCEBFA] flex flex-col md:flex-row md:items-center justify-between gap-6 no-print">
-        <div className="space-y-3 max-w-2xl">
-          <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider bg-[#FFFBEB] text-[#F59E0B] border border-amber-200">
-            <GraduationCap className="w-4 h-4 text-[#F59E0B]" />
-            <span>Official Byto Academy Credentials</span>
-          </span>
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0F2942]">
-            Course Certificates &amp; Credentials
-          </h1>
-          <p className="text-[#5A718A] text-base leading-relaxed">
-            Finish all lessons in any course—including the interactive practice,{" "}
-            <strong>Simple Ask</strong> check-in, and reflection—to unlock your official
-            printable Byto Academy Certificate!
-          </p>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-[#DCEBFA] shadow-sm space-y-2 min-w-[280px]">
-          <label
-            htmlFor="recipient-name-input"
-            className="block text-xs font-extrabold uppercase tracking-wider text-[#5A718A]"
-          >
-            Name on Certificate
+      <PageHeader
+        className="no-print"
+        title="My awards"
+        lead="Finish a path to unlock its certificate."
+        art={<StaticByto pose="hi" className="h-28 w-auto sm:h-40" />}
+      >
+        <div className="w-full max-w-xs space-y-2">
+          <label htmlFor="recipient-name-input" className="block text-byto-caption font-extrabold text-byto-ink">
+            Name on certificate
           </label>
           <input
             id="recipient-name-input"
             type="text"
             value={customRecipientName}
             onChange={(e) => setCustomRecipientName(e.target.value)}
-            placeholder={activeProfile?.nickname || "Enter learner name..."}
-            className="w-full px-4 py-2.5 rounded-xl border border-[#DCEBFA] bg-[#F8FAFC] text-sm font-bold text-[#0F2942] focus:border-[#1565C0] focus:bg-white transition-colors"
+            placeholder={user?.nickname || "Your name"}
+            className={inputClass}
           />
-          <p className="text-[11px] font-semibold text-[#5A718A]">
-            Personalize how your name appears before printing or saving as PDF.
-          </p>
         </div>
-      </div>
+      </PageHeader>
 
-      {/* 3 Course Certificate Status Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 no-print">
+      {/* One tile per path */}
+      <div className="no-print grid grid-cols-1 gap-5 md:grid-cols-3">
         {courseCertStates.map((item) => {
           const pct =
             item.totalCount > 0
@@ -150,107 +140,69 @@ export default function CertificatesPage() {
           const isSelected = activeShowcase?.course.id === item.course.id;
 
           return (
-            <div
+            <button
               key={item.course.id}
+              type="button"
+              aria-pressed={isSelected}
               onClick={() => setSelectedCertCourseId(item.course.id)}
-              className={`cursor-pointer rounded-[2rem] p-6 border-2 transition-all flex flex-col justify-between ${
+              className={`flex cursor-pointer flex-col gap-4 rounded-byto-card border-[1.5px] p-5 text-left transition-all duration-150 ${
                 isSelected
-                  ? "border-[#1565C0] bg-white shadow-lg ring-4 ring-[#1565C0]/10"
-                  : "border-[#E6F0FA] bg-white hover:border-[#1565C0]/50 shadow-sm"
+                  ? "border-primary bg-byto-selected shadow-[0_3px_0_0_var(--color-primary)]"
+                  : "surface hover:border-primary hover:bg-byto-sky"
               }`}
             >
-              <div className="space-y-4">
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold ${
-                      item.isCompleted
-                        ? "bg-[#DCFCE7] text-[#166534] border border-emerald-300"
-                        : "bg-[#FFFBEB] text-[#F59E0B] border border-amber-200"
-                    }`}
-                  >
-                    {item.isCompleted ? (
-                      <>
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                        <span>Certified &amp; Unlocked</span>
-                      </>
-                    ) : (
-                      <>
-                        <Lock className="w-3.5 h-3.5 text-[#F59E0B]" />
-                        <span>{item.completedCount}/{item.totalCount} Lessons</span>
-                      </>
-                    )}
-                  </span>
-                  <span className="text-xs font-mono font-bold text-[#5A718A]">
-                    {pct}%
-                  </span>
-                </div>
-
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-[#1565C0]">
-                    {item.course.title}
-                  </p>
-                  <h2 className="text-xl font-extrabold text-[#0F2942] mt-1">
-                    {item.certificateTitle}
-                  </h2>
-                </div>
-
-                <div className="w-full h-2.5 bg-[#F3F8FE] rounded-full overflow-hidden border border-[#DCEBFA]">
-                  <div
-                    className={`h-full transition-all duration-500 rounded-full ${
-                      item.isCompleted ? "bg-emerald-500" : "bg-[#1565C0]"
-                    }`}
-                    style={{ width: `${pct}%` }}
-                  />
-                </div>
-
-                <ul className="space-y-1.5 text-xs text-[#5A718A]">
-                  {item.courseLessons.map((lesson) => {
-                    const done = completedLessonIds.has(lesson.id);
-                    return (
-                      <li key={lesson.id} className="flex items-center justify-between gap-2">
-                        <span className={`inline-flex items-center gap-1.5 ${done ? "font-bold text-[#0F2942]" : ""}`}>
-                          {done ? (
-                            <Check className="w-3.5 h-3.5 text-emerald-600" />
-                          ) : (
-                            <span className="w-3.5 h-3.5 inline-block rounded-full border border-slate-300" />
-                          )}
-                          <span>{lesson.title}</span>
-                        </span>
-                        {!done && (
-                          <Link
-                            href={`/lessons/${lesson.slug}`}
-                            onClick={(e) => e.stopPropagation()}
-                            className="inline-flex items-center gap-1 text-[#1565C0] font-bold hover:underline"
-                          >
-                            <span>Start</span>
-                            <ArrowRight className="w-3 h-3" />
-                          </Link>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-
-              <div className="mt-5 pt-4 border-t border-[#E6F0FA] flex items-center justify-between">
-                <span className="text-xs font-bold text-[#5A718A]">
-                  {item.isCompleted
-                    ? `ID: ${item.certificateCode}`
-                    : "Complete all lessons to unlock"}
-                </span>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setSelectedCertCourseId(item.course.id);
-                  }}
-                  className="inline-flex items-center gap-1 text-xs font-extrabold text-[#1565C0] hover:underline"
+              <div className="flex w-full items-center justify-between gap-2">
+                <span
+                  className={`inline-flex w-fit items-center gap-2 rounded-full px-4 py-2 text-byto-caption font-extrabold ${
+                    isSelected
+                      ? "border border-primary/40 bg-white text-primary"
+                      : item.isCompleted
+                      ? "surface-accent"
+                      : "border border-byto-line bg-byto-cloud text-byto-ink"
+                  }`}
                 >
-                  <span>{item.isCompleted ? "View Certificate" : "Preview Award"}</span>
-                  <ArrowRight className="w-3 h-3" />
-                </button>
+                  {item.isCompleted ? (
+                    <>
+                      <Sparkles
+                        className={`h-4 w-4 ${isSelected ? "text-primary" : "text-byto-sun-text"}`}
+                        aria-hidden="true"
+                      />
+                      Unlocked!
+                    </>
+                  ) : (
+                    <>
+                      <Lock className="h-4 w-4 text-primary" aria-hidden="true" />
+                      {item.completedCount} of {item.totalCount} lessons
+                    </>
+                  )}
+                </span>
+                {isSelected && (
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-white"
+                  >
+                    <Check className="h-4 w-4" strokeWidth={3} />
+                  </span>
+                )}
               </div>
-            </div>
+              <span
+                className={`flex-1 text-byto-lead font-extrabold ${
+                  isSelected ? "text-primary" : "text-byto-ink"
+                }`}
+              >
+                {item.certificateTitle}
+              </span>
+              <ProgressBar
+                value={pct}
+                label={`${item.course.title} progress`}
+                tone={item.isCompleted ? "done" : "blue"}
+                className="h-3"
+              />
+              <span className="inline-flex items-center gap-1.5 text-byto-caption font-extrabold text-primary">
+                {isSelected && <Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" />}
+                {item.isCompleted ? "See my certificate" : "Peek at it"} →
+              </span>
+            </button>
           );
         })}
       </div>
@@ -258,164 +210,77 @@ export default function CertificatesPage() {
       {/* Official Certificate Showcase & Print Frame */}
       {activeShowcase && (
         <div className="space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-4 no-print">
-            <div className="space-y-1">
-              <h2 className="text-xl font-extrabold tracking-tight text-[#0F2942] inline-flex items-center gap-2">
-                {activeShowcase.isCompleted ? (
-                  <>
-                    <Sparkles className="w-5 h-5 text-amber-500" />
-                    <span>Official Earned Certificate (Ready to Print)</span>
-                  </>
-                ) : (
-                  <>
-                    <ShieldCheck className="w-5 h-5 text-[#1565C0]" />
-                    <span>Certificate Preview (Finish remaining lessons to unlock)</span>
-                  </>
-                )}
-              </h2>
-              <p className="text-xs font-semibold text-[#5A718A]">
-                Selected Course: <strong>{activeShowcase.course.title}</strong>
-              </p>
-            </div>
-            <div className="flex items-center gap-3">
-              {activeShowcase.isCompleted ? (
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#1565C0] text-white font-extrabold text-sm shadow-md shadow-[#1565C0]/20 hover:bg-[#0D47A1] transition cursor-pointer"
-                >
-                  <Printer className="w-4 h-4" />
-                  <span>Print / Save Certificate PDF</span>
-                </button>
-              ) : (
-                <Link
-                  href={`/courses/${activeShowcase.course.slug}`}
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#1565C0] text-white font-extrabold text-sm shadow-md hover:bg-[#0D47A1] transition"
-                >
-                  <span>Continue {activeShowcase.course.title}</span>
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
-              )}
-            </div>
+          <div className="no-print flex flex-wrap items-center justify-between gap-4">
+            <h2 className="text-byto-h3 font-extrabold text-byto-ink">
+              {activeShowcase.isCompleted ? "Your certificate" : "A peek at it"}
+            </h2>
+            {activeShowcase.isCompleted ? (
+              <button type="button" onClick={() => window.print()} className={primaryButtonClass}>
+                <Printer className="h-4 w-4" aria-hidden="true" />
+                Print it
+              </button>
+            ) : (
+              <Link href={`/courses/${activeShowcase.course.slug}`} className={primaryButtonClass}>
+                Keep going
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            )}
           </div>
 
-          {/* Certificate Paper Document */}
+          {/* Certificate paper: clean white surface on soft brand canvas tint, royal blue frame, gold inner line */}
           <div
             id="printable-certificate"
-            className={`relative rounded-[2.5rem] p-8 sm:p-14 border-2 transition-all ${
-              activeShowcase.isCompleted
-                ? "border-[#1565C0] bg-white shadow-xl ring-8 ring-[#1565C0]/5"
-                : "border-dashed border-[#DCEBFA] bg-white opacity-95 shadow-sm"
-            }`}
+            className="rounded-byto-hero border-4 border-primary bg-byto-cloud p-3 text-ink sm:p-5"
           >
-            {/* Elegant Inner Double Hairline Frame */}
-            <div className="border border-[#DCEBFA] rounded-[2rem] p-6 sm:p-10 relative bg-gradient-to-b from-[#FBFDFF] via-white to-[#F8FBFE]">
+            <div className="space-y-6 rounded-byto-card border-2 border-accent bg-white px-4 py-8 text-center sm:px-10 sm:py-10">
               {!activeShowcase.isCompleted && (
-                <div className="mb-8 p-4 rounded-2xl bg-[#FFFBEB] border border-amber-200 text-[#F59E0B] text-xs font-bold flex flex-col sm:flex-row items-center justify-between gap-4 no-print">
-                  <span className="inline-flex items-center gap-2">
-                    <Lock className="w-4 h-4 shrink-0 text-[#F59E0B]" />
-                    <span>
-                      Preview Mode: Complete all {activeShowcase.totalCount} lessons in{" "}
-                      <strong>{activeShowcase.course.title}</strong> to earn your official
-                      signed seal and credential ID!
-                    </span>
-                  </span>
-                  <Link
-                    href={`/courses/${activeShowcase.course.slug}`}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#F59E0B] text-white text-xs font-extrabold whitespace-nowrap hover:bg-[#F59E0B] transition"
-                  >
-                    <span>Go to Course</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                </div>
+                <p className="no-print mx-auto flex w-fit items-center justify-center gap-2 rounded-full border border-byto-line bg-byto-sky px-4 py-1.5 text-byto-body font-extrabold text-primary">
+                  <Lock className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  Finish all {activeShowcase.totalCount} lessons to unlock.
+                </p>
               )}
 
-              <div className="text-center space-y-7 max-w-3xl mx-auto">
-                {/* Certificate Crest Header */}
-                <div className="flex items-center justify-center gap-3">
-                  <img
-                    src="/byto hi.png"
-                    alt="Byto Academy Crest"
-                    className="w-14 h-14 object-contain"
-                  />
-                  <div className="text-left">
-                    <p className="text-xs font-extrabold uppercase tracking-widest text-[#1565C0]">
-                      Byto Academy Makerspace
-                    </p>
-                    <p className="text-xs font-bold text-[#5A718A]">
-                      Human-Centered Computing &amp; Logic Credential
-                    </p>
-                  </div>
-                </div>
+              <div className="flex items-center justify-center gap-3">
+                <StaticByto pose="hi" className="h-16 w-16" />
+                <p className="text-byto-lead font-extrabold text-primary">Byto Academy</p>
+              </div>
 
-                <div className="space-y-2">
-                  <p className="text-xs uppercase tracking-[0.3em] font-extrabold text-[#F59E0B]">
-                    Certificate of Mastery &amp; Practical Benefit
-                  </p>
-                  <h3 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#0F2942]">
-                    {activeShowcase.certificateTitle}
-                  </h3>
-                </div>
+              <h3 className="text-balance text-byto-h2 font-extrabold text-byto-ink">
+                {activeShowcase.certificateTitle}
+              </h3>
 
-                <p className="text-sm sm:text-base font-semibold text-[#5A718A]">
-                  This certifies that
-                </p>
+              <p className="inline-block max-w-full break-words border-b-4 border-accent px-6 pb-2 text-byto-h2 font-extrabold text-primary">
+                {recipientDisplay}
+              </p>
 
-                <div className="py-2 px-8 inline-block border-b-2 border-[#1565C0]/40">
-                  <span className="text-2xl sm:text-4xl font-extrabold text-[#1565C0]">
-                    {recipientDisplay}
+              <p className="text-balance text-byto-body font-bold text-byto-ink">
+                Finished every lesson in {activeShowcase.course.title}.
+              </p>
+
+              <div role="img" aria-label="Three stars" className="flex justify-center gap-2">
+                {[1, 2, 3].map((n) => (
+                  <Star key={n} aria-hidden="true" className="h-9 w-9 fill-byto-sun text-byto-sun-text" />
+                ))}
+              </div>
+
+              <div className="grid grid-cols-1 items-center gap-3 border-t-[1.5px] border-byto-line pt-5 text-byto-caption font-bold md:grid-cols-[1fr_auto_1fr]">
+                <span className="text-center text-byto-ink md:text-left">
+                  {new Date(activeShowcase.issuedAt).toLocaleDateString()}
+                </span>
+                <div className="flex justify-center">
+                  <span className="surface-accent inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 font-extrabold text-byto-ink">
+                    <Award className="h-5 w-5 text-byto-sun-text" aria-hidden="true" />
+                    {activeShowcase.isCompleted ? "Official Seal" : "In Progress"}
                   </span>
                 </div>
-
-                <p className="text-sm sm:text-base text-[#0F2942] font-semibold leading-relaxed max-w-2xl mx-auto">
-                  has completed all hands-on missions, interactive checks,{" "}
-                  <strong>Simple Ask</strong> comprehension challenges, and reflection prompts in{" "}
-                  <strong>{activeShowcase.course.title}</strong>.
-                </p>
-
-                {/* Skills Mastered Checklist */}
-                <div className="bg-[#F3F8FE] rounded-2xl p-6 border border-[#DCEBFA] text-left space-y-3">
-                  <p className="text-xs font-extrabold uppercase tracking-wider text-[#1565C0]">
-                    Verified Skills &amp; Outcomes Mastered:
-                  </p>
-                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs sm:text-sm font-bold text-[#0F2942]">
-                    {activeShowcase.course.learningOutcomes.map((outcome, idx) => (
-                      <li key={idx} className="flex items-start gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                        <span>{outcome}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                {/* Footer Signatures & Credential ID */}
-                <div className="pt-6 border-t border-[#E6F0FA] grid grid-cols-1 sm:grid-cols-3 gap-6 items-center text-xs">
-                  <div className="text-center sm:text-left">
-                    <p className="font-extrabold text-[#0F2942]">Byto &amp; Studio Mentors</p>
-                    <p className="font-semibold text-[#5A718A]">Chief Curiosity Robot, Byto Academy</p>
-                  </div>
-
-                  <div className="flex justify-center">
-                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#FFFBEB] border-2 border-amber-300 text-[#F59E0B] font-extrabold shadow-sm">
-                      <Award className="w-4 h-4 text-[#F59E0B]" />
-                      <span>{activeShowcase.isCompleted ? "OFFICIAL SEAL" : "IN PROGRESS"}</span>
-                    </div>
-                  </div>
-
-                  <div className="text-center sm:text-right font-mono">
-                    <p className="font-bold text-[#0F2942]">
-                      {activeShowcase.certificateCode}
-                    </p>
-                    <p className="text-[#5A718A]">
-                      Date: {new Date(activeShowcase.issuedAt).toLocaleDateString()}
-                    </p>
-                  </div>
-                </div>
+                <span className="break-all text-center font-mono text-byto-blue md:text-right">
+                  {activeShowcase.certificateCode}
+                </span>
               </div>
             </div>
           </div>
         </div>
       )}
-    </div>
+    </Page>
   );
 }

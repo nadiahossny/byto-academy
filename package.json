@@ -1,5 +1,5 @@
 {
-  "name": "bbyto-academy",
+  "name": "byto-academy",
   "version": "1.0.0",
   "private": true,
   "scripts": {
@@ -11,7 +11,8 @@
     "create-admin": "node scripts/create-admin.mjs"
   },
   "dependencies": {
-    "bbyto-academy-workspace": "file:..",
+    "byto-academy-workspace": "file:..",
+    "firebase": "^11.10.0",
     "lucide-react": "^1.16.0",
     "next": "16.4.6",
     "react": "19.3.0",

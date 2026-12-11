@@ -38,18 +38,18 @@ export function LessonMediaPlayer({
     (youtubeUrl!.startsWith("https://") || youtubeUrl!.startsWith("http://"));
 
   return (
-    <div className="space-y-4 rounded-[2rem] bg-[#F3F8FE] p-5 sm:p-6">
+    <div className="space-y-4 rounded-byto-hero surface p-5 sm:p-6">
       <div className="space-y-1">
-        <h3 className="text-lg font-extrabold leading-snug text-[#0F2942]">
+        <h3 className="text-byto-lead font-extrabold leading-snug text-byto-ink">
           {title}
         </h3>
         {description && (
-          <p className="text-sm font-semibold text-[#475569]">{description}</p>
+          <p className="text-byto-caption font-semibold text-byto-ink-soft">{description}</p>
         )}
       </div>
 
       {localVideoPath && !videoMissing ? (
-        <div className="overflow-hidden rounded-[2rem] bg-[#E3F2FD]">
+        <div className="overflow-hidden rounded-byto-hero bg-byto-sky">
           <video
             src={localVideoPath}
             poster={posterImagePath || undefined}
@@ -73,7 +73,7 @@ export function LessonMediaPlayer({
           summary="Read it instead"
           icon={<FileText className="h-4 w-4" aria-hidden="true" />}
         >
-          <p className="whitespace-pre-line rounded-3xl bg-white p-5 text-base font-semibold leading-relaxed text-[#0F2942]">
+          <p className="whitespace-pre-line rounded-byto-card surface p-5 text-byto-body font-semibold leading-relaxed text-byto-ink">
             {writtenAlternative}
           </p>
         </Disclosure>

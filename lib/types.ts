@@ -1,4 +1,3 @@
-export type UserRole = "parent" | "admin";
 export type AgeBand = "8-10" | "11-14";
 export type CourseAgeBand = "8-10" | "11-14" | "8-14";
 export type CourseTopic = "Problem Solving" | "HCI & Design" | "Coding";
@@ -301,7 +300,7 @@ export interface BadgeRecord {
 
 export interface EarnedBadgeRecord {
   id: string;
-  profileId: string;
+  userId: string;
   badgeId: string;
   awardedReason: string;
   lessonId: string | null;
@@ -311,7 +310,7 @@ export interface EarnedBadgeRecord {
 
 export interface CourseCertificateRecord {
   id: string;
-  profileId: string;
+  userId: string;
   courseId: string;
   certificateCode: string;
   learnerName: string;
@@ -323,7 +322,7 @@ export interface CourseCertificateRecord {
 
 export interface LessonProgressRecord {
   id: string;
-  profileId: string;
+  userId: string;
   lessonId: string;
   courseId: string;
   status: "in_progress" | "completed";
@@ -340,7 +339,7 @@ export interface LessonProgressRecord {
 
 export interface LogicQuestProgressRecord {
   id: string;
-  profileId: string;
+  userId: string;
   questId: string;
   stars: number;
   bestSteps: number;
@@ -348,26 +347,20 @@ export interface LogicQuestProgressRecord {
   completedAt: string;
 }
 
-export interface LearnerProfileRecord {
+export interface UserRecord {
   id: string;
-  userId: string;
+  email: string;
   nickname: string;
   avatar: string;
   ageBand: AgeBand;
   currentCourseId: string | null;
   currentLessonId: string | null;
-  xp?: number;
-  streakDays?: number;
-  lastActiveDate?: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface UserRecord {
-  id: string;
-  email: string;
-  parentName: string;
-  role: UserRole;
+  xp: number;
+  streakDays: number;
+  lastActiveDate: string | null;
+  isAdmin: boolean;
+  emailVerified: boolean;
+  newsletterOptIn: boolean;
   allowExternalVideos: boolean;
   reducedMotion: boolean;
   locale: "en" | "ar";
@@ -377,6 +370,38 @@ export interface UserRecord {
 
 export interface SessionData {
   user: UserRecord;
-  profiles: LearnerProfileRecord[];
-  activeProfile: LearnerProfileRecord | null;
+}
+
+export interface LessonFeedbackRecord {
+  id: string;
+  userId: string;
+  learnerName: string;
+  lessonId: string;
+  lessonTitle: string;
+  sentimentRating: LearnerSatisfaction | null;
+  reflectionNote: string;
+  sparksEarned: number;
+  createdAt: string;
+}
+
+export interface AdminAnalyticsSummary {
+  totalUsers: number;
+  totalLessonCompletions: number;
+  totalExerciseAttempts: number;
+  overallPassRate: number;
+  totalCertificatesIssued: number;
+  overallSatisfactionRate: number;
+  lessonStats: {
+    lessonId: string;
+    lessonTitle: string;
+    courseTitle: string;
+    status: ContentStatus;
+    completions: number;
+    attempts: number;
+    correctAttempts: number;
+    confidentCount: number;
+    practicingCount: number;
+    needsHelpCount: number;
+  }[];
+  recentFeedback?: LessonFeedbackRecord[];
 }

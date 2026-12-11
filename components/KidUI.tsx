@@ -1,15 +1,15 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import {
-  Check,
   ChevronDown,
   Code2,
   Eye,
   MessageCircleHeart,
   Palette,
   CheckCircle2,
-  Star,
 } from "lucide-react";
 import type { LearningLoopStage } from "@/lib/types";
+import { secondaryButtonClass } from "@/components/ui/button";
 
 /**
  * Small, reusable "kid-first" building blocks shared by the dashboard,
@@ -17,41 +17,8 @@ import type { LearningLoopStage } from "@/lib/types";
  * few words. Colors come from the landing page palette.
  */
 
-type Tone = "blue" | "gold" | "mint";
-
-const TONE: Record<Tone, { bg: string; text: string }> = {
-  blue: { bg: "bg-[#E3F2FD]", text: "text-[#0D47A1]" },
-  gold: { bg: "bg-[#FFF4D6]", text: "text-[#92400E]" },
-  mint: { bg: "bg-[#E4F7EC]", text: "text-[#166534]" },
-};
-
-/** One big number with a tiny label, e.g. "130 · Sparks". */
-export function BigStat({
-  icon,
-  value,
-  label,
-  tone = "blue",
-}: {
-  icon: ReactNode;
-  value: ReactNode;
-  label: string;
-  tone?: Tone;
-}) {
-  const t = TONE[tone];
-  return (
-    <div
-      className={`flex flex-col items-center justify-center gap-1 rounded-3xl px-3 py-4 text-center ${t.bg}`}
-    >
-      <span className="flex h-9 items-center justify-center" aria-hidden="true">
-        {icon}
-      </span>
-      <span className={`text-2xl font-extrabold leading-none ${t.text}`}>
-        {value}
-      </span>
-      <span className="text-xs font-bold text-[#475569]">{label}</span>
-    </div>
-  );
-}
+/** The database topic names, in words an 8 year old knows. */
+export const topicLabel = (topic: string) => (topic === "HCI & Design" ? "Design" : topic);
 
 /** Chunky progress bar with an accessible name. */
 export function ProgressBar({
@@ -62,7 +29,7 @@ export function ProgressBar({
 }: {
   value: number;
   label: string;
-  tone?: "blue" | "gold";
+  tone?: "blue" | "gold" | "done";
   className?: string;
 }) {
   const pct = Math.max(0, Math.min(100, Math.round(value)));
@@ -73,11 +40,11 @@ export function ProgressBar({
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={pct}
-      className={`w-full overflow-hidden rounded-full bg-white ${className}`}
+      className={`w-full overflow-hidden rounded-full border border-byto-line bg-byto-cloud ${className}`}
     >
       <div
         className={`h-full rounded-full transition-[width] duration-500 ${
-          tone === "gold" ? "bg-[#F59E0B]" : "bg-[#1565C0]"
+          tone === "gold" ? "bg-byto-sun" : tone === "done" ? "bg-byto-mint" : "bg-byto-blue"
         }`}
         style={{ width: `${pct}%` }}
       />
@@ -86,50 +53,328 @@ export function ProgressBar({
 }
 
 /**
- * Row of dots: done = filled check, next = gold star, rest = empty.
- * Purely visual; exposes one summary label to assistive tech.
+ * The one "selected" look in the app: pale blue fill + blue ring.
+ * Use on every tappable choice (levels, awards, answers, feelings).
  */
-export function StepDots({
-  states,
-  label,
+export function choiceClass(selected: boolean): string {
+  return `cursor-pointer rounded-byto-card border-2 transition-all duration-150 ${
+    selected
+      ? "border-byto-blue bg-byto-sky shadow-[0_3px_0_0_var(--color-primary)]"
+      : "border-byto-line bg-white shadow-[0_3px_0_0_var(--color-border-card)] hover:border-byto-blue hover:bg-byto-sky motion-safe:hover:-translate-y-0.5 active:translate-y-0"
+  }`;
+}
+
+/**
+ * A card in a row of equals. Every card has the same parts at the same height:
+ * art, title (two lines reserved), one sentence, optional note, one way in.
+ * The whole card is the link, so the button shape inside is only a label.
+ */
+export function FeatureCard({
+  href,
+  art,
+  title,
+  text,
+  note,
+  action,
 }: {
-  states: ("done" | "next" | "todo")[];
-  label: string;
+  href: string;
+  art: ReactNode;
+  title: string;
+  text: string;
+  note?: string;
+  action: string;
 }) {
   return (
-    <div role="img" aria-label={label} className="flex flex-wrap items-center gap-1 sm:gap-1.5">
-      {states.map((s, i) => (
-        <span
-          key={i}
-          aria-hidden="true"
-          className={`flex h-6 w-6 items-center justify-center rounded-full sm:h-7 sm:w-7 ${
-            s === "done"
-              ? "bg-[#1565C0] text-white"
-              : s === "next"
-              ? "bg-[#F59E0B] text-white shadow-[0_0_0_4px_#FEF3C7]"
-              : "bg-white text-transparent ring-2 ring-[#BBD9F7]"
+    <Link
+      href={href}
+      className="group surface flex h-full flex-col items-center rounded-byto-card px-3 py-8 text-center transition-all duration-300 hover:border-byto-blue hover:shadow-byto-lift motion-safe:hover:-translate-y-1"
+    >
+      <span className="flex h-36 items-center justify-center" aria-hidden="true">
+        {art}
+      </span>
+      <h3 className="mt-5 flex min-h-[3.5rem] items-center text-balance text-[1.25rem] font-extrabold leading-tight text-byto-ink">
+        {title}
+      </h3>
+      <p className="mt-2 text-balance text-byto-body font-semibold text-byto-ink-soft">
+        {text}
+      </p>
+      <span className="mt-auto flex flex-col items-center gap-3 pt-5">
+        {note && (
+          <span className="text-byto-caption font-bold text-byto-ink-soft">{note}</span>
+        )}
+        <span className={`${secondaryButtonClass} group-hover:bg-primary group-hover:text-white`}>
+          {action}
+        </span>
+      </span>
+    </Link>
+  );
+}
+
+/** One page width, padding and rhythm. `narrow` = focus screens (lessons). */
+export function Page({
+  children,
+  narrow = false,
+  className = "",
+}: {
+  children: ReactNode;
+  narrow?: boolean;
+  className?: string;
+}) {
+  return (
+    <div
+      className={`mx-auto space-y-8 px-4 py-8 sm:px-6 lg:px-10 ${
+        narrow ? "max-w-4xl" : "max-w-6xl"
+      } ${className}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** The one page header: flat cloud panel, left aligned, one h1 size. */
+export function PageHeader({
+  title,
+  lead,
+  eyebrow,
+  art,
+  children,
+  className = "",
+}: {
+  title: ReactNode;
+  lead?: ReactNode;
+  eyebrow?: ReactNode;
+  art?: ReactNode;
+  children?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <header
+      className={`grid items-center gap-6 rounded-byto-hero surface p-6 sm:p-10 ${
+        art ? "grid-cols-1 sm:grid-cols-[1fr_auto]" : ""
+      } ${className}`}
+    >
+      <div
+        className={`space-y-4 ${
+          art ? "flex flex-col items-center text-center sm:items-start sm:text-left" : ""
+        }`}
+      >
+        {eyebrow && (
+          <div className={`flex flex-wrap gap-2 ${art ? "justify-center sm:justify-start" : ""}`}>
+            {eyebrow}
+          </div>
+        )}
+        <div className="space-y-2">
+          <h1 className="text-byto-h2 font-extrabold text-byto-ink">{title}</h1>
+          {lead && (
+            <p className="text-byto-body font-semibold text-byto-ink-soft">{lead}</p>
+          )}
+        </div>
+        {children}
+      </div>
+      {art && <div className="order-first justify-self-center sm:order-none">{art}</div>}
+    </header>
+  );
+}
+
+/** One pill switcher for filters and modes. */
+export function SegmentedTabs<T extends string>({
+  options,
+  value,
+  onChange,
+  label,
+  className = "",
+}: {
+  options: { id: T; label: string }[];
+  value: T;
+  onChange: (id: T) => void;
+  label: string;
+  className?: string;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className={`surface gap-1 rounded-[18px] p-1 ${
+        options.length === 4 ? "grid grid-cols-2 sm:inline-flex" : "inline-flex flex-wrap"
+      } ${className}`}
+    >
+      {options.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          aria-pressed={value === o.id}
+          onClick={() => onChange(o.id)}
+          className={`h-11 flex-1 cursor-pointer whitespace-nowrap rounded-[14px] px-4 sm:px-5 text-byto-body font-extrabold transition-colors ${
+            value === o.id
+              ? "bg-byto-blue text-white"
+              : "text-byto-ink-soft hover:bg-byto-sky hover:text-byto-ink"
           }`}
         >
-          {s === "done" ? (
-            <Check className="h-4 w-4" strokeWidth={3} />
-          ) : s === "next" ? (
-            <Star className="h-3.5 w-3.5 fill-current" />
-          ) : (
-            "·"
-          )}
-        </span>
+          {o.label}
+        </button>
       ))}
     </div>
   );
 }
 
-/** Tactile primary button styling for links/buttons ("pressable" bottom edge). */
-export const bigButtonClass =
-  "inline-flex min-h-[56px] items-center justify-center gap-2 rounded-full bg-[#1565C0] px-8 py-3 text-base font-extrabold text-white shadow-[0_5px_0_0_#0D47A1] transition-[transform,box-shadow,background-color] duration-150 hover:bg-[#1A73D6] motion-safe:active:translate-y-[3px] motion-safe:active:shadow-[0_2px_0_0_#0D47A1]";
+/** Consistent floating Byto mascot with synced soft ground shadow across screens. */
+export function StaticByto({
+  pose = "happy",
+  className = "h-32 w-auto",
+  celebrate = false,
+  flip = false,
+  alt = "",
+}: {
+  pose?: "happy" | "pointing" | "hi";
+  className?: string;
+  celebrate?: boolean;
+  flip?: boolean;
+  alt?: string;
+}) {
+  const src =
+    pose === "hi"
+      ? "/byto-wave.png"
+      : pose === "pointing"
+      ? "/byto pointing.png"
+      : "/byto.png";
 
-/** Soft secondary button (white pill with a pale "pressable" edge). */
-export const softButtonClass =
-  "inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-white px-6 py-2.5 text-sm font-extrabold text-[#0F2942] shadow-[0_4px_0_0_#CFE3F8] transition-[transform,box-shadow,background-color] duration-150 hover:bg-[#E3F2FD] motion-safe:active:translate-y-[2px] motion-safe:active:shadow-[0_2px_0_0_#CFE3F8]";
+  const clipClass =
+    pose === "pointing"
+      ? "[clip-path:inset(0_0_18.8%_0)]"
+      : pose === "happy"
+      ? "[clip-path:inset(0_0_9.5%_0)]"
+      : "";
+
+  const shadowLeftClass =
+    pose === "happy"
+      ? "left-1/2"
+      : flip
+      ? "left-[57.5%]"
+      : "left-[42.5%]";
+
+  const shadowTopClass =
+    pose === "pointing"
+      ? "top-[83%]"
+      : pose === "happy"
+      ? "top-[91%]"
+      : "top-[88%]";
+
+  return (
+    <span className="relative inline-flex w-fit shrink-0 items-center justify-center justify-self-center">
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute ${shadowLeftClass} ${shadowTopClass} h-3.5 w-[46%] -translate-x-1/2 rounded-full bg-[rgb(15,41,66)] opacity-[0.22] blur-[7px] [transform:scale(0.91)] motion-safe:animate-byto-shadow`}
+      />
+      <img
+        src={src}
+        alt={alt}
+        className={`relative z-10 shrink-0 select-none object-contain motion-safe:animate-byto-float ${clipClass} ${
+          flip ? "-scale-x-100" : ""
+        } ${celebrate ? "motion-safe:animate-byto-pop" : ""} ${className}`}
+      />
+    </span>
+  );
+}
+
+export const FloatingByto = StaticByto;
+
+/** Loading, empty, not found, error and signed-out screens. */
+export function StatusScreen({
+  title,
+  text,
+  pose = "happy",
+  children,
+}: {
+  title: string;
+  text?: string;
+  pose?: "happy" | "pointing" | "hi";
+  children?: ReactNode;
+}) {
+  return (
+    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+      <div className="space-y-5 rounded-byto-hero surface p-8 text-center sm:p-12">
+        <StaticByto pose={pose} className="mx-auto h-32 w-auto" />
+        <div className="space-y-2">
+          <h1 className="text-byto-h2 font-extrabold text-byto-ink">{title}</h1>
+          {text && <p className="text-byto-body font-semibold text-byto-ink-soft">{text}</p>}
+        </div>
+        {children && (
+          <div className="flex flex-wrap justify-center gap-4 pt-1">{children}</div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Small label pill. Replaces ad-hoc 10-12px tags. */
+export function Chip({
+  children,
+  tone = "sky",
+  className = "",
+}: {
+  children: ReactNode;
+  tone?: "sky" | "sun" | "mint";
+  className?: string;
+}) {
+  const t =
+    tone === "sun"
+      ? "surface-accent"
+      : tone === "mint"
+      ? "border border-byto-mint-border bg-byto-mint-soft text-byto-ink"
+      : "border border-byto-line bg-byto-sky text-byto-blue-deep";
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-byto-caption font-extrabold ${t} ${className}`}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** Kind feedback box: mint = got it, sun = hint, oops = try again (never "wrong"). */
+export function FeedbackBox({
+  tone = "sun",
+  children,
+  className = "",
+}: {
+  tone?: "mint" | "sun" | "oops";
+  children: ReactNode;
+  className?: string;
+}) {
+  const t =
+    tone === "mint"
+      ? "border-[1.5px] border-byto-mint-border bg-byto-mint-soft text-byto-ink"
+      : tone === "oops"
+      ? "surface text-byto-ink"
+      : "surface-accent";
+  return (
+    <div
+      role={tone === "oops" ? "alert" : "status"}
+      className={`rounded-byto-control px-5 py-4 text-byto-body font-bold ${t} ${className}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** White card with the one card border. */
+export function Card({
+  children,
+  className = "",
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={`surface rounded-byto-card p-5 sm:p-6 ${className}`}>
+      {children}
+    </div>
+  );
+}
+
+/** Text input: 48px tall, visible 3:1 outline (WCAG 1.4.11). */
+export const inputClass =
+  "min-h-[48px] w-full rounded-byto-control border-2 border-byto-edge bg-white px-4 py-2.5 text-byto-body font-semibold text-byto-ink placeholder:text-byto-ink-soft";
 
 /** The 5 stages of the Byto Learning Loop, same icons as the landing page. */
 export const LOOP_STAGES: {
@@ -148,84 +393,18 @@ export function loopStageLabel(stage: LearningLoopStage): string {
   return LOOP_STAGES.find((s) => s.id === stage)?.label ?? stage;
 }
 
-/**
- * The learning loop as one simple path: 5 round stops joined by a soft rail.
- * Stops this lesson practices are filled; the rest are pale. One short label
- * each, no paragraphs.
- */
-export function LoopPath({ focus }: { focus: LearningLoopStage[] }) {
-  const names = LOOP_STAGES.filter((s) => focus.includes(s.id)).map(
-    (s) => s.label
-  );
-  return (
-    <div className="space-y-2">
-      <ol
-        aria-label={`Byto Learning Loop${
-          names.length ? `. This lesson practices ${names.join(" and ")}` : ""
-        }`}
-        className="relative grid grid-cols-5 gap-1"
-      >
-        {/* rail sits behind the circles */}
-        <span
-          aria-hidden="true"
-          className="absolute left-[10%] right-[10%] top-[22px] h-1.5 rounded-full bg-white"
-        />
-        {LOOP_STAGES.map((stage) => {
-          const on = focus.includes(stage.id);
-          const Icon = stage.icon;
-          return (
-            <li
-              key={stage.id}
-              className="relative flex flex-col items-center gap-1.5 text-center"
-            >
-              <span
-                aria-hidden="true"
-                className={`flex h-11 w-11 items-center justify-center rounded-full transition-colors ${
-                  on
-                    ? "bg-[#1565C0] text-white shadow-[0_4px_0_0_#0D47A1]"
-                    : "bg-white text-[#7C93AD] shadow-[0_3px_0_0_#CFE3F8]"
-                }`}
-              >
-                <Icon className="h-5 w-5" />
-              </span>
-              <span
-                className={`text-[11px] font-extrabold leading-tight sm:text-xs ${
-                  on ? "text-[#0D47A1]" : "text-[#5A718A]"
-                }`}
-              >
-                {stage.label}
-              </span>
-              {on && <span className="sr-only">(practiced in this lesson)</span>}
-            </li>
-          );
-        })}
-      </ol>
-    </div>
-  );
-}
-
 /** Byto gives a short tip or feedback in a speech bubble. Guidance, not decoration. */
 export function BytoSays({
   children,
-  tone = "blue",
   pose = "pointing",
 }: {
   children: ReactNode;
-  tone?: "blue" | "gold";
   pose?: "pointing" | "happy";
 }) {
   return (
     <div className="flex items-end gap-3">
-      <img
-        src={pose === "happy" ? "/byto.png" : "/byto pointing.png"}
-        alt=""
-        className="h-20 w-auto shrink-0 object-contain"
-      />
-      <div
-        className={`relative rounded-3xl rounded-bl-md px-5 py-3.5 text-sm font-bold leading-relaxed text-[#0F2942] sm:text-base ${
-          tone === "gold" ? "bg-[#FFF4D6]" : "bg-[#E3F2FD]"
-        }`}
-      >
+      <StaticByto pose={pose} className="h-20 w-auto" />
+      <div className="surface-accent min-w-0 flex-1 text-pretty rounded-byto-card rounded-bl-md px-5 py-4 text-byto-body font-bold sm:px-6">
         {children}
       </div>
     </div>
@@ -251,7 +430,7 @@ export function Disclosure({
 }) {
   return (
     <details open={defaultOpen} className={`group ${className}`}>
-      <summary className="inline-flex min-h-[44px] cursor-pointer list-none items-center gap-2 rounded-full bg-white px-5 py-2 text-sm font-extrabold text-[#1565C0] shadow-[0_3px_0_0_#CFE3F8] transition-colors hover:bg-[#E3F2FD] [&::-webkit-details-marker]:hidden">
+      <summary className={`${secondaryButtonClass} w-fit list-none [&::-webkit-details-marker]:hidden`}>
         {icon}
         <span>{summary}</span>
         <ChevronDown

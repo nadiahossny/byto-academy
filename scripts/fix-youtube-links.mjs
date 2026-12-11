@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const dbPath = path.join(__dirname, "..", "data", "bbyto-academy.sqlite");
+const dbPath = path.join(__dirname, "..", "data", "byto-academy.sqlite");
 const db = new DatabaseSync(dbPath);
 
 console.log("Updating resources in database:", dbPath);

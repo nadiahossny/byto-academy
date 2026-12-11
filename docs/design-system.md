@@ -1,65 +1,38 @@
 # Byto Academy Design System
 
-Tokens live in [`app/byto-tokens.css`](../app/byto-tokens.css). Evidence and labels (sourced / standard / judgement) are in [design-research.md](design-research.md). Current mismatches are in [design-audit.md](design-audit.md). What to change screen by screen is in [design-migration-checklist.md](design-migration-checklist.md).
+Tokens live in [`app/byto-tokens.css`](../app/byto-tokens.css). Evidence and labels (sourced / standard / judgement) are in [design-research.md](design-research.md). Updated 2026-12-07 for the consistency pass ([edit_plan.md](edit_plan.md)). Earlier mismatches are in [design-audit.md](design-audit.md). What to change screen by screen is in [design-migration-checklist.md](design-migration-checklist.md).
 
 ## 1. Principles
 
 1. **The landing page is the look.** Airy, soft, tactile, playful. White and sky blue, navy ink, gold for Sparks.
 2. **One screen, one job.** One primary action per view. Everything else is a quiet option or hides behind a labelled button.
-3. **Surface, not borders.** Separate things with tint and space, then a soft shadow. A border is the last resort (and a 1px `line`, never 2px).
+3. **Cards never blend.** Every card is white with a 1.5px `#CFE2FF` border on the `#F3F8FE` canvas (`surface`). Warm callouts use `surface-accent`.
 4. **Show, then say.** Picture, number or Byto first; words second and short.
-5. **Try again is normal.** Mistakes are information. Never "Wrong", never red alarms, never lost Sparks.
+5. **Try again is normal.** Mistakes are information. Never "Wrong", never red, never lost Sparks. Green means done.
 6. **Tactile.** Things that can be pressed look pressable and move when pressed.
-7. **Calm.** No looping motion, no countdowns, no pressure.
-8. **Nothing a kid has to squint at.** 14px floor, 48px targets.
+7. **Calm.** No countdowns, no pressure. The only looping motion is Byto's gentle float in the hero, off with reduced motion.
+8. **Nothing a kid has to squint at.** 14px floor, 44px targets.
 
-Not allowed: dark or black backgrounds (video letterbox excepted), purple or neon gradients, grey-slate UI, heavy shadows, dense paragraphs, parent roles or views.
+Not allowed: dark or black backgrounds (video letterbox excepted), red, purple or violet, neon gradients, em dashes in UI text, hex codes outside the tokens file, parent roles or views.
 
 ## 2. Colour tokens
 
-Utility = Tailwind v4 class after the tokens file is imported (`bg-byto-cloud`, `text-byto-ink`, …).
+[`app/byto-tokens.css`](../app/byto-tokens.css) is the only place with hex values. The older `byto-*` utilities are aliases of these.
 
 | Token | Hex | Use |
 |---|---|---|
-| `byto-ink` | `#0F2942` | All text by default, icons |
-| `byto-ink-soft` | `#5A718A` | Secondary text. **Only** on paper, cloud, sky |
-| `byto-paper` | `#FFFFFF` | Page, raised cards |
-| `byto-cloud` | `#F3F8FE` | Panels, alternate sections |
-| `byto-sky` | `#EAF4FF` | Chips, tinted tiles, selected state |
-| `byto-line` | `#DCEBFA` | Decorative hairline. Never the only edge of a control |
-| `byto-edge` | `#4F93D6` | Outline of inputs and unselected choices |
-| `byto-blue` | `#1565C0` | Primary actions, links, progress |
-| `byto-blue-hover` | `#1A73D6` | Hover/lit state of primary |
-| `byto-blue-deep` | `#0D47A1` | Button bottom edge, pressed, blue text on sky |
-| `byto-sun` | `#F59E0B` | **Fill only**: stars, flame, Sparks bar |
-| `byto-sun-soft` / `-wash` | `#FEF3C7` / `#FFFBEB` | Sparks tiles, "next step" glow |
-| `byto-sun-text` / `-deep` | `#B45309` / `#92400E` | Gold-coloured text |
-| `byto-mint-soft` | `#E4F7EC` | Done / correct tile |
-| `byto-mint` | `#2E9E5B` | Fill only: check badge, bar |
-| `byto-mint-text` | `#166534` | Text on mint-soft |
-| `byto-oops-soft` / `-line` / `-text` | `#FEF2F2` / `#FECACA` / `#B91C1C` | "Not yet" feedback |
+| `primary` | `#1565C0` | Buttons, active states, the whole logo, links, progress |
+| `primary-hover` | `#1976D2` | Hover on primary |
+| `primary-depth` | `#0D47A1` | Button and node bottom edge |
+| `ink` / `ink-muted` | `#0F2942` / `#475569` | Text / secondary text |
+| `bg-canvas` / `bg-card` | `#F3F8FE` / `#FFFFFF` | Page / cards |
+| `border-card` / `border-accent` | `#CFE2FF` / `#FDE68A` | 1.5px card and callout borders |
+| `accent` / `accent-depth` / `accent-soft` / `accent-active` | `#F59E0B` / `#D97706` / `#FFFBEB` / `#FEF3C7` | Rewards, Save, Saved highlight, callouts |
+| `warm-orange` / `warm-orange-deep` / `warm-yellow-soft` | `#FB923C` / `#EA580C` / `#FEF9C3` | Loop Lab active highlights, counters, and step warmth |
+| `success` / `success-depth` / `success-soft` / `border-success` | `#16A34A` / `#15803D` / `#F0FDF4` / `#86EFAC` | Bright emerald done states with crisp white checkmarks |
+| `node-line` / `node-icon` | `#BFDBFE` / `#1D4ED8` | Upcoming circle outlines and numbers |
 
-### Contrast ratios (calculated, WCAG formula)
-
-| Pair | Ratio | Result |
-|---|---|---|
-| ink on paper / cloud / sky / sun-soft / mint-soft | 14.8 / 13.9 / 13.3 / 13.3 / 13.3 | pass AAA |
-| ink-soft on paper / cloud / sky | 5.04 / 4.72 / 4.54 | pass AA. **Fails on `line` (4.16)** |
-| white on blue / blue-hover / blue-deep | 5.75 / 4.70 / 8.63 | pass AA |
-| blue on paper / cloud / sky | 5.75 / 5.38 / 5.17 | pass AA |
-| blue-deep on `#E3F2FD` | 7.56 | pass AAA |
-| sun-text on paper / sun-wash | 5.02 / 4.84 | pass AA |
-| sun-deep on sun-soft | 6.37 | pass AA |
-| mint-text on mint-soft | 6.39 | pass AA |
-| oops-text on oops-soft | 5.91 | pass AA |
-| **ink on sun** | 6.90 | pass; use ink (not white) on a gold fill |
-| **white on sun** | **2.15** | **fail, never** |
-| **sun on paper / sun-wash** | **2.15 / 2.07** | **fail, never as text** |
-| edge on paper / cloud (non-text) | 3.24 / 3.13 | pass 3:1 |
-| mint fill on paper (non-text) | 3.41 | pass 3:1 |
-| line on paper | 1.21 | decorative only |
-
-Rule: never rely on colour alone. Correct/not-yet also get an icon and words.
+Contrast: ink on white 14.8, ink-muted on white 7.6, white on primary 5.8, white on primary-hover 4.6, ink on accent 6.9, white on success 3.3 (large icons/checkmarks + step labels). **Accent colours are never used for small text.** Never rely on colour alone.
 
 ## 3. Type
 
@@ -71,9 +44,9 @@ Nunito for everything. IBM Plex Mono for code only. Weights: 500 body, 700 label
 | `body` | 17 / 1.6 | UI text, card text |
 | `read` | 19 / 1.65 | Lesson story and instructions, max 42rem wide |
 | `lead` | 22 / 1.5 | Intro line under a heading |
-| `h3` | 26 / 1.25 | Card or section title |
-| `h2` | 34 / 1.2 | Section heading |
-| `h1` | 48 / 1.12 | Page title (hero may scale to 60 with `clamp`) |
+| `h3` | 26 / 1.25 | Section title. Card titles use `lead` |
+| `h2` | 34 / 1.2 | Page title on learner screens (`PageHeader`) |
+| `h1` | 48 / 1.12 | Landing page only |
 | `number` | 36 / 1 | Big stat numbers |
 
 Banned for learner-facing copy: `text-xs`, `text-[9px]`–`text-[13px]`. (Admin screens: `caption` as well; no exception for admin.) Uppercase tracking labels only on non-essential decoration.
@@ -90,39 +63,24 @@ Banned for learner-facing copy: `text-xs`, `text-[9px]`–`text-[13px]`. (Admin 
 
 | Token | Value | Use |
 |---|---|---|
-| `rounded-full` | pill | buttons, chips, bars, dots |
+| `rounded-[14px]` | 14px | every button |
+| `rounded-full` | pill | chips, bars, circle nodes |
 | `rounded-byto-control` | 16px | inputs, small tiles, code boxes |
-| `rounded-byto-card` | 24px | cards, panels |
-| `rounded-byto-hero` | 32px | hero and big feature panels |
+| `rounded-byto-card` / `-hero` | 24px / 32px | cards / big panels |
 
-Shadows: `shadow-byto-soft` (resting card), `shadow-byto-lift` (hover on a tappable card), `shadow-byto-press` and `-press-down` (primary button), `shadow-byto-glow` (the one "next step"). No `shadow-xl/2xl`.
+Shadows: `shadow-byto-soft` and `shadow-byto-lift` (hover on a tappable card) only. Buttons get depth from a bottom border, not a shadow.
 
-Motion: 150 ms press, 320 ms pop (`animate-byto-pop`), 500 ms bar fill. Play once. The global reduced-motion rule stays.
+Motion: 150 ms press, 320 ms pop (`animate-byto-pop`), 500 ms bar fill, `animate-byto-float` on the hero Byto. The global reduced-motion rule stays.
 
 ## 6. Components
 
-**Button, primary.** Pill, `bg-byto-blue`, white text weight 800, `min-h-[56px]`, `px-8`, bottom edge `shadow-byto-press`; hover `bg-byto-blue-hover`; pressed: move down 3px and `shadow-byto-press-down` (only with `motion-safe`). Max one per view. Existing `bigButtonClass` in `KidUI.tsx` is this component.
-**Button, secondary.** Pill, white, `border-2 border-byto-blue`, ink text, `min-h-[48px]`.
-**Button, quiet.** Text in `byto-blue`, underline on hover, `min-h-[44px]` tap area.
-**Icon button.** 48×48, never smaller, needs an `aria-label`.
+| Where | What | Rule |
+|---|---|---|
+| [`components/ui/button.tsx`](../components/ui/button.tsx) | `Button`, `buttonClass`, `primaryButtonClass`, `secondaryButtonClass`, `accentButtonClass`, `iconButtonClass` | The only button styles. 44px tall, 14px radius, 4px bottom edge, presses down 2px. One primary per screen. Secondary fills blue on hover |
+| [`components/ui/node.ts`](../components/ui/node.ts) | `nodeClass("current" | "done" | "upcoming")` | Every circle step: path, course, lesson, Loop Lab. One circle, no inner ring. 12px gap to stars |
+| [`components/KidUI.tsx`](../components/KidUI.tsx) | `Page`, `PageHeader`, `FeatureCard`, `SegmentedTabs`, `choiceClass`, `Chip`, `FeedbackBox`, `BytoSays`, `StatusScreen`, `Disclosure`, `ProgressBar` | Add a variant here, not on a page |
 
-**Card.** `bg-byto-paper` or `bg-byto-cloud`, `rounded-byto-card`, `p-5`+. Resting = `shadow-byto-soft`, no border. Border (1px `byto-line`) only when a paper card sits on paper. Tappable card gets `hover:shadow-byto-lift` and is a real link or button with a 48px+ area. Never nest card inside card.
-
-**Chip.** `rounded-full bg-byto-sky text-byto-blue-deep`, caption size, bold. Status chip: mint (done), sun (next), oops (not yet).
-
-**Stat tile (`BigStat`).** Tone tile (`sky`, `sun-soft`, `mint-soft`), `number` size value, caption label, 3 per row maximum on the dashboard.
-
-**Progress bar.** `h-3`+, pill, track `byto-paper` on a tinted surface, fill `byto-blue` (lessons) or `byto-sun` (Sparks). Has `role="progressbar"` and an accessible name (already in `ProgressBar`).
-
-**Step dots.** Done = blue check, next = **sun fill with an ink star** (not white on gold), todo = hollow with `byto-edge` ring.
-
-**Input.** `min-h-[48px]`, `rounded-byto-control`, `border-2 border-byto-edge`, focus = global blue 3px ring. Label above in `body` size, not placeholder-only.
-
-**Feedback box (right / not yet / hint).** Tinted box (mint-soft, oops-soft, sun-soft), icon + 1 short line + optional "Show me" button. Never a modal for a wrong answer.
-
-**Code panel.** Light: `byto-cloud` background, ink text, Plex Mono 15-16px, `rounded-byto-control`. Not dark.
-
-**Lesson step.** One idea, then one action. Order: Byto line (≤ 2 short lines) → picture or example → one thing to do → primary button.
+Input: `min-h-[48px]`, `rounded-byto-control`, 2px edge, label above. Code panel: light, never dark. Lesson step: one idea, then one action.
 
 ## 7. Voice and copy (kids 8+)
 

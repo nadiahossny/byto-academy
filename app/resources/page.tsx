@@ -2,19 +2,40 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Star } from "lucide-react";
-import { HandUnderline } from "@/components/BytoArt";
+import { ArrowRight, Eraser, Star } from "lucide-react";
 import { DropdownSelect } from "@/components/DropdownSelect";
+import { LearningLoopGuide } from "@/components/LearningLoopGuide";
 import { LessonMediaPlayer } from "@/components/LessonMediaPlayer";
-import { useBbyto } from "@/lib/bbyto-context";
+import {
+  Chip,
+  Disclosure,
+  Page,
+  PageHeader,
+  SegmentedTabs,
+  StaticByto,
+  StatusScreen,
+  inputClass,
+  topicLabel,
+} from "@/components/KidUI";
+import { accentButtonClass, primaryButtonClass, secondaryButtonClass } from "@/components/ui/button";
+import { useByto } from "@/lib/byto-context";
 import type { CourseTopic, ResourceType } from "@/lib/types";
 
 const TYPE_PILLS: { id: ResourceType | "All"; label: string }[] = [
-  { id: "All", label: "All Resources" },
+  { id: "All", label: "All" },
   { id: "explanation", label: "Explanations" },
   { id: "exercise", label: "Activities" },
-  { id: "video", label: "Curated Videos" },
+  { id: "video", label: "Videos" },
 ];
+
+/** Up to three short points for a card; the full guide stays behind "Read more". */
+function keyPoints(text: string): string[] {
+  const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
+  const listed = lines.filter((l) => /^(\d+\.|•)\s/.test(l));
+  return (listed.length ? listed : lines)
+    .slice(0, 3)
+    .map((l) => l.replace(/^(\d+\.|•)\s*/, ""));
+}
 
 export default function ResourceLibraryPage() {
   const {
@@ -24,7 +45,7 @@ export default function ResourceLibraryPage() {
     user,
     bookmarkedResourceIds,
     toggleBookmark,
-  } = useBbyto();
+  } = useByto();
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedType, setSelectedType] = useState<ResourceType | "All">("All");
@@ -33,6 +54,15 @@ export default function ResourceLibraryPage() {
   );
   const [onlyBookmarked, setOnlyBookmarked] = useState(false);
 
+  const [visibleCount, setVisibleCount] = useState(6);
+  const hasFilters =
+    searchQuery !== "" || selectedType !== "All" || selectedTopic !== "All" || onlyBookmarked;
+  function clearFilters() {
+    setSearchQuery("");
+    setSelectedType("All");
+    setSelectedTopic("All");
+    setOnlyBookmarked(false);
+  }
   const filtered = resources.filter((r) => {
     if (selectedType !== "All" && r.type !== selectedType) return false;
     if (selectedTopic !== "All" && r.topic !== selectedTopic) return false;
@@ -47,207 +77,171 @@ export default function ResourceLibraryPage() {
   });
 
   if (isLoading) {
-    return (
-      <div className="mx-auto max-w-6xl px-4 py-16 text-center">
-        <div className="rounded-[2.25rem] bg-[#F3F8FE] p-12">
-          <p className="text-base font-extrabold text-[#1565C0]">
-            Loading resources...
-          </p>
-        </div>
-      </div>
-    );
+    return <StatusScreen title="Loading guides..." />;
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-10 space-y-12">
-      {/* Airy Centered Header */}
-      <div className="mx-auto max-w-2xl text-center space-y-3">
-        <p className="text-sm font-bold text-[#0F2942]">Resource Library</p>
-        <h1 className="text-3xl font-extrabold tracking-tight text-[#0F2942] sm:text-5xl">
-          <span className="text-[#1565C0]">Helpful Guides</span>{" "}
-          <span className="relative inline-block">
-            &amp; Tips
-            <HandUnderline className="mt-0.5 h-3.5 w-full" />
-          </span>
-        </h1>
-        <p className="text-sm sm:text-base font-semibold text-[#5A718A]">
-          Short reference cards, unplugged activities, and privacy-protected
-          videos to support every path.
-        </p>
-      </div>
+    <Page>
+      <PageHeader
+        title="Guides & Tips"
+        lead="Quick help for every path."
+        art={<StaticByto pose="pointing" flip className="h-28 w-auto sm:h-36" />}
+      />
 
-      {/* Sleek Pill Filter Bar */}
-      <section
-        aria-label="Filter resources"
-        className="flex flex-col items-center justify-between gap-4 rounded-full bg-[#F3F8FE] p-2.5 lg:flex-row lg:px-5"
-      >
-        <div className="flex flex-wrap items-center justify-center gap-1.5">
-          {TYPE_PILLS.map((t) => {
-            const active = selectedType === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setSelectedType(t.id)}
-                className={`cursor-pointer rounded-full px-4 py-2 text-xs font-extrabold transition-all ${
-                  active
-                    ? "bg-[#1565C0] text-white shadow-xs"
-                    : "text-[#5A718A] hover:bg-white hover:text-[#0F2942]"
-                }`}
-              >
-                {t.label}
-              </button>
-            );
-          })}
-        </div>
+      <LearningLoopGuide />
 
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          <DropdownSelect
-            variant="pill"
-            align="right"
-            ariaLabel="Filter by topic"
-            value={selectedTopic}
-            onChange={(val) =>
-              setSelectedTopic(val as CourseTopic | "All")
-            }
-            options={[
-              { value: "All", label: "All Topics" },
-              { value: "Problem Solving", label: "Problem Solving" },
-              { value: "HCI & Design", label: "HCI & Design" },
-              { value: "Coding", label: "Coding" },
-            ]}
-          />
+      <section aria-label="Filter guides" className="flex flex-wrap items-center gap-3">
+        <SegmentedTabs
+          label="Kind of guide"
+          value={selectedType}
+          onChange={setSelectedType}
+          options={TYPE_PILLS}
+        />
 
-          {authenticated && (
-            <button
-              type="button"
-              onClick={() => setOnlyBookmarked((v) => !v)}
-              aria-pressed={onlyBookmarked}
-              className={`inline-flex items-center gap-1.5 cursor-pointer rounded-full px-4 py-2 text-xs font-extrabold transition-colors ${
-                onlyBookmarked
-                  ? "bg-[#F59E0B] text-white"
-                  : "bg-white text-[#0F2942] hover:bg-[#FFFBEB]"
-              }`}
-            >
-              <Star className="w-3.5 h-3.5 fill-current" />
-              <span>Saved ({bookmarkedResourceIds.length})</span>
-            </button>
-          )}
+        <DropdownSelect
+          variant="pill"
+          align="right"
+          ariaLabel="Filter by topic"
+          value={selectedTopic}
+          onChange={(val) => setSelectedTopic(val as CourseTopic | "All")}
+          options={[
+            { value: "All", label: "All topics" },
+            { value: "Problem Solving", label: "Problem Solving" },
+            { value: "HCI & Design", label: topicLabel("HCI & Design") },
+            { value: "Coding", label: "Coding" },
+          ]}
+        />
 
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search guides..."
-            aria-label="Search resources"
-            className="rounded-full bg-white px-4 py-2 text-xs font-bold text-[#0F2942] outline-none placeholder:text-[#8A9BB0] focus:ring-2 focus:ring-[#1565C0]/25"
-          />
-        </div>
+        {authenticated && (
+          <button
+            type="button"
+            onClick={() => setOnlyBookmarked((v) => !v)}
+            aria-pressed={onlyBookmarked}
+            className={accentButtonClass}
+          >
+            <Star
+              className={`h-4 w-4 ${onlyBookmarked ? "fill-byto-sun text-byto-sun" : "text-byto-sun-text"}`}
+              aria-hidden="true"
+            />
+            <span>Saved ({bookmarkedResourceIds.length})</span>
+          </button>
+        )}
+
+        <input
+          type="search"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Search guides..."
+          aria-label="Search guides"
+          className={`${inputClass} sm:w-64`}
+        />
+
+        <button
+          type="button"
+          onClick={clearFilters}
+          disabled={!hasFilters}
+          className={secondaryButtonClass}
+        >
+          <Eraser className="h-4 w-4" aria-hidden="true" />
+          Clear
+        </button>
       </section>
 
       {/* Resource Cards */}
       {filtered.length === 0 ? (
-        <div className="rounded-[2.25rem] bg-[#F3F8FE] p-12 text-center space-y-4">
-          <img
-            src="/byto.png"
-            alt="Byto"
-            className="mx-auto h-24 w-auto object-contain"
-          />
-          <h2 className="text-lg font-extrabold text-[#0F2942]">
-            No resources match those filters
-          </h2>
+        <StatusScreen title="No guides match">
           <button
             type="button"
-            onClick={() => {
-              setSearchQuery("");
-              setSelectedType("All");
-              setSelectedTopic("All");
-              setOnlyBookmarked(false);
-            }}
-            className="cursor-pointer rounded-full bg-[#1565C0] px-6 py-2.5 text-xs font-extrabold text-white"
+            onClick={clearFilters}
+            className={primaryButtonClass}
           >
-            Reset Filters
+            Show all guides
           </button>
-        </div>
+        </StatusScreen>
       ) : (
-        <div className="grid grid-cols-1 gap-7 lg:grid-cols-2">
-          {filtered.map((res) => {
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {filtered.slice(0, visibleCount).map((res) => {
             const isSaved = bookmarkedResourceIds.includes(res.id);
             return (
               <article
                 key={res.id}
-                className="flex flex-col justify-between rounded-[2.25rem] bg-[#F3F8FE] p-7 space-y-5"
+                className="flex min-h-[26rem] flex-col gap-4 rounded-byto-card surface p-5"
               >
-                <div className="space-y-3.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="bbyto-pill-tag uppercase text-[#1565C0]">
-                        {res.type}
-                      </span>
-                      <span className="bbyto-pill-tag">
-                        {res.topic} · Ages {res.ageBand}
-                      </span>
-                    </div>
-
-                    {authenticated && (
-                      <button
-                        type="button"
-                        onClick={() => toggleBookmark(res.id)}
-                        aria-pressed={isSaved}
-                        className={`inline-flex items-center gap-1.5 cursor-pointer rounded-full px-4 py-1.5 text-xs font-extrabold transition-colors ${
-                          isSaved
-                            ? "bg-[#FEF3C7] text-[#F59E0B]"
-                            : "bg-white text-[#5A718A] hover:text-[#0F2942]"
-                        }`}
-                      >
-                        <Star className={`w-3.5 h-3.5 ${isSaved ? "fill-[#F59E0B] text-[#F59E0B]" : "text-[#5A718A]"}`} />
-                        <span>{isSaved ? "Saved" : "Save"}</span>
-                      </button>
-                    )}
-                  </div>
-
-                  <h2 className="text-xl font-extrabold text-[#0F2942]">
-                    {res.title}
-                  </h2>
-                  <p className="text-sm font-semibold text-[#5A718A]">
-                    {res.description}
-                  </p>
-
-                  {res.contentText && (
-                    <div className="rounded-3xl bg-white p-5 whitespace-pre-line text-xs font-semibold leading-relaxed text-[#0F2942] shadow-2xs">
-                      {res.contentText}
-                    </div>
-                  )}
-
-                  {(res.localVideoPath || res.youtubeUrl) && (
-                    <LessonMediaPlayer
-                      localVideoPath={res.localVideoPath}
-                      youtubeUrl={res.youtubeUrl}
-                      title={res.title}
-                      description={res.description}
-                      writtenAlternative={
-                        res.writtenAlternative || res.contentText
-                      }
-                      allowExternalVideos={user?.allowExternalVideos ?? true}
-                    />
+                <div className="flex min-h-[44px] items-center justify-between gap-2">
+                  <Chip className="bg-white">
+                    {res.type === "exercise" ? "Activity" : res.type === "video" ? "Video" : "Explainer"}
+                  </Chip>
+                  {authenticated && (
+                    <button
+                      type="button"
+                      onClick={() => toggleBookmark(res.id)}
+                      aria-pressed={isSaved}
+                      className={accentButtonClass}
+                    >
+                      <Star
+                        className={`h-4 w-4 ${isSaved ? "fill-byto-sun text-byto-sun" : "text-byto-sun-text"}`}
+                        aria-hidden="true"
+                      />
+                      <span>{isSaved ? "Saved" : "Save"}</span>
+                    </button>
                   )}
                 </div>
 
-                {res.relatedLessonSlug && (
-                  <div className="pt-2">
-                    <Link
-                      href={`/lessons/${res.relatedLessonSlug}`}
-                      className="inline-flex items-center rounded-full bg-white px-5 py-2 text-xs font-extrabold text-[#1565C0] shadow-2xs hover:bg-[#1565C0] hover:text-white transition-colors"
-                    >
-                      Open Related Lesson →
+                <h2 className="line-clamp-3 text-byto-lead font-extrabold leading-snug text-byto-ink">
+                  {res.title}
+                </h2>
+                <ul className="list-disc space-y-2 pl-5 text-byto-body font-semibold text-byto-ink">
+                  {keyPoints(res.contentText || res.description).map((point) => (
+                    <li key={point}>
+                      <span className="line-clamp-2">{point}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="mt-auto flex flex-col items-start gap-3">
+                  <Disclosure summary="Read more" className="open:w-full">
+                    <div className="space-y-3">
+                      {res.contentText && (
+                        <p className="whitespace-pre-line break-words text-byto-body font-semibold text-byto-ink">
+                          {res.contentText}
+                        </p>
+                      )}
+                      {(res.localVideoPath || res.youtubeUrl) && (
+                        <LessonMediaPlayer
+                          localVideoPath={res.localVideoPath}
+                          youtubeUrl={res.youtubeUrl}
+                          title={res.title}
+                          description={res.description}
+                          writtenAlternative={res.writtenAlternative || res.contentText}
+                          allowExternalVideos={user?.allowExternalVideos ?? true}
+                        />
+                      )}
+                    </div>
+                  </Disclosure>
+                  {res.relatedLessonSlug && (
+                    <Link href={`/lessons/${res.relatedLessonSlug}`} className={secondaryButtonClass}>
+                      Open lesson
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
                     </Link>
-                  </div>
-                )}
+                  )}
+                </div>
               </article>
             );
           })}
         </div>
       )}
-    </div>
+
+      {filtered.length > visibleCount && (
+        <div className="flex justify-center">
+          <button
+            type="button"
+            onClick={() => setVisibleCount((n) => n + 6)}
+            className={secondaryButtonClass}
+          >
+            Show more
+          </button>
+        </div>
+      )}
+    </Page>
   );
 }

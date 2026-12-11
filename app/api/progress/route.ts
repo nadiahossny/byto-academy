@@ -4,19 +4,19 @@ import {
   completeLessonWithReflection,
   getDb,
   getLessonWithContextBySlug,
-  getProfileBookmarkIds,
-  getProfileCertificates,
-  getProfileEarnedBadges,
-  getProfileLogicQuestProgress,
-  getProfileProgress,
+  getUserBookmarkIds,
+  getUserCertificates,
+  getUserEarnedBadges,
+  getUserLogicQuestProgress,
+  getUserProgress,
   recordExerciseSubmission,
   recordLogicQuestCompletion,
-  toggleBookmarkForProfile,
+  toggleBookmarkForUser,
 } from "@/lib/db";
 import type { LearnerSatisfaction } from "@/lib/types";
 import { evaluateExerciseSubmission, sanitizeText } from "@/lib/validation";
 
-export async function GET(request: Request) {
+export async function GET() {
   const session = await getServerSession();
   if (!session) {
     return NextResponse.json(
@@ -25,28 +25,15 @@ export async function GET(request: Request) {
     );
   }
 
-  const { searchParams } = new URL(request.url);
-  const requestedProfileId =
-    searchParams.get("profileId") || session.activeProfile?.id || "";
-
-  // Enforce backend ownership: learner/parent can only read their own profiles
-  const ownsProfile = session.profiles.some(
-    (p) => p.id === requestedProfileId
-  );
-  if (!ownsProfile) {
-    return NextResponse.json(
-      { error: "Forbidden: You can only access your own learner profile data." },
-      { status: 403 }
-    );
-  }
+  const requestedUserId = session.user.id;
 
   return NextResponse.json({
-    profileId: requestedProfileId,
-    progress: getProfileProgress(requestedProfileId),
-    earnedBadges: getProfileEarnedBadges(requestedProfileId),
-    certificates: getProfileCertificates(requestedProfileId),
-    logicQuestProgress: getProfileLogicQuestProgress(requestedProfileId),
-    bookmarkedResourceIds: getProfileBookmarkIds(requestedProfileId),
+    userId: requestedUserId,
+    progress: getUserProgress(requestedUserId),
+    earnedBadges: getUserEarnedBadges(requestedUserId),
+    certificates: getUserCertificates(requestedUserId),
+    logicQuestProgress: getUserLogicQuestProgress(requestedUserId),
+    bookmarkedResourceIds: getUserBookmarkIds(requestedUserId),
   });
 }
 
@@ -61,7 +48,7 @@ export async function POST(request: Request) {
       const submission = (body.submission ?? {}) as Record<string, unknown>;
 
       const session = await getServerSession();
-      const isAdmin = session?.user?.role === "admin";
+      const isAdmin = Boolean(session?.user?.isAdmin);
       const found = getLessonWithContextBySlug(lessonSlugOrId, isAdmin);
 
       if (!found || !found.lesson.exercise) {
@@ -82,7 +69,7 @@ export async function POST(request: Request) {
           return NextResponse.json(
             {
               error:
-                "Please log in with a parent account to save progress on this lesson.",
+                "Please log in with a learner account to save progress on this lesson.",
             },
             { status: 401 }
           );
@@ -94,23 +81,14 @@ export async function POST(request: Request) {
         });
       }
 
-      const profileId = String(
-        body.profileId || session.activeProfile?.id || ""
-      );
-      const ownsProfile = session.profiles.some((p) => p.id === profileId);
-      if (!ownsProfile) {
-        return NextResponse.json(
-          { error: "Forbidden: You do not own this learner profile." },
-          { status: 403 }
-        );
-      }
+      const userId = session.user.id;
 
       const checkedTasks = Array.isArray(submission.checkedTasks)
         ? submission.checkedTasks.map(String)
         : undefined;
 
       const sparkRes = recordExerciseSubmission({
-        profileId,
+        userId,
         lessonId: found.lesson.id,
         courseId: found.course.id,
         exerciseId: found.lesson.exercise.id,
@@ -127,7 +105,7 @@ export async function POST(request: Request) {
         xpEarned: sparkRes.xpEarned,
         newTotalXp: sparkRes.newTotalXp,
         streakDays: sparkRes.streakDays,
-        progress: getProfileProgress(profileId),
+        progress: getUserProgress(userId),
       });
     }
 
@@ -146,7 +124,7 @@ export async function POST(request: Request) {
         : undefined;
 
       const session = await getServerSession();
-      const isAdmin = session?.user?.role === "admin";
+      const isAdmin = Boolean(session?.user?.isAdmin);
       const found = getLessonWithContextBySlug(lessonSlugOrId, isAdmin);
 
       if (!found) {
@@ -181,19 +159,10 @@ export async function POST(request: Request) {
         });
       }
 
-      const profileId = String(
-        body.profileId || session.activeProfile?.id || ""
-      );
-      const ownsProfile = session.profiles.some((p) => p.id === profileId);
-      if (!ownsProfile) {
-        return NextResponse.json(
-          { error: "Forbidden: You do not own this learner profile." },
-          { status: 403 }
-        );
-      }
+      const userId = session.user.id;
 
       const completion = completeLessonWithReflection({
-        profileId,
+        userId,
         lesson: found.lesson,
         reflectionText,
         simpleAskAnswer,
@@ -218,9 +187,9 @@ export async function POST(request: Request) {
         streakDays: completion.streakDays,
         newlyAwardedBadge: completion.newlyAwardedBadge,
         newlyAwardedCertificate: completion.newlyAwardedCertificate,
-        progress: getProfileProgress(profileId),
-        earnedBadges: getProfileEarnedBadges(profileId),
-        certificates: getProfileCertificates(profileId),
+        progress: getUserProgress(userId),
+        earnedBadges: getUserEarnedBadges(userId),
+        certificates: getUserCertificates(userId),
       });
     }
 
@@ -247,19 +216,10 @@ export async function POST(request: Request) {
         });
       }
 
-      const profileId = String(
-        body.profileId || session.activeProfile?.id || ""
-      );
-      const ownsProfile = session.profiles.some((p) => p.id === profileId);
-      if (!ownsProfile) {
-        return NextResponse.json(
-          { error: "Forbidden: You do not own this learner profile." },
-          { status: 403 }
-        );
-      }
+      const userId = session.user.id;
 
       const saved = recordLogicQuestCompletion({
-        profileId,
+        userId,
         questId,
         stars,
         bestSteps,
@@ -270,7 +230,7 @@ export async function POST(request: Request) {
         ok: true,
         sampleMode: false,
         saved,
-        logicQuestProgress: getProfileLogicQuestProgress(profileId),
+        logicQuestProgress: getUserLogicQuestProgress(userId),
       });
     }
 
@@ -282,16 +242,7 @@ export async function POST(request: Request) {
           { status: 401 }
         );
       }
-      const profileId = String(
-        body.profileId || session.activeProfile?.id || ""
-      );
-      const ownsProfile = session.profiles.some((p) => p.id === profileId);
-      if (!ownsProfile) {
-        return NextResponse.json(
-          { error: "Forbidden: You do not own this learner profile." },
-          { status: 403 }
-        );
-      }
+      const userId = session.user.id;
       const resourceId = String(body.resourceId || "");
       const db = getDb();
       const resExists = db
@@ -304,11 +255,11 @@ export async function POST(request: Request) {
         );
       }
 
-      const bookmarked = toggleBookmarkForProfile(profileId, resourceId);
+      const bookmarked = toggleBookmarkForUser(userId, resourceId);
       return NextResponse.json({
         ok: true,
         bookmarked,
-        bookmarkedResourceIds: getProfileBookmarkIds(profileId),
+        bookmarkedResourceIds: getUserBookmarkIds(userId),
       });
     }
 

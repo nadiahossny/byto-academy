@@ -39,7 +39,7 @@ function slugify(text: string): string {
 
 export async function GET() {
   const session = await getServerSession();
-  if (!session || session.user.role !== "admin") {
+  if (!session || !session.user.isAdmin) {
     return NextResponse.json(
       { error: "Forbidden: Server-enforced administrator access required." },
       { status: 403 }
@@ -56,7 +56,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   const session = await getServerSession();
-  if (!session || session.user.role !== "admin") {
+  if (!session || !session.user.isAdmin) {
     return NextResponse.json(
       { error: "Forbidden: Server-enforced administrator access required." },
       { status: 403 }

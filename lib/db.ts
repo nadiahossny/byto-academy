@@ -4,8 +4,10 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { hashPassword } from "./crypto";
 import { SEED_BADGES, SEED_COURSES, SEED_RESOURCES } from "./seed-data";
+import { syncAuditPolish, syncPass2Curriculum } from "./curriculum-sync";
 import { SPARK_REWARDS } from "./gamification";
 import type {
+  AdminAnalyticsSummary,
   AgeBand,
   BadgeRecord,
   ContentStatus,
@@ -14,7 +16,6 @@ import type {
   EarnedBadgeRecord,
   ExerciseRecord,
   ExplanationBlock,
-  LearnerProfileRecord,
   LearnerSatisfaction,
   LessonProgressRecord,
   LessonRecord,
@@ -23,13 +24,12 @@ import type {
   ResourceRecord,
   SimpleAskConfig,
   UserRecord,
-  UserRole,
   VideoConfig,
 } from "./types";
 
 const globalForDb = globalThis as unknown as {
-  __bbytoSqliteDb?: DatabaseSync;
-  __bbytoDbSeeded?: boolean;
+  __bytoSqliteDb?: DatabaseSync;
+  __bytoDbSeeded?: boolean;
 };
 
 export function getDbPath(): string {
@@ -43,19 +43,19 @@ export function getDbPath(): string {
   if (!fs.existsSync(dataDir)) {
     fs.mkdirSync(dataDir, { recursive: true });
   }
-  return path.join(dataDir, "bbyto-academy.sqlite");
+  return path.join(dataDir, "byto-academy.sqlite");
 }
 
 export function getDb(): DatabaseSync {
-  if (!globalForDb.__bbytoSqliteDb) {
+  if (!globalForDb.__bytoSqliteDb) {
     const dbPath = getDbPath();
     const db = new DatabaseSync(dbPath);
     db.exec("PRAGMA journal_mode = WAL;");
     db.exec("PRAGMA foreign_keys = ON;");
     runMigrationsAndSeed(db);
-    globalForDb.__bbytoSqliteDb = db;
+    globalForDb.__bytoSqliteDb = db;
   }
-  return globalForDb.__bbytoSqliteDb;
+  return globalForDb.__bytoSqliteDb;
 }
 
 function hasColumn(db: DatabaseSync, table: string, column: string): boolean {
@@ -91,21 +91,44 @@ function ensureIncrementalSchemaUpgrades(db: DatabaseSync) {
       "ALTER TABLE lesson_progress ADD COLUMN stars INTEGER NOT NULL DEFAULT 0;"
     );
   }
-  if (!hasColumn(db, "learner_profiles", "xp")) {
+  if (!hasColumn(db, "users", "xp")) {
     db.exec(
-      "ALTER TABLE learner_profiles ADD COLUMN xp INTEGER NOT NULL DEFAULT 0;"
+      "ALTER TABLE users ADD COLUMN xp INTEGER NOT NULL DEFAULT 0;"
     );
   }
-  if (!hasColumn(db, "learner_profiles", "streak_days")) {
+  if (!hasColumn(db, "users", "streak_days")) {
     db.exec(
-      "ALTER TABLE learner_profiles ADD COLUMN streak_days INTEGER NOT NULL DEFAULT 0;"
+      "ALTER TABLE users ADD COLUMN streak_days INTEGER NOT NULL DEFAULT 0;"
     );
   }
-  if (!hasColumn(db, "learner_profiles", "last_active_date")) {
+  if (!hasColumn(db, "users", "last_active_date")) {
     db.exec(
-      "ALTER TABLE learner_profiles ADD COLUMN last_active_date TEXT;"
+      "ALTER TABLE users ADD COLUMN last_active_date TEXT;"
     );
   }
+  if (!hasColumn(db, "users", "email_verified_at")) {
+    db.exec(
+      "ALTER TABLE users ADD COLUMN email_verified_at TEXT;"
+    );
+  }
+  if (!hasColumn(db, "users", "email_verification_token_hash")) {
+    db.exec(
+      "ALTER TABLE users ADD COLUMN email_verification_token_hash TEXT;"
+    );
+  }
+  if (!hasColumn(db, "users", "email_verification_expires_at")) {
+    db.exec(
+      "ALTER TABLE users ADD COLUMN email_verification_expires_at TEXT;"
+    );
+  }
+  if (!hasColumn(db, "users", "newsletter_opt_in")) {
+    db.exec(
+      "ALTER TABLE users ADD COLUMN newsletter_opt_in INTEGER NOT NULL DEFAULT 0;"
+    );
+  }
+  db.exec(
+    "UPDATE users SET email_verified_at = COALESCE(email_verified_at, created_at) WHERE id IN ('user-admin-1', 'user-learner-demo');"
+  );
   if (!hasColumn(db, "lessons", "storyboard_image_path")) {
     db.exec(
       "ALTER TABLE lessons ADD COLUMN storyboard_image_path TEXT NOT NULL DEFAULT '';"
@@ -190,7 +213,7 @@ function ensureIncrementalSchemaUpgrades(db: DatabaseSync) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS course_certificates (
       id TEXT PRIMARY KEY,
-      profile_id TEXT NOT NULL REFERENCES learner_profiles(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       course_id TEXT NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
       certificate_code TEXT NOT NULL UNIQUE,
       learner_name TEXT NOT NULL,
@@ -198,22 +221,22 @@ function ensureIncrementalSchemaUpgrades(db: DatabaseSync) {
       certificate_title TEXT NOT NULL,
       skills_json TEXT NOT NULL DEFAULT '[]',
       issued_at TEXT NOT NULL,
-      UNIQUE(profile_id, course_id)
+      UNIQUE(user_id, course_id)
     );
 
     CREATE TABLE IF NOT EXISTS logic_quest_progress (
       id TEXT PRIMARY KEY,
-      profile_id TEXT NOT NULL REFERENCES learner_profiles(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       quest_id TEXT NOT NULL,
       stars INTEGER NOT NULL DEFAULT 1,
       best_steps INTEGER NOT NULL DEFAULT 1,
       code_snapshot TEXT NOT NULL DEFAULT '',
       completed_at TEXT NOT NULL,
-      UNIQUE(profile_id, quest_id)
+      UNIQUE(user_id, quest_id)
     );
 
-    CREATE INDEX IF NOT EXISTS idx_certificates_profile ON course_certificates(profile_id);
-    CREATE INDEX IF NOT EXISTS idx_logic_quests_profile ON logic_quest_progress(profile_id);
+    CREATE INDEX IF NOT EXISTS idx_certificates_user ON course_certificates(user_id);
+    CREATE INDEX IF NOT EXISTS idx_logic_quests_user ON logic_quest_progress(user_id);
   `);
 }
 
@@ -224,16 +247,34 @@ function runMigrationsAndSeed(db: DatabaseSync) {
     "001_initial_schema.sql"
   );
   if (fs.existsSync(migrationFile)) {
-    const sql = fs.readFileSync(migrationFile, "utf-8");
-    db.exec(sql);
-    const exists = db
-      .prepare("SELECT id FROM _migrations WHERE name = ?")
-      .get("001_initial_schema.sql");
+    const hasMigrationTable = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='_migrations'").get();
+    const exists = hasMigrationTable && db.prepare("SELECT id FROM _migrations WHERE name = ?").get("001_initial_schema.sql");
     if (!exists) {
+      db.exec(fs.readFileSync(migrationFile, "utf-8"));
       db.prepare(
         "INSERT INTO _migrations (name, applied_at) VALUES (?, ?)"
       ).run("001_initial_schema.sql", new Date().toISOString());
     }
+  }
+
+  for (const name of ["002_gamification.sql", "003_single_learner.sql"]) {
+    const applied = db.prepare("SELECT id FROM _migrations WHERE name = ?").get(name);
+    if (applied) continue;
+    if (name === "002_gamification.sql" && hasColumn(db, "learner_profiles", "xp")) {
+      db.prepare("INSERT INTO _migrations (name, applied_at) VALUES (?, ?)").run(name, new Date().toISOString());
+      continue;
+    }
+    const file = path.join(process.cwd(), "migrations", name);
+    if (!fs.existsSync(file)) throw new Error(`Missing migration ${name}`);
+    db.exec(fs.readFileSync(file, "utf-8"));
+    db.prepare("INSERT INTO _migrations (name, applied_at) VALUES (?, ?)").run(name, new Date().toISOString());
+  }
+
+  const legacyProfiles = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='learner_profiles'").get();
+  if (legacyProfiles) {
+    const remaining = (db.prepare("SELECT COUNT(*) AS count FROM learner_profiles").get() as { count: number }).count;
+    if (remaining > 0) throw new Error("Legacy learner profile data remains after migration.");
+    db.exec("DROP TABLE learner_profiles;");
   }
 
   ensureIncrementalSchemaUpgrades(db);
@@ -404,10 +445,7 @@ function runMigrationsAndSeed(db: DatabaseSync) {
             | { video_config_json?: string; storyboard_image_path?: string }
             | undefined;
           const needsVideoOrVisualSync =
-            !existingLessonRow?.storyboard_image_path ||
-            !existingLessonRow?.video_config_json ||
-            existingLessonRow.video_config_json === "null" ||
-            !existingLessonRow.video_config_json.includes("/video/");
+            Boolean(l.storyboardImagePath) && !existingLessonRow?.storyboard_image_path;
           if (needsVideoOrVisualSync) {
             updateLessonVisualsAndVideo.run(
               JSON.stringify(l.videoConfig ?? null),
@@ -461,16 +499,55 @@ function runMigrationsAndSeed(db: DatabaseSync) {
     );
   }
 
-  // Normalize any legacy "Bbyto" brand strings in seeded content to "Byto"
+  // Normalize any legacy "Byto" brand strings in seeded content to "Byto"
   db.exec(`
-    UPDATE courses SET description = REPLACE(description, 'Bbyto', 'Byto') WHERE description LIKE '%Bbyto%';
-    UPDATE modules SET summary = REPLACE(summary, 'Bbyto', 'Byto') WHERE summary LIKE '%Bbyto%';
-    UPDATE lessons SET next_step_note = REPLACE(next_step_note, 'Bbyto', 'Byto') WHERE next_step_note LIKE '%Bbyto%';
-    UPDATE exercises SET config_json = REPLACE(config_json, 'Bbyto', 'Byto') WHERE config_json LIKE '%Bbyto%';
-    UPDATE resources SET title = REPLACE(title, 'Bbyto', 'Byto'), slug = REPLACE(slug, 'bbyto', 'byto') WHERE title LIKE '%Bbyto%' OR slug LIKE '%bbyto%';
+    UPDATE courses SET description = REPLACE(description, 'Byto', 'Byto') WHERE description LIKE '%Byto%';
+    UPDATE modules SET summary = REPLACE(summary, 'Byto', 'Byto') WHERE summary LIKE '%Byto%';
+    UPDATE lessons SET next_step_note = REPLACE(next_step_note, 'Byto', 'Byto') WHERE next_step_note LIKE '%Byto%';
+    UPDATE exercises SET config_json = REPLACE(config_json, 'Byto', 'Byto') WHERE config_json LIKE '%Byto%';
+    UPDATE resources SET title = REPLACE(title, 'Byto', 'Byto'), slug = REPLACE(slug, 'byto', 'byto') WHERE title LIKE '%Byto%' OR slug LIKE '%byto%';
   `);
 
-  // Seed initial admin and demo parent accounts if users table is empty
+  // Lesson wording: practise with a friend or sibling (no parent references). Safe to re-run.
+  db.exec(`
+    UPDATE resources SET content_text = REPLACE(content_text, 'with a parent, sibling, or friend:', 'with a friend or sibling:') WHERE content_text LIKE '%with a parent, sibling, or friend:%';
+    UPDATE resources SET content_text = REPLACE(content_text, 'Ask a parent or sibling to pretend', 'Ask a friend or sibling to pretend') WHERE content_text LIKE '%Ask a parent or sibling to pretend%';
+    UPDATE resources SET description = REPLACE(description, 'with a family member or classmate.', 'with a friend or sibling.') WHERE description LIKE '%with a family member or classmate.%';
+    UPDATE resources SET description = REPLACE(description, 'for a family member acting like a literal robot.', 'for a friend or sibling acting like a robot.') WHERE description LIKE '%for a family member acting like a literal robot.%';
+    UPDATE exercises SET instructions = REPLACE(instructions, 'confusing for students and parents.', 'confusing for students.') WHERE instructions LIKE '%confusing for students and parents.%';
+  `);
+
+  // Lesson wording: the interface has no green, so the text does not mention it. Safe to re-run.
+  const colourWording: [string, string][] = [
+    ["green 'Book Returned!' checkmark chime", "'Book Returned!' checkmark chime"],
+    ["a sound or green message confirming", "a sound or message confirming"],
+    ["A friendly chime and green message saying", "A friendly chime and message saying"],
+    ["green badge ", "badge "],
+    ["Show green completion feedback", "Show completion feedback"],
+    ["green 'Tidy!' star", "'Tidy!' star"],
+    ["a green checkmark", "a checkmark"],
+    ["its green checkmark", "its checkmark"],
+    ["Show green badge:", "Show badge:"],
+  ];
+  for (const [table, column] of [
+    ["lessons", "explanation_blocks_json"],
+    ["lessons", "simple_ask_json"],
+    ["exercises", "instructions"],
+    ["exercises", "config_json"],
+    ["exercises", "explanation_on_complete"],
+  ]) {
+    const update = db.prepare(
+      `UPDATE ${table} SET ${column} = REPLACE(${column}, ?, ?) WHERE instr(${column}, ?) > 0`
+    );
+    for (const [before, after] of colourWording) update.run(before, after, before);
+  }
+
+  // Pass 2: 2 lessons per path, shorter copy. Runs once.
+  syncPass2Curriculum(db);
+  // Audit polish: remove broken Code.org video embeds/resources and wire Path 3 visuals. Runs once.
+  syncAuditPolish(db);
+
+  // Seed admin and demo learner accounts if users table is empty
   const userCountRow = db
     .prepare("SELECT COUNT(*) as cnt FROM users")
     .get() as { cnt: number };
@@ -478,82 +555,18 @@ function runMigrationsAndSeed(db: DatabaseSync) {
   if (userCountRow.cnt === 0) {
     const now = new Date().toISOString();
     const adminEmail = (
-      process.env.INITIAL_ADMIN_EMAIL || "admin@bbyto.academy"
+      process.env.INITIAL_ADMIN_EMAIL || "admin@byto.academy"
     )
       .trim()
       .toLowerCase();
     const adminPass =
-      process.env.INITIAL_ADMIN_PASSWORD || "BbytoAdmin!2026";
+      process.env.INITIAL_ADMIN_PASSWORD || "BytoAdmin!2026";
 
-    db.prepare(`
-      INSERT INTO users (id, email, password_hash, parent_name, role, allow_external_videos, reduced_motion, locale, created_at, updated_at)
-      VALUES (?, ?, ?, ?, 'admin', 1, 0, 'en', ?, ?)
-    `).run(
-      "user-admin-1",
-      adminEmail,
-      hashPassword(adminPass),
-      "Bbyto Curriculum Admin",
-      now,
-      now
-    );
-
-    db.prepare(`
-      INSERT INTO learner_profiles (id, user_id, nickname, avatar, age_band, current_course_id, current_lesson_id, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(
-      "profile-admin-tester",
-      "user-admin-1",
-      "Byto Explorer",
-      "byto-gold",
-      "11-14",
-      "course-problem-solver",
-      "lesson-notice-problems",
-      now,
-      now
-    );
-
-    // Also seed a demo parent account with two child profiles for quick testing
-    db.prepare(`
-      INSERT INTO users (id, email, password_hash, parent_name, role, allow_external_videos, reduced_motion, locale, created_at, updated_at)
-      VALUES (?, ?, ?, ?, 'parent', 1, 0, 'en', ?, ?)
-    `).run(
-      "user-parent-demo",
-      "parent@bbyto.academy",
-      hashPassword("ParentPass!2026"),
-      "Amira (Parent)",
-      now,
-      now
-    );
-
-    db.prepare(`
-      INSERT INTO learner_profiles (id, user_id, nickname, avatar, age_band, current_course_id, current_lesson_id, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(
-      "profile-maya",
-      "user-parent-demo",
-      "Maya",
-      "byto-sky",
-      "8-10",
-      "course-problem-solver",
-      "lesson-notice-problems",
-      now,
-      now
-    );
-
-    db.prepare(`
-      INSERT INTO learner_profiles (id, user_id, nickname, avatar, age_band, current_course_id, current_lesson_id, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(
-      "profile-tariq",
-      "user-parent-demo",
-      "Tariq",
-      "byto-teal",
-      "11-14",
-      "course-design-for-people",
-      "lesson-what-is-hci",
-      now,
-      now
-    );
+    const insertUser = db.prepare(`INSERT INTO users
+      (id,email,password_hash,nickname,avatar,age_band,current_course_id,current_lesson_id,xp,streak_days,is_admin,email_verified_at,newsletter_opt_in,allow_external_videos,reduced_motion,locale,created_at,updated_at)
+      VALUES (?,?,?,?,?,?,?, ?,0,0,?,?,0,1,0,'en',?,?)`);
+    insertUser.run("user-admin-1", adminEmail, hashPassword(adminPass), "Byto Admin", "byto-gold", "11-14", null, null, 1, now, now, now);
+    insertUser.run("user-learner-demo", "explorer@byto.academy", hashPassword("ExploreByto!2026"), "Maya", "byto-sky", "8-10", "course-problem-solver", "lesson-notice-problems", 0, now, now, now);
   }
 }
 
@@ -725,32 +738,20 @@ export function mapUserRow(row: Record<string, unknown>): UserRecord {
   return {
     id: String(row.id),
     email: String(row.email),
-    parentName: String(row.parent_name),
-    role: (row.role as UserRole) || "parent",
-    allowExternalVideos: Boolean(row.allow_external_videos),
-    reducedMotion: Boolean(row.reduced_motion),
-    locale: (row.locale as "en" | "ar") || "en",
-    createdAt: String(row.created_at),
-    updatedAt: String(row.updated_at),
-  };
-}
-
-export function mapProfileRow(row: Record<string, unknown>): LearnerProfileRecord {
-  return {
-    id: String(row.id),
-    userId: String(row.user_id),
-    nickname: String(row.nickname),
+    nickname: String(row.nickname || "Explorer"),
     avatar: String(row.avatar || "byto-sky"),
     ageBand: (row.age_band as AgeBand) || "8-10",
-    currentCourseId: row.current_course_id
-      ? String(row.current_course_id)
-      : null,
-    currentLessonId: row.current_lesson_id
-      ? String(row.current_lesson_id)
-      : null,
+    currentCourseId: row.current_course_id ? String(row.current_course_id) : null,
+    currentLessonId: row.current_lesson_id ? String(row.current_lesson_id) : null,
     xp: Number(row.xp || 0),
     streakDays: Number(row.streak_days || 0),
     lastActiveDate: row.last_active_date ? String(row.last_active_date) : null,
+    isAdmin: Boolean(row.is_admin),
+    emailVerified: Boolean(row.email_verified_at),
+    newsletterOptIn: Boolean(row.newsletter_opt_in),
+    allowExternalVideos: Boolean(row.allow_external_videos),
+    reducedMotion: Boolean(row.reduced_motion),
+    locale: (row.locale as "en" | "ar") || "en",
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
   };
@@ -915,11 +916,11 @@ export function getAllBadges(): BadgeRecord[] {
 // LEARNER PROGRESS, ATTEMPTS, BOOKMARKS, BADGES, CERTIFICATES & LOGIC LAB
 // =========================================================================
 
-export function getProfileProgress(profileId: string): LessonProgressRecord[] {
+export function getUserProgress(userId: string): LessonProgressRecord[] {
   const db = getDb();
   const rows = db
-    .prepare("SELECT * FROM lesson_progress WHERE profile_id = ?")
-    .all(profileId) as Record<string, unknown>[];
+    .prepare("SELECT * FROM lesson_progress WHERE user_id = ?")
+    .all(userId) as Record<string, unknown>[];
 
   return rows.map((r) => {
     let checklist: string[] = [];
@@ -934,7 +935,7 @@ export function getProfileProgress(profileId: string): LessonProgressRecord[] {
 
     return {
       id: String(r.id),
-      profileId: String(r.profile_id),
+      userId: String(r.user_id),
       lessonId: String(r.lesson_id),
       courseId: String(r.course_id),
       status: (r.status as "in_progress" | "completed") || "in_progress",
@@ -951,21 +952,21 @@ export function getProfileProgress(profileId: string): LessonProgressRecord[] {
   });
 }
 
-export function getProfileEarnedBadges(profileId: string): EarnedBadgeRecord[] {
+export function getUserEarnedBadges(userId: string): EarnedBadgeRecord[] {
   const db = getDb();
   const rows = db
     .prepare(
       `SELECT eb.*, b.slug, b.title, b.description, b.reason_template, b.icon_name, b.category
        FROM earned_badges eb
        JOIN badges b ON b.id = eb.badge_id
-       WHERE eb.profile_id = ?
+       WHERE eb.user_id = ?
        ORDER BY eb.awarded_at DESC`
     )
-    .all(profileId) as Record<string, unknown>[];
+    .all(userId) as Record<string, unknown>[];
 
   return rows.map((r) => ({
     id: String(r.id),
-    profileId: String(r.profile_id),
+    userId: String(r.user_id),
     badgeId: String(r.badge_id),
     awardedReason: String(r.awarded_reason),
     lessonId: r.lesson_id ? String(r.lesson_id) : null,
@@ -991,7 +992,7 @@ function mapCertificateRow(row: Record<string, unknown>): CourseCertificateRecor
   }
   return {
     id: String(row.id),
-    profileId: String(row.profile_id),
+    userId: String(row.user_id),
     courseId: String(row.course_id),
     certificateCode: String(row.certificate_code),
     learnerName: String(row.learner_name),
@@ -1002,18 +1003,18 @@ function mapCertificateRow(row: Record<string, unknown>): CourseCertificateRecor
   };
 }
 
-export function getProfileCertificates(profileId: string): CourseCertificateRecord[] {
+export function getUserCertificates(userId: string): CourseCertificateRecord[] {
   const db = getDb();
   const rows = db
     .prepare(
-      "SELECT * FROM course_certificates WHERE profile_id = ? ORDER BY issued_at DESC"
+      "SELECT * FROM course_certificates WHERE user_id = ? ORDER BY issued_at DESC"
     )
-    .all(profileId) as Record<string, unknown>[];
+    .all(userId) as Record<string, unknown>[];
   return rows.map(mapCertificateRow);
 }
 
 export function issueCourseCertificateIfEligible(
-  profileId: string,
+  userId: string,
   courseId: string
 ): {
   certificate: CourseCertificateRecord | null;
@@ -1022,9 +1023,9 @@ export function issueCourseCertificateIfEligible(
   const db = getDb();
   const existing = db
     .prepare(
-      "SELECT * FROM course_certificates WHERE profile_id = ? AND course_id = ?"
+      "SELECT * FROM course_certificates WHERE user_id = ? AND course_id = ?"
     )
-    .get(profileId, courseId) as Record<string, unknown> | undefined;
+    .get(userId, courseId) as Record<string, unknown> | undefined;
 
   if (existing) {
     return {
@@ -1045,9 +1046,9 @@ export function issueCourseCertificateIfEligible(
 
   const completedRows = db
     .prepare(
-      "SELECT lesson_id FROM lesson_progress WHERE profile_id = ? AND course_id = ? AND status = 'completed'"
+      "SELECT lesson_id FROM lesson_progress WHERE user_id = ? AND course_id = ? AND status = 'completed'"
     )
-    .all(profileId, courseId) as { lesson_id: string }[];
+    .all(userId, courseId) as { lesson_id: string }[];
   const completedIds = new Set(completedRows.map((r) => String(r.lesson_id)));
 
   const allCompleted = courseLessons.every((l) => completedIds.has(l.id));
@@ -1055,10 +1056,10 @@ export function issueCourseCertificateIfEligible(
     return { certificate: null, newlyIssued: false };
   }
 
-  const profileRow = db
-    .prepare("SELECT nickname FROM learner_profiles WHERE id = ?")
-    .get(profileId) as { nickname?: string } | undefined;
-  const learnerName = String(profileRow?.nickname || "Byto Learner");
+  const learnerRow = db
+    .prepare("SELECT nickname FROM users WHERE id = ?")
+    .get(userId) as { nickname?: string } | undefined;
+  const learnerName = String(learnerRow?.nickname || "Byto Learner");
 
   const topicCode =
     course.topic === "Problem Solving"
@@ -1075,12 +1076,12 @@ export function issueCourseCertificateIfEligible(
 
   db.prepare(
     `INSERT INTO course_certificates (
-      id, profile_id, course_id, certificate_code, learner_name,
+      id, user_id, course_id, certificate_code, learner_name,
       course_title, certificate_title, skills_json, issued_at
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(
     certId,
-    profileId,
+    userId,
     courseId,
     certificateCode,
     learnerName,
@@ -1093,7 +1094,7 @@ export function issueCourseCertificateIfEligible(
   return {
     certificate: {
       id: certId,
-      profileId,
+      userId,
       courseId,
       certificateCode,
       learnerName,
@@ -1106,18 +1107,18 @@ export function issueCourseCertificateIfEligible(
   };
 }
 
-export function getProfileLogicQuestProgress(
-  profileId: string
+export function getUserLogicQuestProgress(
+  userId: string
 ): LogicQuestProgressRecord[] {
   const db = getDb();
   const rows = db
     .prepare(
-      "SELECT * FROM logic_quest_progress WHERE profile_id = ? ORDER BY completed_at ASC"
+      "SELECT * FROM logic_quest_progress WHERE user_id = ? ORDER BY completed_at ASC"
     )
-    .all(profileId) as Record<string, unknown>[];
+    .all(userId) as Record<string, unknown>[];
   return rows.map((r) => ({
     id: String(r.id),
-    profileId: String(r.profile_id),
+    userId: String(r.user_id),
     questId: String(r.quest_id),
     stars: Number(r.stars || 1),
     bestSteps: Number(r.best_steps || 1),
@@ -1133,12 +1134,12 @@ function getUtcDayString(offsetDays = 0): string {
 
 export function awardSparksAndStreak(
   db: DatabaseSync,
-  profileId: string,
+  userId: string,
   baseSparks: number
 ): { xpEarned: number; newTotalXp: number; streakDays: number; streakExtended: boolean } {
   const row = db
-    .prepare("SELECT xp, streak_days, last_active_date FROM learner_profiles WHERE id = ?")
-    .get(profileId) as { xp?: number; streak_days?: number; last_active_date?: string | null } | undefined;
+    .prepare("SELECT xp, streak_days, last_active_date FROM users WHERE id = ?")
+    .get(userId) as { xp?: number; streak_days?: number; last_active_date?: string | null } | undefined;
 
   const currentXp = Number(row?.xp || 0);
   const currentStreak = Number(row?.streak_days || 0);
@@ -1165,16 +1166,16 @@ export function awardSparksAndStreak(
   const newTotalXp = currentXp + xpEarned;
 
   db.prepare(
-    `UPDATE learner_profiles
+    `UPDATE users
      SET xp = ?, streak_days = ?, last_active_date = ?, updated_at = ?
      WHERE id = ?`
-  ).run(newTotalXp, nextStreak, today, new Date().toISOString(), profileId);
+  ).run(newTotalXp, nextStreak, today, new Date().toISOString(), userId);
 
   return { xpEarned, newTotalXp, streakDays: nextStreak, streakExtended };
 }
 
 export function recordLogicQuestCompletion(params: {
-  profileId: string;
+  userId: string;
   questId: string;
   stars: number;
   bestSteps: number;
@@ -1184,9 +1185,9 @@ export function recordLogicQuestCompletion(params: {
   const now = new Date().toISOString();
   const existing = db
     .prepare(
-      "SELECT * FROM logic_quest_progress WHERE profile_id = ? AND quest_id = ?"
+      "SELECT * FROM logic_quest_progress WHERE user_id = ? AND quest_id = ?"
     )
-    .get(params.profileId, params.questId) as
+    .get(params.userId, params.questId) as
     | Record<string, unknown>
     | undefined;
 
@@ -1211,12 +1212,12 @@ export function recordLogicQuestCompletion(params: {
     );
     const sparkRes = awardSparksAndStreak(
       db,
-      params.profileId,
+      params.userId,
       deltaStars * SPARK_REWARDS.logicQuestPerStar
     );
     return {
       id: String(existing.id),
-      profileId: params.profileId,
+      userId: params.userId,
       questId: params.questId,
       stars: nextStars,
       bestSteps: nextSteps,
@@ -1230,11 +1231,11 @@ export function recordLogicQuestCompletion(params: {
 
   const id = `lqp-${crypto.randomUUID()}`;
   db.prepare(
-    `INSERT INTO logic_quest_progress (id, profile_id, quest_id, stars, best_steps, code_snapshot, completed_at)
+    `INSERT INTO logic_quest_progress (id, user_id, quest_id, stars, best_steps, code_snapshot, completed_at)
      VALUES (?, ?, ?, ?, ?, ?, ?)`
   ).run(
     id,
-    params.profileId,
+    params.userId,
     params.questId,
     params.stars,
     params.bestSteps,
@@ -1244,13 +1245,13 @@ export function recordLogicQuestCompletion(params: {
 
   const sparkRes = awardSparksAndStreak(
     db,
-    params.profileId,
+    params.userId,
     params.stars * SPARK_REWARDS.logicQuestPerStar
   );
 
   return {
     id,
-    profileId: params.profileId,
+    userId: params.userId,
     questId: params.questId,
     stars: params.stars,
     bestSteps: params.bestSteps,
@@ -1262,34 +1263,34 @@ export function recordLogicQuestCompletion(params: {
   };
 }
 
-export function getProfileBookmarkIds(profileId: string): string[] {
+export function getUserBookmarkIds(userId: string): string[] {
   const db = getDb();
   const rows = db
-    .prepare("SELECT resource_id FROM bookmarks WHERE profile_id = ?")
-    .all(profileId) as { resource_id: string }[];
+    .prepare("SELECT resource_id FROM bookmarks WHERE user_id = ?")
+    .all(userId) as { resource_id: string }[];
   return rows.map((r) => String(r.resource_id));
 }
 
-export function toggleBookmarkForProfile(
-  profileId: string,
+export function toggleBookmarkForUser(
+  userId: string,
   resourceId: string
 ): boolean {
   const db = getDb();
   const existing = db
     .prepare(
-      "SELECT id FROM bookmarks WHERE profile_id = ? AND resource_id = ?"
+      "SELECT id FROM bookmarks WHERE user_id = ? AND resource_id = ?"
     )
-    .get(profileId, resourceId) as { id: string } | undefined;
+    .get(userId, resourceId) as { id: string } | undefined;
 
   if (existing) {
     db.prepare("DELETE FROM bookmarks WHERE id = ?").run(existing.id);
     return false;
   } else {
     db.prepare(
-      "INSERT INTO bookmarks (id, profile_id, resource_id, created_at) VALUES (?, ?, ?, ?)"
+      "INSERT INTO bookmarks (id, user_id, resource_id, created_at) VALUES (?, ?, ?, ?)"
     ).run(
       `bm-${crypto.randomUUID()}`,
-      profileId,
+      userId,
       resourceId,
       new Date().toISOString()
     );
@@ -1298,7 +1299,7 @@ export function toggleBookmarkForProfile(
 }
 
 export function recordExerciseSubmission(params: {
-  profileId: string;
+  userId: string;
   lessonId: string;
   courseId: string;
   exerciseId: string;
@@ -1311,11 +1312,11 @@ export function recordExerciseSubmission(params: {
   const now = new Date().toISOString();
 
   db.prepare(
-    `INSERT INTO exercise_attempts (id, profile_id, lesson_id, exercise_id, submission_json, is_correct, feedback_shown, created_at)
+    `INSERT INTO exercise_attempts (id, user_id, lesson_id, exercise_id, submission_json, is_correct, feedback_shown, created_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(
     `att-${crypto.randomUUID()}`,
-    params.profileId,
+    params.userId,
     params.lessonId,
     params.exerciseId,
     JSON.stringify(params.submission),
@@ -1326,9 +1327,9 @@ export function recordExerciseSubmission(params: {
 
   const existingProg = db
     .prepare(
-      "SELECT * FROM lesson_progress WHERE profile_id = ? AND lesson_id = ?"
+      "SELECT * FROM lesson_progress WHERE user_id = ? AND lesson_id = ?"
     )
-    .get(params.profileId, params.lessonId) as Record<string, unknown> | undefined;
+    .get(params.userId, params.lessonId) as Record<string, unknown> | undefined;
 
   const nextExercisePassed =
     params.isCorrect || Boolean(existingProg?.exercise_passed);
@@ -1339,12 +1340,12 @@ export function recordExerciseSubmission(params: {
   if (!existingProg) {
     db.prepare(
       `INSERT INTO lesson_progress (
-        id, profile_id, lesson_id, course_id, status, exercise_passed,
+        id, user_id, lesson_id, course_id, status, exercise_passed,
         reflection_text, simple_ask_answer, satisfaction_rating, project_checklist_json, completed_version, completed_at, updated_at
       ) VALUES (?, ?, ?, ?, 'in_progress', ?, '', '', 'confident', ?, 1, NULL, ?)`
     ).run(
       `prog-${crypto.randomUUID()}`,
-      params.profileId,
+      params.userId,
       params.lessonId,
       params.courseId,
       nextExercisePassed ? 1 : 0,
@@ -1364,21 +1365,21 @@ export function recordExerciseSubmission(params: {
     );
   }
 
-  // Update active course/lesson pointer on profile
+  // Update active course/lesson pointer on learner
   db.prepare(
-    `UPDATE learner_profiles SET current_course_id = ?, current_lesson_id = ?, updated_at = ? WHERE id = ?`
-  ).run(params.courseId, params.lessonId, now, params.profileId);
+    `UPDATE users SET current_course_id = ?, current_lesson_id = ?, updated_at = ? WHERE id = ?`
+  ).run(params.courseId, params.lessonId, now, params.userId);
 
   const firstTimePass = params.isCorrect && !Boolean(existingProg?.exercise_passed);
   const sparkRes = firstTimePass
-    ? awardSparksAndStreak(db, params.profileId, SPARK_REWARDS.exercisePass)
+    ? awardSparksAndStreak(db, params.userId, SPARK_REWARDS.exercisePass)
     : { xpEarned: 0, newTotalXp: 0, streakDays: 0, streakExtended: false };
 
   return sparkRes;
 }
 
 export function completeLessonWithReflection(params: {
-  profileId: string;
+  userId: string;
   lesson: LessonRecord;
   reflectionText: string;
   simpleAskAnswer?: string;
@@ -1399,9 +1400,9 @@ export function completeLessonWithReflection(params: {
 
   const existingProg = db
     .prepare(
-      "SELECT * FROM lesson_progress WHERE profile_id = ? AND lesson_id = ?"
+      "SELECT * FROM lesson_progress WHERE user_id = ? AND lesson_id = ?"
     )
-    .get(params.profileId, params.lesson.id) as Record<string, unknown> | undefined;
+    .get(params.userId, params.lesson.id) as Record<string, unknown> | undefined;
 
   const exercisePassed = Boolean(existingProg?.exercise_passed);
   if (params.lesson.requiresExercise && !exercisePassed) {
@@ -1445,12 +1446,12 @@ export function completeLessonWithReflection(params: {
   if (!existingProg) {
     db.prepare(
       `INSERT INTO lesson_progress (
-        id, profile_id, lesson_id, course_id, status, exercise_passed,
+        id, user_id, lesson_id, course_id, status, exercise_passed,
         reflection_text, simple_ask_answer, satisfaction_rating, project_checklist_json, completed_version, stars, completed_at, updated_at
       ) VALUES (?, ?, ?, ?, 'completed', ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).run(
       `prog-${crypto.randomUUID()}`,
-      params.profileId,
+      params.userId,
       params.lesson.id,
       params.lesson.courseId,
       exercisePassed ? 1 : 0,
@@ -1493,7 +1494,7 @@ export function completeLessonWithReflection(params: {
     ? 0
     : SPARK_REWARDS.lessonComplete +
       (finalStars === 3 ? SPARK_REWARDS.threeStarBonus : 0);
-  const sparkRes = awardSparksAndStreak(db, params.profileId, baseSparks);
+  const sparkRes = awardSparksAndStreak(db, params.userId, baseSparks);
 
   // Award skill badge once if configured on the lesson's exercise
   let newlyAwardedBadge: EarnedBadgeRecord | null = null;
@@ -1501,9 +1502,9 @@ export function completeLessonWithReflection(params: {
   if (badgeId) {
     const alreadyEarned = db
       .prepare(
-        "SELECT id FROM earned_badges WHERE profile_id = ? AND badge_id = ?"
+        "SELECT id FROM earned_badges WHERE user_id = ? AND badge_id = ?"
       )
-      .get(params.profileId, badgeId);
+      .get(params.userId, badgeId);
 
     if (!alreadyEarned) {
       const badgeRow = db
@@ -1513,13 +1514,13 @@ export function completeLessonWithReflection(params: {
         const ebId = `eb-${crypto.randomUUID()}`;
         const reason = String(badgeRow.reason_template);
         db.prepare(
-          `INSERT INTO earned_badges (id, profile_id, badge_id, awarded_reason, lesson_id, awarded_at)
+          `INSERT INTO earned_badges (id, user_id, badge_id, awarded_reason, lesson_id, awarded_at)
            VALUES (?, ?, ?, ?, ?, ?)`
-        ).run(ebId, params.profileId, badgeId, reason, params.lesson.id, now);
+        ).run(ebId, params.userId, badgeId, reason, params.lesson.id, now);
 
         newlyAwardedBadge = {
           id: ebId,
-          profileId: params.profileId,
+          userId: params.userId,
           badgeId,
           awardedReason: reason,
           lessonId: params.lesson.id,
@@ -1540,7 +1541,7 @@ export function completeLessonWithReflection(params: {
 
   // Check if all published lessons in the course are now completed; if so, issue Course Certificate!
   const certResult = issueCourseCertificateIfEligible(
-    params.profileId,
+    params.userId,
     params.lesson.courseId
   );
 
@@ -1561,31 +1562,12 @@ export function completeLessonWithReflection(params: {
 // ADMIN ANALYTICS & CONTENT MANAGEMENT
 // =========================================================================
 
-export interface AdminAnalyticsSummary {
-  totalProfiles: number;
-  totalLessonCompletions: number;
-  totalExerciseAttempts: number;
-  overallPassRate: number;
-  totalCertificatesIssued: number;
-  overallSatisfactionRate: number;
-  lessonStats: {
-    lessonId: string;
-    lessonTitle: string;
-    courseTitle: string;
-    status: ContentStatus;
-    completions: number;
-    attempts: number;
-    correctAttempts: number;
-    confidentCount: number;
-    practicingCount: number;
-    needsHelpCount: number;
-  }[];
-}
+export type { AdminAnalyticsSummary };
 
 export function getAdminAnalytics(): AdminAnalyticsSummary {
   const db = getDb();
-  const totalProfiles = (
-    db.prepare("SELECT COUNT(*) as cnt FROM learner_profiles").get() as {
+  const totalUsers = (
+    db.prepare("SELECT COUNT(*) as cnt FROM users").get() as {
       cnt: number;
     }
   ).cnt;
@@ -1671,7 +1653,7 @@ export function getAdminAnalytics(): AdminAnalyticsSummary {
   }
 
   return {
-    totalProfiles,
+    totalUsers,
     totalLessonCompletions,
     totalExerciseAttempts,
     overallPassRate,

@@ -1,51 +1,62 @@
 /*
- * Byto Academy design tokens — single source of truth.
- * Matches docs/design-system.md. Source of truth for look & feel = the landing page.
- *
- * STATUS: proposal. This file is NOT imported anywhere yet, so it changes nothing.
- * To adopt: add `@import "./byto-tokens.css";` under `@import "tailwindcss";`
- * in app/globals.css (see docs/design-migration-checklist.md, step 1).
- *
- * Tailwind v4: tokens inside @theme become utilities, e.g.
- *   --color-byto-ink      -> text-byto-ink, bg-byto-ink
- *   --radius-byto-card    -> rounded-byto-card
- *   --shadow-byto-soft    -> shadow-byto-soft
- *   --text-byto-body      -> text-byto-body
+ * Byto Academy design tokens: the single source of truth for colour.
+ * Matches docs/design-system.md. Hex values appear ONLY in the first block.
+ * The byto-* names below it are aliases, so no other file needs a hex code.
  */
 
-@theme {
-  /* ---------- Colour: ink (text) ---------- */
-  --color-byto-ink: #0f2942;        /* 14.8:1 on paper. All headings + body */
-  --color-byto-ink-soft: #5a718a;   /* 5.0:1 paper, 4.7:1 cloud, 4.5:1 sky. Secondary text ONLY on those 3 surfaces */
+@theme static {
+  /* ---------- The palette ---------- */
+  --color-primary: #1565c0;        /* buttons, active states, logo. White on it 5.7:1 */
+  --color-primary-hover: #1976d2;  /* white on it 4.6:1 */
+  --color-primary-depth: #0d47a1;  /* bottom edge, pressed */
+  --color-ink: #0f2942;            /* headings and body text */
+  --color-ink-muted: #475569;      /* captions. 7.6:1 on white */
+  --color-bg-canvas: #f3f8fe;      /* page */
+  --color-bg-card: #ffffff;        /* cards */
+  --color-border-card: #cfe2ff;    /* 1.5px card border */
+  --color-selected-surface: #e3effd; /* soft royal blue tint for selected/verified cards */
+  --color-accent: #f59e0b;         /* sparks, tips, lightbulbs. Fill only, never text */
+  --color-accent-depth: #d97706;
+  --color-accent-soft: #fffbeb;
+  --color-accent-active: #fef3c7;  /* bright warm gold pill background when Saved */
+  --color-border-accent: #fde68a;  /* tip and callout border */
+  --color-success: #16a34a;        /* bright emerald green for Watch/done checkmarks */
+  --color-success-depth: #15803d;  /* rich emerald bottom edge */
+  --color-success-soft: #f0fdf4;   /* clean light emerald tint */
+  --color-border-success: #86efac; /* crisp emerald border */
+  --color-warm-orange: #fb923c;    /* energetic orange highlight */
+  --color-warm-orange-deep: #ea580c;/* strong orange accent icon/border */
+  --color-warm-yellow-soft: #fef9c3;/* sunny yellow highlight fill */
+  --color-node-line: #bfdbfe;      /* upcoming circle outline (crisp sky, not dull gray) */
+  --color-node-icon: #1d4ed8;      /* upcoming circle icon/number (palette-aligned blue) */
 
-  /* ---------- Colour: surfaces ---------- */
-  --color-byto-paper: #ffffff;      /* page + raised cards */
-  --color-byto-cloud: #f3f8fe;      /* soft panels, page sections (merges F5FAFF/F0F7FF/F8FBFF) */
-  --color-byto-sky: #eaf4ff;        /* chips, tinted tiles (merges E3F2FD/E8F2FD/E6F2FF) */
-  --color-byto-line: #dcebfa;       /* decorative hairlines ONLY (1.2:1, never the sole boundary of a control) */
-  --color-byto-edge: #4f93d6;       /* outline of inputs / unselected choices (3.2:1 on paper, WCAG 1.4.11) */
-
-  /* ---------- Colour: brand blue ---------- */
-  --color-byto-blue: #1565c0;       /* primary. White on it 5.75:1 */
-  --color-byto-blue-hover: #1a73d6; /* hover/lit. White on it 4.70:1 */
-  --color-byto-blue-deep: #0d47a1;  /* tactile bottom edge, pressed, text on sky (7.6:1) */
-
-  /* ---------- Colour: sun (Sparks, rewards, "next") ---------- */
-  --color-byto-sun: #f59e0b;        /* FILL ONLY (stars, flame, bars). 2.15:1 on white: never text, never white-on-sun */
-  --color-byto-sun-soft: #fef3c7;   /* tile background; ink on it 13.3:1 */
-  --color-byto-sun-wash: #fffbeb;   /* lightest wash */
-  --color-byto-sun-text: #b45309;   /* gold TEXT on paper 5.0:1 / on sun-wash 4.8:1 */
-  --color-byto-sun-deep: #92400e;   /* gold text on sun-soft 6.4:1 */
-
-  /* ---------- Colour: mint (done, correct) ---------- */
-  --color-byto-mint-soft: #e4f7ec;  /* tile background */
-  --color-byto-mint: #2e9e5b;       /* FILL ONLY (check badge, bar). 3.4:1 on paper */
-  --color-byto-mint-text: #166534;  /* text on mint-soft 6.4:1 */
-
-  /* ---------- Colour: oops (try again, never "wrong") ---------- */
-  --color-byto-oops-soft: #fef2f2;
-  --color-byto-oops-line: #fecaca;
-  --color-byto-oops-text: #b91c1c;  /* 5.9:1 on oops-soft */
+  /* ---------- Aliases (utility names used across the app) ---------- */
+  --color-byto-ink: var(--color-ink);
+  --color-byto-ink-soft: var(--color-ink-muted);
+  --color-byto-paper: var(--color-bg-card);
+  --color-byto-cloud: var(--color-bg-canvas);   /* quiet inset inside a card */
+  --color-byto-sky: color-mix(in srgb, var(--color-primary) 8%, var(--color-bg-card));  /* selected, hover tint */
+  --color-byto-selected: var(--color-selected-surface);
+  --color-byto-line: var(--color-border-card);
+  --color-byto-edge: color-mix(in srgb, var(--color-primary) 75%, var(--color-bg-card)); /* input outline, 3:1+ */
+  --color-byto-blue: var(--color-primary);
+  --color-byto-blue-hover: var(--color-primary-hover);
+  --color-byto-blue-deep: var(--color-primary-depth);
+  --color-byto-sun: var(--color-accent);
+  --color-byto-sun-soft: var(--color-accent-soft);
+  --color-byto-sun-wash: var(--color-accent-soft);
+  --color-byto-sun-text: var(--color-accent-depth);  /* icons only */
+  --color-byto-sun-deep: var(--color-ink);           /* text on amber tint */
+  --color-byto-mint: var(--color-success);
+  --color-byto-mint-soft: var(--color-success-soft);
+  --color-byto-mint-border: var(--color-border-success);
+  --color-byto-mint-text: var(--color-ink);
+  --color-byto-orange: var(--color-warm-orange);
+  --color-byto-orange-deep: var(--color-warm-orange-deep);
+  --color-byto-sunny: var(--color-warm-yellow-soft);
+  --color-byto-oops-soft: var(--color-bg-canvas);
+  --color-byto-oops-line: var(--color-border-card);
+  --color-byto-oops-text: var(--color-ink);
 
   /* ---------- Type ---------- */
   --font-sans: var(--font-nunito), "Nunito", ui-rounded, "Segoe UI", system-ui, sans-serif;
@@ -65,18 +76,45 @@
   --radius-byto-control: 1rem;     /* inputs, small tiles, code boxes   (rounded-2xl) */
   --radius-byto-card: 1.5rem;      /* cards, panels                     (rounded-3xl) */
   --radius-byto-hero: 2rem;        /* hero + big feature panels         (replaces 2rem/2.25rem/2.5rem) */
-  /* buttons, chips, progress bars, dots = rounded-full */
+  /* buttons = rounded-[14px] (components/ui/button); chips, bars, dots = rounded-full */
 
-  /* ---------- Shadow: soft + tactile only. No shadow-xl/2xl. ---------- */
-  --shadow-byto-soft: 0 12px 32px -12px rgb(15 41 66 / 0.08);          /* resting card */
-  --shadow-byto-lift: 0 16px 36px -14px rgb(21 101 192 / 0.28);        /* hover on tappable card */
-  --shadow-byto-press: 0 5px 0 0 #0d47a1;                              /* primary button bottom edge */
-  --shadow-byto-press-down: 0 2px 0 0 #0d47a1;                         /* while pressed */
-  --shadow-byto-glow: 0 0 0 4px #fef3c7;                               /* "your next step" halo */
+  /* ---------- Shadow: only for things that float above the page (menus, pop-ups). ---------- */
+  --shadow-byto-soft: 0 12px 32px -12px rgb(15 41 66 / 0.08);
+  --shadow-byto-lift: 0 16px 36px -14px rgb(15 41 66 / 0.22);
 
   /* ---------- Motion ---------- */
   --ease-byto: cubic-bezier(0.22, 1, 0.36, 1);
   --animate-byto-pop: byto-pop 320ms var(--ease-byto) both;
+  --animate-byto-float: float 4.5s ease-in-out infinite;
+  --animate-byto-shadow: byto-shadow 4.5s ease-in-out infinite;
+  --animate-byto-dash: byto-dash-flow 2.2s linear infinite;
+  --animate-byto-orbit-cw: byto-orbit-cw 32s linear infinite;
+  --animate-byto-orbit-ccw: byto-orbit-ccw 32s linear infinite;
+}
+
+@keyframes byto-dash-flow {
+  to { stroke-dashoffset: -26; }
+}
+
+@keyframes byto-orbit-cw {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes byto-orbit-ccw {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(-360deg); }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}
+
+/* Same timing as `float`: small and light when Byto is high. */
+@keyframes byto-shadow {
+  0%, 100% { transform: scale(1); opacity: 0.28; }
+  50% { transform: scale(0.82); opacity: 0.14; }
 }
 
 @keyframes byto-pop {
@@ -98,4 +136,17 @@
   --byto-target-min: 2.75rem;      /* 44px  absolute floor (admin tools may go to 40) */
 
   --byto-focus-ring: 3px solid #1565c0; /* already global in globals.css; keep */
+}
+
+/* The one card surface: white with a crisp border, so it never melts into the canvas. */
+@utility surface {
+  background-color: var(--color-bg-card);
+  border: 1.5px solid var(--color-border-card);
+}
+
+/* Tips and callouts from Byto. */
+@utility surface-accent {
+  background-color: var(--color-accent-soft);
+  border: 1.5px solid var(--color-border-accent);
+  color: var(--color-ink);
 }

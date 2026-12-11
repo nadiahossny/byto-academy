@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { Check } from "lucide-react";
+import { secondaryButtonClass } from "@/components/ui/button";
 
 export interface DropdownOption {
   value: string;
@@ -40,6 +41,24 @@ export function DropdownSelect({
 
   const selectedOption = options.find((opt) => opt.value === value);
 
+  const trigger = () => containerRef.current?.querySelector<HTMLButtonElement>("[aria-haspopup]");
+
+  /** Up and Down open the list and walk through it. */
+  function handleArrows(e: React.KeyboardEvent) {
+    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+    e.preventDefault();
+    const step = e.key === "ArrowDown" ? 1 : -1;
+    const move = () => {
+      const items = [...(containerRef.current?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])];
+      const at = items.indexOf(document.activeElement as HTMLElement);
+      const next = at < 0 ? (step > 0 ? 0 : items.length - 1) : (at + step + items.length) % items.length;
+      items[next]?.focus();
+    };
+    if (open) return move();
+    setOpen(true);
+    requestAnimationFrame(move);
+  }
+
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
       if (
@@ -51,6 +70,7 @@ export function DropdownSelect({
     }
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
+        if (containerRef.current?.contains(document.activeElement)) trigger()?.focus();
         setOpen(false);
       }
     }
@@ -66,14 +86,15 @@ export function DropdownSelect({
 
   const triggerStyles =
     variant === "pill"
-      ? "min-h-[40px] rounded-full bg-white border border-[#DCEBFA] px-4 py-2 text-xs font-extrabold text-[#0F2942] shadow-2xs hover:border-[#93C5FD] hover:bg-[#F8FBFF]"
+      ? `${secondaryButtonClass} !justify-between`
       : variant === "compact"
-      ? "min-h-[38px] rounded-full bg-[#F3F8FE] border border-[#DCEBFA] px-3.5 py-1.5 text-xs font-extrabold text-[#1565C0] hover:bg-[#E8F2FD]"
-      : "min-h-[46px] w-full rounded-2xl bg-white border border-[#DCEBFA] px-4 py-2.5 text-sm font-bold text-[#0F2942] shadow-2xs hover:border-[#93C5FD]";
+      ? secondaryButtonClass
+      : "min-h-[48px] w-full rounded-byto-control border-2 border-byto-edge bg-white px-4 py-2.5 text-byto-body font-semibold text-byto-ink";
 
   return (
     <div
       ref={containerRef}
+      onKeyDown={handleArrows}
       className={`relative inline-block ${
         variant === "field" ? "w-full" : ""
       } ${className}`}
@@ -85,13 +106,13 @@ export function DropdownSelect({
         aria-expanded={open}
         aria-label={ariaLabel}
         onClick={() => setOpen((prev) => !prev)}
-        className={`flex cursor-pointer items-center justify-between gap-2.5 text-left transition-all outline-none focus:ring-2 focus:ring-[#1565C0]/25 ${triggerStyles}`}
+        className={`flex cursor-pointer items-center justify-between gap-2.5 text-left transition-all outline-none focus:ring-2 focus:ring-byto-blue/25 ${triggerStyles}`}
       >
-        <span className="flex items-center gap-2 truncate">
+        <span className="flex min-w-0 items-center gap-2">
           {variant === "compact" && (
-            <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-[#F59E0B]" />
+            <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-byto-blue" />
           )}
-          <span className="truncate">
+          <span className={variant === "field" ? "min-w-0 break-words" : "truncate"}>
             {selectedOption ? selectedOption.label : placeholder}
           </span>
         </span>
@@ -102,8 +123,8 @@ export function DropdownSelect({
           stroke="currentColor"
           strokeWidth="2.2"
           aria-hidden="true"
-          className={`h-4 w-4 shrink-0 text-[#5A718A] transition-transform duration-200 ${
-            open ? "rotate-180 text-[#1565C0]" : ""
+          className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
+            open ? "rotate-180" : ""
           }`}
         >
           <path
@@ -118,7 +139,7 @@ export function DropdownSelect({
         <div
           role="listbox"
           aria-labelledby={buttonId}
-          className={`absolute z-50 mt-2 min-w-[210px] w-full overflow-hidden rounded-2xl border border-[#DCEBFA] bg-white p-1.5 shadow-xl shadow-[#0F2942]/10 ${
+          className={`absolute z-50 mt-2 min-w-[210px] w-full overflow-hidden rounded-byto-control border border-byto-line bg-white p-1.5 shadow-byto-soft ${
             align === "right" ? "right-0" : "left-0"
           }`}
         >
@@ -134,31 +155,32 @@ export function DropdownSelect({
                   onClick={() => {
                     onChange(opt.value);
                     setOpen(false);
+                    trigger()?.focus();
                   }}
-                  className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-left text-xs sm:text-sm transition-colors ${
+                  className={`flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-byto-control px-3.5 py-2.5 text-left text-byto-caption transition-colors ${
                     isSelected
-                      ? "bg-[#EAF4FF] font-extrabold text-[#1565C0]"
-                      : "font-bold text-[#0F2942] hover:bg-[#F3F8FE]"
+                      ? "bg-byto-sky font-extrabold text-byto-blue"
+                      : "font-bold text-byto-ink hover:bg-byto-cloud"
                   }`}
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="truncate">{opt.label}</span>
+                      <span className="min-w-0 break-words">{opt.label}</span>
                       {opt.badge && (
-                        <span className="rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-extrabold text-[#F59E0B]">
+                        <span className="rounded-full bg-byto-sky px-2 py-0.5 text-byto-caption font-extrabold text-byto-blue-deep">
                           {opt.badge}
                         </span>
                       )}
                     </div>
                     {opt.description && (
-                      <p className="mt-0.5 truncate text-[11px] font-semibold text-[#5A718A]">
+                      <p className="mt-0.5 truncate text-byto-caption font-semibold text-byto-ink-soft">
                         {opt.description}
                       </p>
                     )}
                   </div>
 
                   {isSelected && (
-                    <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#1565C0] text-white">
+                    <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-byto-blue text-white">
                       <Check className="w-3 h-3 text-white" />
                     </span>
                   )}

@@ -365,7 +365,7 @@ export function evaluateExerciseSubmission(
       return {
         isCorrect: false,
         feedback:
-          "You picked a great solution! Now look again at the reason—choose the explanation that focuses on what helps the people using it.",
+          "You picked a great solution! Now look again at the reason. Choose the explanation that focuses on what helps the people using it.",
       };
     }
     if (!chosenReason && explanationText.length < 10) {
@@ -392,7 +392,7 @@ export function evaluateExerciseSubmission(
         isCorrect: false,
         feedback:
           "Add instruction blocks to your program before running it.",
-        outputLines: ["[Program is empty — add blocks to start!]"],
+        outputLines: ["[Program is empty. Add blocks to start!]"],
       };
     }
 

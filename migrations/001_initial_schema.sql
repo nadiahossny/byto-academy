@@ -1,4 +1,4 @@
--- Bbyto Academy - Initial Database Schema Migration (001)
+-- Byto Academy - Initial Database Schema Migration (001)
 -- Stores parent accounts, sessions, child learner profiles, curriculum (courses, modules, lessons, exercises, resources),
 -- learner progress, exercise attempts, bookmarks, gentle gamification badges, course certificates, and logic quest progress.
 

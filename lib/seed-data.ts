@@ -21,7 +21,7 @@ export const SEED_BADGES: BadgeRecord[] = [
   {
     id: "badge-thoughtful-listener",
     slug: "thoughtful-listener",
-    title: "Thoughtful Listener",
+    title: "Empathy Builder",
     description:
       "Learned to ask open, respectful questions to understand people before designing.",
     reasonTemplate:
@@ -34,7 +34,7 @@ export const SEED_BADGES: BadgeRecord[] = [
     slug: "wise-decision-maker",
     title: "Wise Decision Maker",
     description:
-      "Recognized when improving an existing tool—or solving a problem without an app—is the best choice.",
+      "Recognized when improving an existing tool, or solving a problem without an app, is the best choice.",
     reasonTemplate:
       "Awarded for choosing the most practical solution for people in 'Choose a useful solution'.",
     iconName: "sparkles",
@@ -43,7 +43,7 @@ export const SEED_BADGES: BadgeRecord[] = [
   {
     id: "badge-hci-explorer",
     slug: "hci-explorer",
-    title: "HCI Explorer",
+    title: "App Designer",
     description:
       "Understands how people see, understand, and interact with everyday tools and screens.",
     reasonTemplate:
@@ -87,7 +87,7 @@ export const SEED_BADGES: BadgeRecord[] = [
   {
     id: "badge-loop-architect",
     slug: "loop-architect",
-    title: "Loop Architect",
+    title: "Loop Master",
     description:
       "Used a repeat loop to organize repeated helpful actions without clutter.",
     reasonTemplate:
@@ -116,20 +116,17 @@ export const SEED_COURSES: CourseRecord[] = [
     id: "course-problem-solver",
     slug: "think-like-a-problem-solver",
     title: "Think Like a Problem Solver",
-    purpose:
-      "Learn to pause, notice everyday problems, ask what people really need, and decide whether an app or a simpler fix helps best.",
-    description:
-      "Before writing a single line of code, thoughtful creators ask: 'Who needs this, and why?' In this path, you will practice noticing real-life frustrations, asking helpful questions, and choosing the right kind of solution.",
+    purpose: "Spot real problems and ask people what they need.",
+    description: "Great makers ask who needs help before they build anything.",
     topic: "Problem Solving",
     ageBand: "8-14",
     difficulty: "Beginner",
-    estimatedMinutes: 20,
+    estimatedMinutes: 12,
     prerequisitesText: "No prior experience needed. Great first path for all ages.",
     prerequisiteCourseId: null,
     learningOutcomes: [
-      "Spot everyday problems by looking at what slows people down or confuses them.",
-      "Ask open, respectful questions to understand who needs help and why.",
-      "Decide when a simple non-digital fix or small improvement beats building a brand-new app.",
+      "Spot what is slowing someone down.",
+      "Watch and ask before you build."
     ],
     certificateTitle: "Certified Human-Centered Problem Solver",
     coverImage: "/byto hi.png",
@@ -142,8 +139,7 @@ export const SEED_COURSES: CourseRecord[] = [
         id: "mod-problem-1",
         courseId: "course-problem-solver",
         title: "Module 1: Understanding People First",
-        summary:
-          "Follow the first steps of the Byto Learning Loop: Notice a problem, Understand the people, and Design an idea.",
+        summary: "Notice a problem, then understand the people.",
         orderIndex: 1,
         status: "published",
         createdAt: NOW,
@@ -156,72 +152,42 @@ export const SEED_COURSES: CourseRecord[] = [
             courseId: "course-problem-solver",
             slug: "notice-everyday-problems",
             title: "Notice everyday problems",
-            summary:
-              "Practice spotting what actually frustrates people before jumping straight to an invention.",
+            summary: "Find out what is going wrong, and for whom.",
             estimatedMinutes: 6,
             isSample: true,
             orderIndex: 1,
-            learningGoal:
-              "Separate a real human problem ('what is going wrong and for whom') from a rushed solution ('let's build a fancy app').",
-            realLifeProblem:
-              "Every afternoon at Oakridge School, 15 identical blue water bottles end up in the lost-and-found basket. Students get thirsty during sports practice because they cannot tell which bottle is theirs, and teachers spend 10 minutes after class trying to match bottles to owners.",
+            learningGoal: "Describe a real problem before thinking about an app.",
+            realLifeProblem: "At Oakridge School, 15 blue water bottles that look the same end up in the lost basket. Samir cannot find his.",
             problemCharacter: "Samir (Age 10) & Coach Lin",
             explanationBlocks: [
               {
                 id: "b-1-1-a",
-                heading: "Step 1 of the Learning Loop: Notice a problem",
-                body: "Before shouting 'Let's build a GPS Water Bottle App!', pause and look closely. Who is struggling, and what is the real cause?",
+                heading: "Look before you build",
+                body: "Ask two things: Who is stuck? What is causing it?",
                 loopStage: "notice",
-                exampleBox:
-                  "Rushed guess: 'Students need a 50-screen smartphone app to track water bottles.'\nReal problem noticed: '15 bottles look identical, and paper stickers wash off in the sink.'",
-                bytoTip:
-                  "Hi! I'm Byto. Always describe the real problem first without naming any app or gadget yet.",
-              },
-              {
-                id: "b-1-1-b",
-                heading: "Look at everyone who is affected",
-                body: "One everyday mix-up often affects multiple people at the exact same moment.",
-                loopStage: "understand",
-                exampleBox:
-                  "1. Samir (Age 10): Thirsty at soccer practice because all 15 blue bottles look the same.\n2. Coach Lin: Loses 10 minutes of practice time sorting the lost-and-found basket.",
-              },
+                exampleBox: "Rushed guess: 'Let's build a bottle app!'\nReal problem: 'The bottles all look the same.'",
+                bytoTip: "Name the problem first. Save the gadgets for later."
+              }
             ],
-            videoConfig: {
-              youtubeUrl: "https://www.youtube.com/watch?v=R9K1Vv22YwE",
-              title: "Visual Video: The 4-Step Problem Solving Loop (Code.org)",
-              description:
-                "Watch how real creators define who is struggling and why before jumping to build.",
-              language: "en",
-              ageSuitability: "8-14",
-              startSeconds: 0,
-              endSeconds: 185,
-              writtenAlternative:
-                "Visual Summary: 1. Define the real human problem first → 2. Prepare by checking who is affected → 3. Try a simple fix → 4. Reflect on whether it helped.",
-              creatorName: "Code.org",
-            },
+            videoConfig: null,
             simpleAsk: {
-              question:
-                "Quick Check-In: Before inventing a tool or app, what is the very first thing you should describe?",
+              question: "What should you find out first?",
               options: [
                 {
                   id: "sa-1-1-a",
-                  text: "Who is struggling and what is causing the mix-up in real life.",
-                  feedback:
-                    "Yes! Naming the person and the real cause keeps you focused on what truly helps.",
-                  isHelpful: true,
+                  text: "Who is stuck, and why.",
+                  feedback: "Yes! Start with the person and the cause.",
+                  isHelpful: true
                 },
                 {
                   id: "sa-1-1-b",
-                  text: "Which programming language or phone screen color to use.",
-                  feedback:
-                    "Hold off on screens until you understand who is struggling and why!",
-                  isHelpful: false,
-                },
+                  text: "What colour the app should be.",
+                  feedback: "Not yet. First find out who is stuck.",
+                  isHelpful: false
+                }
               ],
-              encouragement:
-                "You're already thinking like a real problem solver—noticing people first!",
-              bonusExample:
-                "Extra Example from Byto: At the school cafeteria, kids kept dropping spoons because the tray bin was too high for 2nd graders. The real problem wasn't 'kids need a Spoon App'—it was 'the bin is too tall to reach!' Lowering the bin onto a small table solved it in 2 minutes.",
+              encouragement: "You noticed the person first!",
+              bonusExample: "Little kids kept dropping spoons because the bin was too high. A lower table fixed it."
             },
             reflectionPrompt:
               "Think about your morning routine at home or school. What is one small thing that often confuses people or slows them down, and who does it affect?",
@@ -232,10 +198,9 @@ export const SEED_COURSES: CourseRecord[] = [
               "Simple fixes can save everyone time",
             ],
             storyboardImagePath: "/lessons/l1-1-story.png",
-            nextStepNote:
-              "Next up: Once you notice a problem, how do you find out what people really need? In Lesson 2, we will learn how to ask helpful questions before building.",
+            nextStepNote: "Next: ask people what they need.",
             requiresExercise: true,
-            requiresReflection: true,
+            requiresReflection: false,
             status: "published",
             version: 1,
             createdAt: NOW,
@@ -244,43 +209,36 @@ export const SEED_COURSES: CourseRecord[] = [
               id: "ex-notice-problems",
               lessonId: "lesson-notice-problems",
               type: "multiple_choice",
-              title: "Spot the Real Problem Statement",
-              instructions:
-                "Samir's team wants to write down the water bottle problem clearly before brainstorming solutions. Which statement describes the real problem best?",
-              hint: "Look for the choice that explains who is struggling and why—without forcing a specific app or gadget.",
+              title: "Spot the real problem",
+              instructions: "Pick the sentence that says who is stuck and why.",
+              hint: "Which one does not jump to a gadget?",
               config: {
-                question:
-                  "Which sentence is the clearest problem statement for Samir and Coach Lin?",
-                scenario:
-                  "Remember: A good problem statement explains who needs help and why, leaving room for many possible ideas.",
+                question: "What is the real problem for Samir?",
+                scenario: "",
                 options: [
                   {
                     id: "opt-1",
-                    text: "Students need a 50-screen mobile app with QR codes on every water bottle.",
-                    feedback:
-                      "Not quite! This jumps straight to a complicated app idea—and younger kids at sports practice might not even carry phones.",
-                    isCorrect: false,
+                    text: "Students need a big phone app for every bottle.",
+                    feedback: "Not quite. That jumps to a complicated app.",
+                    isCorrect: false
                   },
                   {
                     id: "opt-2",
-                    text: "Students and coaches waste time and lose water bottles because many bottles look identical and paper labels wash off.",
-                    feedback:
-                      "Spot on! This clearly explains WHO is affected (students and coaches) and WHY it happens (identical bottles and labels that wash off).",
-                    isCorrect: true,
+                    text: "Students lose bottles because many look the same.",
+                    feedback: "Spot on! It says who is stuck and why.",
+                    isCorrect: true
                   },
                   {
                     id: "opt-3",
-                    text: "Students should not be allowed to bring blue water bottles to school anymore.",
-                    feedback:
-                      "That is a strict rule rather than a description of the problem, and it would frustrate families who already own blue bottles.",
-                    isCorrect: false,
-                  },
-                ],
+                    text: "Nobody may bring a blue bottle to school.",
+                    feedback: "That is a new rule, not the problem.",
+                    isCorrect: false
+                  }
+                ]
               },
-              explanationOnComplete:
-                "Great thinking! By describing who is affected and why the mix-up happens, you keep your mind open to simple, practical solutions.",
+              explanationOnComplete: "You said who is stuck and why. Now many ideas can help.",
               badgeIdOnComplete: "badge-problem-spotter",
-              updatedAt: NOW,
+              updatedAt: NOW
             },
           },
 
@@ -291,74 +249,42 @@ export const SEED_COURSES: CourseRecord[] = [
             courseId: "course-problem-solver",
             slug: "ask-before-you-build",
             title: "Ask before you build",
-            summary:
-              "Discover how observing and asking friendly questions helps you understand people's real needs.",
-            estimatedMinutes: 7,
+            summary: "Watch and ask before you make anything.",
+            estimatedMinutes: 6,
             isSample: false,
             orderIndex: 2,
-            learningGoal:
-              "Put user research steps in a helpful order so you understand people before sketching or coding.",
-            realLifeProblem:
-              "Noor wants to help her 8-year-old brother Zayd remember which books and folders to pack in his school backpack each evening. She is excited to make a checklist for him, but her first version has tiny text and 20 checkboxes—and Zayd ignores it.",
+            learningGoal: "Understand people before you draw or build.",
+            realLifeProblem: "Noor makes a checklist with 20 tiny boxes to help Zayd pack his bag. Zayd ignores it.",
             problemCharacter: "Noor (Age 12) & Zayd (Age 8)",
             explanationBlocks: [
               {
                 id: "b-1-2-a",
-                heading: "Step 2 of the Learning Loop: Understand the people",
-                body: "Noor guessed what her 8-year-old brother Zayd needed while sitting alone at her desk. Watching how someone actually does a task reveals what feels tricky!",
+                heading: "Watch first, then make",
+                body: "Noor guessed what Zayd needed. Watching him showed the tricky part.",
                 loopStage: "understand",
-                exampleBox:
-                  "Instead of asking: 'Do you like my 20-row checklist?'\nTry asking: 'Can you show me how you pack your bag right now? Which item is hardest to remember?'",
-                bytoTip:
-                  "People are experts on their own daily struggles. Watching and listening for 3 minutes saves hours of fixing later!",
-              },
-              {
-                id: "b-1-2-b",
-                heading: "Order matters: Listen first, build second",
-                body: "By watching Zayd pack, Noor discovered he only forgets 2 items all week. A 2-picture door reminder works way better than a 20-row chart!",
-                loopStage: "design",
-                exampleBox:
-                  "Guessing alone: 20 tiny text checkboxes Zayd ignores after dinner.\nListening first: 2 big picture icons (Tuesday Book + Thursday Art Smock) right by the door.",
-              },
+                exampleBox: "Guessing: 20 tiny checkboxes.\nWatching: 2 big pictures by the door.",
+                bytoTip: "People know their own struggles best. Watch and listen."
+              }
             ],
-            videoConfig: {
-              localVideoPath: "/video/l1-2-ask.mp4",
-              posterImagePath: "/lessons/l1-2-story.png",
-              youtubeUrl: "https://www.youtube.com/watch?v=R9K1Vv22YwE",
-              title: "Visual Video: Observing & Asking Before Building (Code.org)",
-              description:
-                "See how watching and asking friendly questions turns a complicated guess into a simple, helpful idea.",
-              language: "en",
-              ageSuitability: "8-14",
-              startSeconds: 45,
-              endSeconds: 185,
-              writtenAlternative:
-                "Visual Summary: Watch how the person currently does the task → Ask open questions → Notice the 1 or 2 real pain points → Sketch a focused solution.",
-              creatorName: "Code.org",
-            },
+            videoConfig: null,
             simpleAsk: {
-              question:
-                "Quick Check-In: Why did Noor's 2-icon door reminder help Zayd much more than her 20-row checklist?",
+              question: "Why did 2 pictures work better than 20 boxes?",
               options: [
                 {
                   id: "sa-1-2-a",
-                  text: "Because she watched and asked Zayd first, discovering he only forgets 2 specific items.",
-                  feedback:
-                    "Spot on! Listening first helped Noor design something simple that Zayd actually uses.",
-                  isHelpful: true,
+                  text: "Noor watched Zayd and found what he forgets.",
+                  feedback: "Yes! Watching first showed what he needs.",
+                  isHelpful: true
                 },
                 {
                   id: "sa-1-2-b",
-                  text: "Because 8-year-olds never like checklists of any kind.",
-                  feedback:
-                    "Kids love helpful reminders when they are simple and match what they actually need!",
-                  isHelpful: false,
-                },
+                  text: "Kids never like lists.",
+                  feedback: "Lists can help when they fit what you need.",
+                  isHelpful: false
+                }
               ],
-              encouragement:
-                "Asking one friendly question before building saves hours of guesswork!",
-              bonusExample:
-                "Extra Example from Byto: A student wanted to make a 10-page Homework Tracker for her grandma's gardening club. When she asked her grandma first, she learned the club only wanted a big-print calendar of watering days!",
+              encouragement: "One good question saves lots of guessing!",
+              bonusExample: "Grandma's garden club did not need an app. A big watering calendar was enough."
             },
             reflectionPrompt:
               "If you wanted to help a classmate or family member stay organized, what is one friendly question you would ask them before making anything?",
@@ -369,10 +295,9 @@ export const SEED_COURSES: CourseRecord[] = [
               "Watching people helps me spot real needs",
             ],
             storyboardImagePath: "/lessons/l1-2-story.png",
-            nextStepNote:
-              "Next up: Now that we know how to listen to people, let's practice deciding whether a problem needs code, a redesign, or a simple everyday fix!",
+            nextStepNote: "Next path: Design for People.",
             requiresExercise: true,
-            requiresReflection: true,
+            requiresReflection: false,
             status: "published",
             version: 1,
             createdAt: NOW,
@@ -381,48 +306,41 @@ export const SEED_COURSES: CourseRecord[] = [
               id: "ex-ask-before-build",
               lessonId: "lesson-ask-before-build",
               type: "order_steps",
-              title: "Put Noor's Problem-Solving Steps in Order",
-              instructions:
-                "Use the Move Up and Move Down buttons (with mouse or keyboard) to arrange Noor's 4 steps from first to last.",
-              hint: "Start by noticing the struggle, then talk with Zayd, then sketch a small idea, and finally test it with him.",
+              title: "Order Matters",
+              instructions: "Drag the cards into a helpful order.",
+              hint: "Notice first. Test last.",
               config: {
-                scenario:
-                  "Help Noor follow the Byto Learning Loop so Zayd gets a backpack helper he actually enjoys using.",
+                scenario: "Help Noor make a bag reminder for Zayd.",
                 steps: [
                   {
                     id: "step-notice",
-                    text: "Notice that Zayd often forgets his library book or art smock in the morning rush.",
+                    text: "Notice that Zayd forgets things",
                     correctPosition: 0,
-                    whyPosition:
-                      "First, we notice the real-life problem happening.",
+                    whyPosition: "Start by noticing the problem."
                   },
                   {
                     id: "step-ask",
-                    text: "Watch Zayd pack his bag and ask him which items feel hardest to remember.",
+                    text: "Watch him pack and ask what is tricky",
                     correctPosition: 1,
-                    whyPosition:
-                      "Second, we understand the person before inventing a solution.",
+                    whyPosition: "Understand him before you make anything."
                   },
                   {
                     id: "step-sketch",
-                    text: "Design a simple 2-icon reminder card for Tuesday Library and Thursday Art.",
+                    text: "Draw a 2-picture reminder",
                     correctPosition: 2,
-                    whyPosition:
-                      "Third, we design a small, focused idea based on what we learned.",
+                    whyPosition: "Make a small idea from what you learned."
                   },
                   {
                     id: "step-test",
-                    text: "Try the reminder card by the door for one week and ask Zayd if anything is still unclear.",
+                    text: "Try it by the door and fix it",
                     correctPosition: 3,
-                    whyPosition:
-                      "Fourth, we test our idea in real life and improve it.",
-                  },
-                ],
+                    whyPosition: "Testing comes after you have something to try."
+                  }
+                ]
               },
-              explanationOnComplete:
-                "Wonderful order! Notice → Understand → Design → Test ensures you build something Zayd truly finds helpful.",
+              explanationOnComplete: "Notice, ask, draw, test. That is how makers help.",
               badgeIdOnComplete: "badge-thoughtful-listener",
-              updatedAt: NOW,
+              updatedAt: NOW
             },
           },
 
@@ -434,7 +352,7 @@ export const SEED_COURSES: CourseRecord[] = [
             slug: "choose-a-useful-solution",
             title: "Choose a useful solution",
             summary:
-              "Learn why the best solution isn't always a new app—sometimes improving an existing setup is smarter.",
+              "Learn why the best solution isn't always a new app, sometimes improving an existing setup is smarter.",
             estimatedMinutes: 7,
             isSample: false,
             orderIndex: 3,
@@ -452,7 +370,7 @@ export const SEED_COURSES: CourseRecord[] = [
                 exampleBox:
                   "Confusing environment match: Asking 20 kids with gluey fingers to unlock a shared tablet screen.\nHelpful environment match: Big washable picture-and-word labels directly on the 6 drawer fronts.",
                 bytoTip:
-                  "Sometimes the smartest engineering decision is NOT building an app at all—or simply improving something that already exists!",
+                  "Sometimes the smartest engineering decision is NOT building an app at all, or simply improving something that already exists!",
               },
               {
                 id: "b-1-3-b",
@@ -500,7 +418,7 @@ export const SEED_COURSES: CourseRecord[] = [
               encouragement:
                 "You've mastered Path 1: choosing solutions that truly fit people's real lives!",
               bonusExample:
-                "Extra Example from Byto: In kitchens, chefs use a loud bell or wall timer you can tap with your elbow when your hands are covered in bread dough—instead of unlocking a phone screen!",
+                "Extra Example from Byto: In kitchens, chefs use a loud bell or wall timer you can tap with your elbow when your hands are covered in bread dough, instead of unlocking a phone screen!",
             },
             reflectionPrompt:
               "Describe a time when a simple physical label, sign, or checklist worked better than using a computer or phone screen. Why did it work so well?",
@@ -515,7 +433,7 @@ export const SEED_COURSES: CourseRecord[] = [
               "Congratulations on finishing Path 1: Think Like a Problem Solver! Next, explore Path 2: Design for People to learn how Human–Computer Interaction (HCI) works.",
             requiresExercise: true,
             requiresReflection: true,
-            status: "published",
+            status: "draft",
             version: 1,
             createdAt: NOW,
             updatedAt: NOW,
@@ -590,7 +508,7 @@ export const SEED_COURSES: CourseRecord[] = [
                 ],
               },
               explanationOnComplete:
-                "You nailed one of the biggest secrets in technology: always match the solution to the person's real environment—even when that means improving a physical label instead of making an app!",
+                "You nailed one of the biggest secrets in technology: always match the solution to the person's real environment, even when that means improving a physical label instead of making an app!",
               badgeIdOnComplete: "badge-wise-decision-maker",
               updatedAt: NOW,
             },
@@ -607,23 +525,20 @@ export const SEED_COURSES: CourseRecord[] = [
     id: "course-design-for-people",
     slug: "design-for-people",
     title: "Design for People",
-    purpose:
-      "Learn Human–Computer Interaction (HCI)—how people see, understand, and use technology—so your buttons, labels, and tools feel friendly and clear.",
-    description:
-      "Why are some doors and apps easy to use right away, while others make us press the wrong button? In this path, you will explore Human–Computer Interaction (HCI), fix confusing interfaces, and build and test a classroom helper mini-project.",
+    purpose: "Be an App Designer: make screens people understand right away.",
+    description: "App Designers look at how real people use and understand technology.",
     topic: "HCI & Design",
     ageBand: "8-14",
     difficulty: "Beginner",
-    estimatedMinutes: 25,
+    estimatedMinutes: 12,
     prerequisitesText:
       "Recommended after 'Think Like a Problem Solver', or jump right in!",
     prerequisiteCourseId: "course-problem-solver",
     learningOutcomes: [
-      "Explain Human–Computer Interaction (HCI) in everyday words as how people understand and use technology.",
-      "Spot confusing buttons and instructions and rewrite them clearly.",
-      "Complete a guided mini-project by designing, testing, and improving a Classroom Task Board.",
+      "Watch how real people use a screen.",
+      "Give clear clues, words and feedback."
     ],
-    certificateTitle: "Certified Young HCI & Interface Designer",
+    certificateTitle: "Certified App Designer",
     coverImage: "/byto pointing.png",
     orderIndex: 2,
     status: "published",
@@ -633,9 +548,8 @@ export const SEED_COURSES: CourseRecord[] = [
       {
         id: "mod-hci-1",
         courseId: "course-design-for-people",
-        title: "Module 1: Clear & Friendly Interfaces",
-        summary:
-          "Understand how humans and computers communicate clearly, and complete your first guided HCI mini-project.",
+        title: "Module 1: Friendly Screens",
+        summary: "Design clear screens, then test them.",
         orderIndex: 1,
         status: "published",
         createdAt: NOW,
@@ -647,36 +561,29 @@ export const SEED_COURSES: CourseRecord[] = [
             moduleId: "mod-hci-1",
             courseId: "course-design-for-people",
             slug: "what-is-hci",
-            title: "What is HCI?",
-            summary:
-              "Explore Human–Computer Interaction: how people use and understand technology in everyday life.",
-            estimatedMinutes: 7,
+            title: "Meet the App Designer",
+            summary: "See how real people use and understand technology.",
+            estimatedMinutes: 6,
             isSample: false,
             orderIndex: 1,
-            learningGoal:
-              "Understand what Human–Computer Interaction (HCI) means and match three core HCI ideas—Clues, Feedback, and Clear Words—to everyday examples.",
-            realLifeProblem:
-              "Tariq walked up to the new digital kiosk at the neighborhood library to return his comic book. The screen was completely blank with no buttons showing, so he thought it was broken. Actually, you had to tap the dark glass to wake it up—and after he scanned his book, the screen made no sound or message, so he didn't know if his book was returned!",
+            learningGoal: "Use clues, clear words and feedback to help someone.",
+            realLifeProblem: "Tariq tries to return a comic at the library screen. It looks switched off, and says nothing after he scans.",
             problemCharacter: "Tariq (Age 9)",
             explanationBlocks: [
               {
                 id: "b-2-1-a",
-                heading: "What does HCI mean?",
-                body: "HCI stands for Human–Computer Interaction: how people (Humans) and technology (Computers) talk to each other and work together!",
+                heading: "What does an App Designer do?",
+                body: "Great designers look at how real people use and understand technology. Then they make it easier.",
                 loopStage: "understand",
-                exampleBox:
-                  "Confusing kiosk: Blank dark screen with zero clues or sound after scanning a book.\nFriendly HCI kiosk: Glowing 'Tap Here to Start' button + green 'Book Returned!' checkmark chime.",
-                bytoTip:
-                  "If a person gets confused by a screen, it is NEVER the person's fault—it means the design needs clearer clues!",
+                exampleBox: "Confusing: A dark screen with no words.\nFriendly: 'Tap here', then 'Book returned!'",
+                bytoTip: "If someone gets stuck, fix the screen. It is not their fault."
               },
               {
                 id: "b-2-1-b",
-                heading: "Three friendly rules of good HCI",
-                body: "Every clear screen uses three visual helpers so people feel confident from start to finish:",
-                loopStage: "design",
-                exampleBox:
-                  "1. Visual Clues: Show where to start ('Tap Here to Return Book').\n2. Helpful Feedback: Confirm it worked ('Success! 1 Comic Book Returned').\n3. Everyday Words: Say 'Print Receipt' instead of 'EXEC_THERMAL_LOG_04'.",
-              },
+                heading: "Three helpers",
+                body: "A clue shows where to start. Clear words say what to do. Feedback says it worked.",
+                loopStage: "design"
+              }
             ],
             videoConfig: {
               localVideoPath: "/video/l2-1-hci.mp4",
@@ -694,28 +601,23 @@ export const SEED_COURSES: CourseRecord[] = [
               creatorName: "CrashCourse Computer Science",
             },
             simpleAsk: {
-              question:
-                "Quick Check-In: When Tariq scanned his library book and nothing happened on screen, which HCI rule was missing?",
+              question: "Tariq scanned his book and nothing happened. What was missing?",
               options: [
                 {
                   id: "sa-2-1-a",
-                  text: "Helpful Feedback (a sound or green message confirming the book was returned).",
-                  feedback:
-                    "Spot on! Feedback reassures the person that their action worked.",
-                  isHelpful: true,
+                  text: "Feedback that says it worked.",
+                  feedback: "Spot on! Feedback tells you it worked.",
+                  isHelpful: true
                 },
                 {
                   id: "sa-2-1-b",
-                  text: "A faster computer processor inside the kiosk.",
-                  feedback:
-                    "Even a fast computer confuses people if it doesn't show Helpful Feedback on screen!",
-                  isHelpful: false,
-                },
+                  text: "A faster computer.",
+                  feedback: "A fast computer still has to tell you what happened.",
+                  isHelpful: false
+                }
               ],
-              encouragement:
-                "Remember: if a screen confuses someone, it's a design puzzle we can fix!",
-              bonusExample:
-                "Extra Example from Byto: Have you ever pressed an elevator button that didn't light up, so you pressed it 5 more times? That glowing light on the button is HCI Feedback saying 'I heard you, the elevator is on its way!'",
+              encouragement: "You think like an App Designer!",
+              bonusExample: "A lift button that lights up is feedback. It says: I heard you!"
             },
             reflectionPrompt:
               "Think of a microwave, game, website, or door that confused you or someone in your family recently. What clue or feedback was missing?",
@@ -725,11 +627,10 @@ export const SEED_COURSES: CourseRecord[] = [
               "Instant Feedback tells people it worked",
               "Everyday words beat computer jargon",
             ],
-            conceptImagePath: "/lessons/l2-1-concept.png",
-            nextStepNote:
-              "Next up: Let's become interface detectives and spot the confusing parts of a screen in Lesson 2!",
+            conceptImagePath: "",
+            nextStepNote: "Next: test an idea and make it better.",
             requiresExercise: true,
-            requiresReflection: true,
+            requiresReflection: false,
             status: "published",
             version: 1,
             createdAt: NOW,
@@ -738,45 +639,37 @@ export const SEED_COURSES: CourseRecord[] = [
               id: "ex-what-is-hci",
               lessonId: "lesson-what-is-hci",
               type: "match_concepts",
-              title: "Match the HCI Idea to Helping Tariq",
-              instructions:
-                "Match each HCI idea on the left with the real-life library kiosk improvement on the right.",
-              hint: "Think about what helps Tariq BEFORE he taps (Visual Clue), AFTER he scans (Helpful Feedback), and WHILE he reads (Everyday Words).",
+              title: "Fix the library screen",
+              instructions: "Match each helper to what it looks like.",
+              hint: "Before, during or after the scan?",
               config: {
-                prompt:
-                  "Connect each HCI concept to how it fixes the confusing library kiosk:",
+                prompt: "Which fix is which?",
                 pairs: [
                   {
                     id: "pair-clue",
-                    concept: "Visual Clue (Signifier)",
-                    example:
-                      "A bright button on the screen that says 'Tap Screen to Return a Book'",
-                    explanation:
-                      "A visual clue shows Tariq where to start so the screen doesn't look turned off.",
+                    concept: "Clue",
+                    example: "A big button: Tap to return",
+                    explanation: "It shows where to start."
                   },
                   {
                     id: "pair-feedback",
-                    concept: "Helpful Feedback",
-                    example:
-                      "A friendly chime and green message saying 'Success! 1 Comic Book Returned'",
-                    explanation:
-                      "Feedback reassures Tariq that the computer heard his scan.",
+                    concept: "Feedback",
+                    example: "A chime and Book returned!",
+                    explanation: "It says the scan worked."
                   },
                   {
                     id: "pair-words",
-                    concept: "Everyday Words",
-                    example:
-                      "Writing 'Print Receipt' instead of 'EXEC_THERMAL_LOG_04'",
-                    explanation:
-                      "Everyday words let anyone understand choices without guessing secret codes.",
-                  },
-                ],
+                    concept: "Clear words",
+                    example: "Print receipt, not EXEC_LOG_04",
+                    explanation: "Anyone can read it."
+                  }
+                ]
               },
-              explanationOnComplete:
-                "Awesome matching! Visual clues, helpful feedback, and everyday words are the foundation of great Human–Computer Interaction.",
+              explanationOnComplete: "Clues, clear words and feedback make screens friendly.",
               badgeIdOnComplete: "badge-hci-explorer",
-              updatedAt: NOW,
+              updatedAt: NOW
             },
+            storyboardImagePath: "/lessons/l2-1-concept.png",
           },
 
           // LESSON 2.2
@@ -805,7 +698,7 @@ export const SEED_COURSES: CourseRecord[] = [
                 exampleBox:
                   "Confusing popup: 'Discard unsaved modifications?' [ OK ] [ Cancel ]\nClear, friendly popup: 'Save your story before closing?' [ Save My Story ] [ Keep Writing ]",
                 bytoTip:
-                  "A great button label tells you what will happen the moment you click it—using 2 or 3 clear action words!",
+                  "A great button label tells you what will happen the moment you click it, using 2 or 3 clear action words!",
               },
               {
                 id: "b-2-2-b",
@@ -865,10 +758,10 @@ export const SEED_COURSES: CourseRecord[] = [
             ],
             conceptImagePath: "/lessons/l2-2-concept.png",
             nextStepNote:
-              "Next up: In Lesson 3, you will complete your first Guided Mini-Project—designing and testing a clearer Classroom Task Checklist!",
+              "Next up: In Lesson 3, you will complete your first Guided Mini-Project, designing and testing a clearer Classroom Task Checklist!",
             requiresExercise: true,
             requiresReflection: true,
-            status: "published",
+            status: "draft",
             version: 1,
             createdAt: NOW,
             updatedAt: NOW,
@@ -878,8 +771,8 @@ export const SEED_COURSES: CourseRecord[] = [
               type: "spot_confusion",
               title: "Find the Confusing Part of the Club Sign-Up Screen",
               instructions:
-                "Inspect the 4 parts of the School Robotics Club sign-up card below. Select the part that is confusing for students and parents.",
-              hint: "Look closely at the bottom action buttons—which one uses vague words that don't explain what happens next?",
+                "Inspect the 4 parts of the School Robotics Club sign-up card below. Select the part that is confusing for students.",
+              hint: "Look closely at the bottom action buttons, which one uses vague words that don't explain what happens next?",
               config: {
                 scenario:
                   "A student filled out their name and grade to join the Friday Robotics Club. Which part of this card is confusing?",
@@ -910,7 +803,7 @@ export const SEED_COURSES: CourseRecord[] = [
                     label: "Part 3: Helpful Note",
                     elementType: "notice",
                     displayContent:
-                      "No robot kit needed—we share classroom kits!",
+                      "No robot kit needed, we share classroom kits!",
                     isConfusing: false,
                     feedback:
                       "This note is super helpful and welcoming for beginners.",
@@ -942,75 +835,43 @@ export const SEED_COURSES: CourseRecord[] = [
             moduleId: "mod-hci-1",
             courseId: "course-design-for-people",
             slug: "test-an-idea-and-improve-it",
-            title: "Test an idea and improve it (Mini-Project)",
-            summary:
-              "Guided Mini-Project: Design, test, and improve a clearer Classroom Task Checklist for your class.",
-            estimatedMinutes: 10,
+            title: "Test it and make it better",
+            summary: "Watch a friend try your idea, then fix what confused them.",
+            estimatedMinutes: 6,
             isSample: false,
-            orderIndex: 3,
-            learningGoal:
-              "Build a small prototype of a Classroom Task Checklist, test its labels against real student feedback, and improve the design.",
-            realLifeProblem:
-              "Every Friday afternoon, Room 4B has 4 classroom helper jobs before dismissal: watering the window plants, plugging in the 6 tablets, stacking the storybooks, and wiping the whiteboard. Right now, students crowd around a messy sticky note on the teacher's desk, and two kids often do the same job while the plants get forgotten!",
+            orderIndex: 2,
+            learningGoal: "Test a design and improve the part that confuses people.",
+            realLifeProblem: "In Room 4B two helpers water the same plants, because the job board does not show who is doing what.",
             problemCharacter: "Room 4B Helpers",
             explanationBlocks: [
               {
                 id: "b-2-3-a",
-                heading: "Steps 4 & 5: Build something small → Test and improve",
-                body: "First, build a small prototype of Room 4B's Classroom Task Board. Then watch two classmates try it and see where they pause!",
-                loopStage: "build",
-                exampleBox:
-                  "Draft 1 confusion: 'Botanical Hydration #01' with no status badge → Two kids water the plants twice!\nTested improvement: '🪴 Water 3 Window Plants' + green badge 'Done by Maya at 3:04 PM'.",
-                bytoTip:
-                  "Testing early is a superpower! Every time someone spots something confusing in your draft, your design gets stronger.",
-              },
-              {
-                id: "b-2-3-b",
-                heading: "Your Guided Mini-Project",
-                body: "In the interactive lab below, watch the live Room 4B Task Card transform as you pick clearer labels and check off your 3 usability test steps.",
+                heading: "Test the design, not the person",
+                body: "Watch a friend try it. Where they pause, make it clearer.",
                 loopStage: "test",
-                exampleBox:
-                  "1. Pick clear everyday task titles.\n2. Choose action buttons that prevent double-claiming.\n3. Show green completion feedback so the whole class knows it's done!",
-              },
+                exampleBox: "Before: 'Plant task number 1'\nAfter: 'Water the plants. Maya is on it.'",
+                bytoTip: "A pause is a clue. Say thank you and fix that spot."
+              }
             ],
-            videoConfig: {
-              localVideoPath: "/video/l2-3-test.mp4",
-              posterImagePath: "/lessons/l2-3-story.png",
-              youtubeUrl: "https://www.youtube.com/watch?v=R9K1Vv22YwE",
-              title: "Visual Video: Prototyping, Testing & Improving Ideas (Code.org)",
-              description:
-                "Watch how testing a quick prototype with friends reveals simple improvements right away.",
-              language: "en",
-              ageSuitability: "8-14",
-              startSeconds: 95,
-              endSeconds: 185,
-              writtenAlternative:
-                "Visual Summary: Build a small draft → Watch a friend try it without interrupting → Improve the exact label or button where they paused.",
-              creatorName: "Code.org",
-            },
+            videoConfig: null,
             simpleAsk: {
-              question:
-                "Quick Check-In: When you watch a friend test your prototype and they pause in confusion, what should you do?",
+              question: "Your friend gets stuck while testing. What do you do?",
               options: [
                 {
                   id: "sa-2-3-a",
-                  text: "Thank them! Their pause shows you the exact label or button to make clearer.",
-                  feedback:
-                    "Awesome! Every moment of confusion during a test makes your final design stronger.",
-                  isHelpful: true,
+                  text: "Thank them and make that part clearer.",
+                  feedback: "Yes! Their pause shows what to fix.",
+                  isHelpful: true
                 },
                 {
                   id: "sa-2-3-b",
-                  text: "Tell them they are using it wrong.",
-                  feedback:
-                    "Remember Byto's rule: we test the design, never the person!",
-                  isHelpful: false,
-                },
+                  text: "Tell them they are doing it wrong.",
+                  feedback: "Remember: we test the design, never the person.",
+                  isHelpful: false
+                }
               ],
-              encouragement:
-                "You just completed your HCI Mini-Project like a true user experience designer!",
-              bonusExample:
-                "Extra Example from Byto: Game designers watch players try new levels without giving hints. If players walk past a secret door, the designer adds a glowing torch next to it as a Visual Clue!",
+              encouragement: "You test like an App Designer!",
+              bonusExample: "Game makers watch players. If everyone misses a door, they add a light."
             },
             reflectionPrompt:
               "In your Classroom Task Board mini-project, what did you change so two students wouldn't accidentally do the same job at the same time?",
@@ -1021,10 +882,9 @@ export const SEED_COURSES: CourseRecord[] = [
               "A friend's pause shows what to improve next",
             ],
             storyboardImagePath: "/lessons/l2-3-story.png",
-            nextStepNote:
-              "Fantastic job completing Path 2 and your Classroom Task Board Mini-Project! Ready to bring your checklist to life with code? Head to Path 3: Start Coding!",
+            nextStepNote: "Next path: Start Coding.",
             requiresExercise: true,
-            requiresReflection: true,
+            requiresReflection: false,
             status: "published",
             version: 1,
             createdAt: NOW,
@@ -1032,104 +892,42 @@ export const SEED_COURSES: CourseRecord[] = [
             exercise: {
               id: "ex-test-and-improve",
               lessonId: "lesson-test-and-improve",
-              type: "mini_project",
-              title: "Mini-Project: Room 4B Classroom Task Checklist",
-              instructions:
-                "Complete all 3 design decisions for the Classroom Task Board and check off each step of your creator checklist.",
-              hint: "Choose the clearest everyday labels and feedback messages so any student in Room 4B knows which tasks are still open.",
+              type: "order_steps",
+              title: "Check Your Design",
+              instructions: "Drag the cards to test the job board in order.",
+              hint: "You need a draft before anyone can try it.",
               config: {
-                projectTitle: "Room 4B Friday Helper Checklist",
-                scenario:
-                  "Design a calm, clear task board so 4 classroom jobs get done smoothly without confusion.",
-                whoNeedsIt:
-                  "Room 4B students (ages 8–11) during Friday 3:00 PM cleanup.",
-                checklistTasks: [
+                scenario: "Room 4B needs a clear job board.",
+                steps: [
                   {
-                    id: "mp-step-1",
-                    label: "1. Check who uses the board and when",
-                    detail:
-                      "Confirmed that students check the board during Friday cleanup and need big, readable task cards.",
+                    id: "check-draft",
+                    text: "Make a quick draft of the board",
+                    correctPosition: 0,
+                    whyPosition: "There has to be something to try."
                   },
                   {
-                    id: "mp-step-2",
-                    label: "2. Choose clear action labels & status feedback",
-                    detail:
-                      "Selected clear labels for each part of the task card below.",
+                    id: "check-try",
+                    text: "Ask a classmate to try it",
+                    correctPosition: 1,
+                    whyPosition: "A real person tries your draft."
                   },
                   {
-                    id: "mp-step-3",
-                    label: "3. Test with a classmate's scenario",
-                    detail:
-                      "Verified that when Maya claims 'Water the Plants', the card clearly shows 'Maya is doing this now' so nobody double-waters.",
-                  },
-                ],
-                designChoices: [
-                  {
-                    id: "choice-task-label",
-                    areaLabel: "1. Task Card Title",
-                    options: [
-                      {
-                        id: "tl-vague",
-                        text: "Botanical Hydration Task #01",
-                        isClear: false,
-                        feedback:
-                          "Too complicated! Younger students won't know that 'Botanical Hydration' means watering plants.",
-                      },
-                      {
-                        id: "tl-clear",
-                        text: "🪴 Water the 3 Window Plants (1 cup each)",
-                        isClear: true,
-                        feedback:
-                          "Super clear! It names the exact job and how much water to use.",
-                      },
-                    ],
+                    id: "check-notice",
+                    text: "Notice where they pause",
+                    correctPosition: 2,
+                    whyPosition: "You watch while they try."
                   },
                   {
-                    id: "choice-button-label",
-                    areaLabel: "2. Action Button Label",
-                    options: [
-                      {
-                        id: "bl-vague",
-                        text: "Execute / Toggle",
-                        isClear: false,
-                        feedback:
-                          "'Execute / Toggle' doesn't tell a student whether they are starting or finishing the job.",
-                      },
-                      {
-                        id: "bl-clear",
-                        text: "[Volunteer for Job] → then [Mark Done]",
-                        isClear: true,
-                        feedback:
-                          "Great HCI! Claiming the job first prevents two students from watering the plants twice.",
-                      },
-                    ],
-                  },
-                  {
-                    id: "choice-feedback-state",
-                    areaLabel: "3. Status Feedback After Completion",
-                    options: [
-                      {
-                        id: "fb-none",
-                        text: "Keep the card looking identical with no message",
-                        isClear: false,
-                        feedback:
-                          "Without feedback, the next student walking by will think the plants still need water!",
-                      },
-                      {
-                        id: "fb-clear",
-                        text: "Show green badge: 'Done by Maya at 3:04 PM'",
-                        isClear: true,
-                        feedback:
-                          "Clear feedback lets the whole class see that the plants are cared for.",
-                      },
-                    ],
-                  },
-                ],
+                    id: "check-fix",
+                    text: "Fix that part and try again",
+                    correctPosition: 3,
+                    whyPosition: "Fix what you noticed."
+                  }
+                ]
               },
-              explanationOnComplete:
-                "Mini-Project Complete! You designed and tested a clear, helpful Classroom Task Checklist that prevents double-watering and gives friendly feedback.",
+              explanationOnComplete: "Make, try, notice, fix. Great designs grow this way.",
               badgeIdOnComplete: "badge-thoughtful-tester",
-              updatedAt: NOW,
+              updatedAt: NOW
             },
           },
         ],
@@ -1144,21 +942,17 @@ export const SEED_COURSES: CourseRecord[] = [
     id: "course-start-coding",
     slug: "start-coding",
     title: "Start Coding",
-    purpose:
-      "Bring your helpful designs to life by giving a computer clear step-by-step instructions, repeating actions with loops, and making smart choices with conditions.",
-    description:
-      "Coding is how we give a computer clear instructions so it can help people. Using Byto's friendly instruction playground, you will program the Room 4B Classroom Helper you designed—learning sequences, loops, and if/else conditions!",
+    purpose: "Give a computer clear steps, then use a loop to repeat them.",
+    description: "Snap code blocks together and watch them run.",
     topic: "Coding",
     ageBand: "8-14",
     difficulty: "Guided",
-    estimatedMinutes: 25,
-    prerequisitesText:
-      "Works great after 'Design for People'—no prior coding required!",
+    estimatedMinutes: 12,
+    prerequisitesText: "No coding needed before you start.",
     prerequisiteCourseId: "course-design-for-people",
     learningOutcomes: [
-      "Arrange step-by-step coding commands in the exact sequence needed to solve a task.",
-      "Use repeat loops to avoid writing the same instruction over and over.",
-      "Use if/else conditions so your program responds helpfully to real-world situations.",
+      "Put code blocks in the right order.",
+      "Use a loop to repeat steps."
     ],
     certificateTitle: "Certified Junior Logic & Code Builder",
     coverImage: "/byto.png",
@@ -1171,8 +965,7 @@ export const SEED_COURSES: CourseRecord[] = [
         id: "mod-coding-1",
         courseId: "course-start-coding",
         title: "Module 1: Programming Helpful Tools",
-        summary:
-          "Use sequences, loops, and conditions in our safe instruction playground to program the Room 4B Classroom Checklist.",
+        summary: "Order your steps, then repeat them.",
         orderIndex: 1,
         status: "published",
         createdAt: NOW,
@@ -1185,35 +978,22 @@ export const SEED_COURSES: CourseRecord[] = [
             courseId: "course-start-coding",
             slug: "give-clear-step-by-step-instructions",
             title: "Give clear step-by-step instructions",
-            summary:
-              "Learn how a computer follows instructions in order—from top to bottom—to run our Classroom Task Board.",
-            estimatedMinutes: 8,
+            summary: "A computer does your steps from top to bottom.",
+            estimatedMinutes: 6,
             isSample: false,
             orderIndex: 1,
-            learningGoal:
-              "Create a working 4-step program sequence that opens the Classroom Task Board, displays the tasks, and shows a friendly welcome message.",
-            realLifeProblem:
-              "Room 4B's Friday Cleanup Board is ready to be programmed! However, computers don't guess what we mean—if we tell the computer to 'show the task list' before we 'load today's tasks', the screen shows an empty box and confuses the students.",
+            learningGoal: "Build a 4-block program in the right order.",
+            realLifeProblem: "The job board in Room 4B is blank. The computer tried to show the jobs before it loaded them.",
             problemCharacter: "Room 4B & Byto",
             explanationBlocks: [
               {
                 id: "b-3-1-a",
-                heading: "Computers follow your exact recipe",
-                body: "A computer program is a sequence of instructions that runs strictly from top to bottom. Put 'shoes' before 'socks', and a computer puts socks over sneakers!",
+                heading: "Computers follow your order",
+                body: "A program runs one step at a time, from top to bottom.",
                 loopStage: "build",
-                exampleBox:
-                  "Out-of-order bug: Run show_task_cards() BEFORE load_tasks() → Screen draws an empty blank board!\nCorrect top-to-bottom sequence: 1. load_tasks() → 2. show_task_cards() → 3. show_banner() → 4. enable_claim_buttons()",
-                bytoTip:
-                  "Always ask: What does the computer need to prepare FIRST so the person looking at the screen sees a helpful result?",
-              },
-              {
-                id: "b-3-1-b",
-                heading: "Connecting code to people",
-                body: "Good code isn't just for the computer—every step prepares a clear, welcoming screen for the students in Room 4B.",
-                loopStage: "test",
-                exampleBox:
-                  "1. Load data in memory → 2. Draw visual cards → 3. Show friendly welcome banner → 4. Activate buttons for helpers.",
-              },
+                exampleBox: "Wrong: Show the jobs, then load them. The board is empty.\nRight: Load the jobs, then show them.",
+                bytoTip: "Ask: what must be ready first?"
+              }
             ],
             videoConfig: {
               localVideoPath: "/video/l3-1-sequence.mp4",
@@ -1221,7 +1001,7 @@ export const SEED_COURSES: CourseRecord[] = [
               youtubeUrl: "https://www.youtube.com/watch?v=l26oaHV7D40",
               title: "Visual Video: Step-by-Step Algorithms & Sequences (Harvard CS50)",
               description:
-                "See why computers follow instructions literally from top to bottom—and what happens when a step is out of order!",
+                "See why computers follow instructions literally from top to bottom, and what happens when a step is out of order!",
               language: "en",
               ageSuitability: "8-14",
               startSeconds: 0,
@@ -1231,28 +1011,23 @@ export const SEED_COURSES: CourseRecord[] = [
               creatorName: "Harvard CS50",
             },
             simpleAsk: {
-              question:
-                "Quick Check-In: What happens if a program runs `show_task_cards()` BEFORE `load_tasks()`?",
+              question: "What happens if you show the jobs before loading them?",
               options: [
                 {
                   id: "sa-3-1-a",
-                  text: "The screen shows an empty board because the computer hasn't loaded the tasks yet.",
-                  feedback:
-                    "Spot on! Computers follow your sequence strictly from top to bottom.",
-                  isHelpful: true,
+                  text: "The board is empty.",
+                  feedback: "Spot on! The computer follows your order.",
+                  isHelpful: true
                 },
                 {
                   id: "sa-3-1-b",
-                  text: "The computer automatically guesses what you meant and swaps the lines.",
-                  feedback:
-                    "Computers never guess! They run line 1, then line 2, in exact order.",
-                  isHelpful: false,
-                },
+                  text: "The computer fixes the order for you.",
+                  feedback: "Computers never guess. They go top to bottom.",
+                  isHelpful: false
+                }
               ],
-              encouragement:
-                "You understand sequences—the first building block of every computer program!",
-              bonusExample:
-                "Extra Example from Byto: Think of making orange juice: 1. Cut orange, 2. Squeeze into cup, 3. Drink. If you put 'Squeeze' before 'Cut', you just squish a whole orange on the counter!",
+              encouragement: "You know sequences!",
+              bonusExample: "Orange juice works too: cut, squeeze, drink. Squeeze first and you get a mess!"
             },
             reflectionPrompt:
               "Why did our program need to load the tasks BEFORE displaying the cards on the screen for the students?",
@@ -1262,11 +1037,11 @@ export const SEED_COURSES: CourseRecord[] = [
               "Load the data first, then draw the screen",
               "Wrong order causes silly bugs!",
             ],
-            conceptImagePath: "/lessons/l3-1-concept.png",
-            nextStepNote:
-              "Next up: What if our program needs to remind all 4 table groups without writing the same command 4 times? Let's learn Loops in Lesson 2!",
+            storyboardImagePath: "/lessons/l3-1-concept.png",
+            conceptImagePath: "",
+            nextStepNote: "Next: repeat steps with a loop.",
             requiresExercise: true,
-            requiresReflection: true,
+            requiresReflection: false,
             status: "published",
             version: 1,
             createdAt: NOW,
@@ -1275,75 +1050,63 @@ export const SEED_COURSES: CourseRecord[] = [
               id: "ex-step-by-step-code",
               lessonId: "lesson-step-by-step-code",
               type: "coding_blocks",
-              title: "Code Playground: Start the Friday Task Board",
-              instructions:
-                "Arrange the 4 coding instruction blocks in the right order from top to bottom, then click 'Run Program' to test it!",
-              hint: "First load the tasks from memory, then show the cards on screen, then display the friendly title, and finally enable the buttons.",
+              title: "Start the job board",
+              instructions: "Drag the blocks into your program, then run it.",
+              hint: "Load first. Buttons last.",
               config: {
-                scenario:
-                  "Program the startup sequence for Room 4B's Friday Cleanup Checklist.",
-                goalDescription:
-                  "Load Friday's tasks, display the cards, show the friendly welcome banner, and enable the buttons in order.",
-                initialStateDescription:
-                  "Screen is currently blank. Tasks are stored in memory.",
+                scenario: "Wake up the job board.",
+                goalDescription: "Make the job board appear and work.",
+                initialStateDescription: "The screen is blank.",
                 availableBlocks: [
                   {
-                    id: "cmd-load",
-                    code: 'load_tasks("Friday Cleanup")',
-                    label: 'load_tasks("Friday Cleanup")',
-                    category: "command",
-                    effectDescription:
-                      "Loaded 4 tasks: Plants, Tablets, Books, Whiteboard.",
-                  },
-                  {
-                    id: "cmd-render",
-                    code: "show_task_cards()",
-                    label: "show_task_cards()",
-                    category: "command",
-                    effectDescription:
-                      "Displayed 4 large task cards on the board.",
-                  },
-                  {
                     id: "cmd-banner",
-                    code: 'show_banner("Pick 1 job to help Room 4B!")',
-                    label: 'show_banner("Pick 1 job to help Room 4B!")',
+                    code: "show welcome sign",
+                    label: "show welcome sign",
                     category: "command",
-                    effectDescription:
-                      'Header says: "Pick 1 job to help Room 4B!"',
+                    effectDescription: "The sign says: Pick 1 job!"
+                  },
+                  {
+                    id: "cmd-load",
+                    code: "load the jobs",
+                    label: "load the jobs",
+                    category: "command",
+                    effectDescription: "4 jobs are loaded."
                   },
                   {
                     id: "cmd-enable",
-                    code: "enable_claim_buttons()",
-                    label: "enable_claim_buttons()",
+                    code: "turn on buttons",
+                    label: "turn on buttons",
                     category: "command",
-                    effectDescription:
-                      "Activated [Volunteer for Job] buttons for students.",
+                    effectDescription: "The buttons work now."
                   },
+                  {
+                    id: "cmd-render",
+                    code: "show job cards",
+                    label: "show job cards",
+                    category: "command",
+                    effectDescription: "4 job cards appear."
+                  }
                 ],
                 correctSequenceIds: [
                   "cmd-load",
                   "cmd-render",
                   "cmd-banner",
-                  "cmd-enable",
+                  "cmd-enable"
                 ],
                 expectedOutputLines: [
-                  "Step 1: Loaded 4 tasks: Plants, Tablets, Books, Whiteboard.",
-                  "Step 2: Displayed 4 large task cards on the board.",
-                  'Step 3: Header says: "Pick 1 job to help Room 4B!"',
-                  "Step 4: Activated [Volunteer for Job] buttons for students.",
-                  "Success! Room 4B's Task Board is ready for cleanup time.",
+                  "1. Jobs loaded",
+                  "2. Job cards on screen",
+                  "3. Welcome sign: Pick 1 job!",
+                  "4. Buttons turned on"
                 ],
                 stepFeedback: {
-                  "cmd-render":
-                    "Hold on! If you run show_task_cards() before load_tasks(), the computer has no tasks to draw yet.",
-                  "cmd-enable":
-                    "Make sure the task cards and banner are already on screen before enabling the buttons at the end!",
-                },
+                  "cmd-render": "The cards have nothing to show yet. Load the jobs first.",
+                  "cmd-enable": "Turn the buttons on last, after everything is on screen."
+                }
               },
-              explanationOnComplete:
-                "Your program ran in the exact right order! Loading the data first and showing clear instructions makes the board work smoothly for Room 4B.",
+              explanationOnComplete: "Your steps ran in the right order.",
               badgeIdOnComplete: "badge-clear-instructions",
-              updatedAt: NOW,
+              updatedAt: NOW
             },
           },
 
@@ -1354,74 +1117,42 @@ export const SEED_COURSES: CourseRecord[] = [
             courseId: "course-start-coding",
             slug: "repeat-actions-with-loops",
             title: "Repeat actions with loops",
-            summary:
-              "Use a repeat loop to check all 4 classroom table groups cleanly without repeating code.",
-            estimatedMinutes: 8,
+            summary: "Write a step once and let the computer repeat it.",
+            estimatedMinutes: 6,
             isSample: false,
             orderIndex: 2,
-            learningGoal:
-              "Use a repeat loop block so the computer performs a helpful check for each table group in the classroom.",
-            realLifeProblem:
-              "Ms. Rivera has 4 table groups in Room 4B (Table 1, Table 2, Table 3, and Table 4). Before dismissal, each table needs a quick check: 'Are the markers capped and in the caddy?' Writing the same code 4 separate times (or 30 times for a whole school!) is messy and easy to mistype.",
+            learningGoal: "Use a loop to check all 4 tables.",
+            realLifeProblem: "4 tables need the same marker check. Writing it 4 times is slow and easy to get wrong.",
             problemCharacter: "Table Groups 1–4",
             explanationBlocks: [
               {
                 id: "b-3-2-a",
-                heading: "What is a loop?",
-                body: "A loop tells the computer: 'Repeat these instructions for each item.' Instead of copying the same block 4 times, wrap it once inside `repeat 4 times`!",
+                heading: "A loop repeats for you",
+                body: "Put steps inside a repeat block. They run again and again.",
                 loopStage: "build",
-                exampleBox:
-                  "Without a loop (repetitive): check_table(1); check_table(2); check_table(3); check_table(4);\nWith a clean loop: repeat 4 times { check_marker_caddy(table); show_status(table, 'Tidy!'); }",
-                bytoTip:
-                  "Loops keep your code short and visual—so if you update the message later, you only edit it in ONE place!",
-              },
-              {
-                id: "b-3-2-b",
-                heading: "Finish with a summary outside the loop",
-                body: "Steps inside the loop run 4 times (for Tables 1–4). The final announcement sits outside the loop so it runs once at the very end!",
-                loopStage: "test",
-                exampleBox:
-                  "1. Inside loop (runs 4x): Check Table 1, 2, 3, 4 & light up each green 'Tidy!' star.\n2. After loop (runs 1x): Announce 'All 4 tables are ready for dismissal!'",
-              },
+                exampleBox: "Without a loop: check, check, check, check.\nWith a loop: repeat 4 times: check.",
+                bytoTip: "Change a step once, and every round changes too."
+              }
             ],
-            videoConfig: {
-              localVideoPath: "/video/l3-2-loops.mp4",
-              posterImagePath: "/lessons/l3-2-concept.png",
-              youtubeUrl: "https://www.youtube.com/watch?v=mgooqyWMTxk",
-              title: "Visual Video: How Repeat & For Loops Work (Code.org)",
-              description:
-                "Watch how a repeat loop runs a block of instructions multiple times with zero copy-paste clutter.",
-              language: "en",
-              ageSuitability: "8-14",
-              startSeconds: 0,
-              endSeconds: 140,
-              writtenAlternative:
-                "Visual Summary: A loop wraps repeated actions inside a single block. Every round updates the counter (Table 1 → Table 2 → Table 3 → Table 4) until all tables are checked.",
-              creatorName: "Code.org",
-            },
+            videoConfig: null,
             simpleAsk: {
-              question:
-                "Quick Check-In: If your school has 20 classrooms and you want to check all 20 using a `for` loop (`for (let i = 0; i < 20; i++)`), how many times do you write `check_classroom()` inside the loop?",
+              question: "20 classrooms need a check. How many times do you write it inside the loop?",
               options: [
                 {
                   id: "sa-3-2-a",
-                  text: "Just 1 time inside the loop—and the loop repeats it 20 times for us!",
-                  feedback:
-                    "Bingo! Write it once inside the loop, and let the loop counter do the heavy lifting.",
-                  isHelpful: true,
+                  text: "Just once.",
+                  feedback: "Yes! The loop does the repeating.",
+                  isHelpful: true
                 },
                 {
                   id: "sa-3-2-b",
-                  text: "You still have to copy and paste it 20 separate times.",
-                  feedback:
-                    "The magic of a loop is that you write the action ONCE inside `{ ... }`!",
-                  isHelpful: false,
-                },
+                  text: "20 times.",
+                  feedback: "A loop means you only write it once.",
+                  isHelpful: false
+                }
               ],
-              encouragement:
-                "Want to play with interactive `for` loops right now? Try Byto's Loop Lab in the top menu!",
-              bonusExample:
-                "Extra Example from Byto: In JavaScript, `for (let step = 0; step < 4; step++) { waterPlant(step); }` starts at `step = 0`, waters plant 0, adds 1 to `step`, and repeats until `step` reaches 4!",
+              encouragement: "Want more loops? Play Loop Lab!",
+              bonusExample: "Setting the table is a loop: for each chair, add a plate."
             },
             reflectionPrompt:
               "What is one everyday task in your life (like brushing teeth, setting plates on a table, or watering plants) that works like a repeat loop?",
@@ -1431,11 +1162,11 @@ export const SEED_COURSES: CourseRecord[] = [
               "Loops keep code clean without copy-paste",
               "Loop counters track each item automatically",
             ],
-            conceptImagePath: "/lessons/l3-2-concept.png",
-            nextStepNote:
-              "Next up: What if the plants were ALREADY watered this morning? In Lesson 3, we will teach our program to make smart choices using `if / else` conditions!",
+            storyboardImagePath: "/lessons/l3-2-concept.png",
+            conceptImagePath: "",
+            nextStepNote: "You finished every path. Try Loop Lab next!",
             requiresExercise: true,
-            requiresReflection: true,
+            requiresReflection: false,
             status: "published",
             version: 1,
             createdAt: NOW,
@@ -1444,75 +1175,64 @@ export const SEED_COURSES: CourseRecord[] = [
               id: "ex-repeat-with-loops",
               lessonId: "lesson-repeat-with-loops",
               type: "coding_blocks",
-              title: "Code Playground: Check All 4 Table Groups with a Loop",
-              instructions:
-                "Build a 4-block program that starts the repeat loop, checks the table's marker caddy, awards a green checkmark inside the loop, and announces completion at the end.",
-              hint: "Start with `repeat 4 times (for each table):`, then put the two table actions inside, and finish with `announce_all_tables_ready()`.",
+              title: "Check all 4 tables",
+              instructions: "Drag the blocks into your program, then run it.",
+              hint: "Start the loop first. Say all done last.",
               config: {
-                scenario:
-                  "Help Room 4B check all 4 table marker caddies without repeating yourself.",
-                goalDescription:
-                  "Use a repeat 4 times loop to check each table and light up its green checkmark, then show the final ready message.",
-                initialStateDescription:
-                  "Tables 1, 2, 3, and 4 are waiting for their cleanup check.",
+                scenario: "Check the markers on all 4 tables.",
+                goalDescription: "Use one loop for 4 tables, then say all done.",
+                initialStateDescription: "4 tables are waiting.",
                 availableBlocks: [
                   {
-                    id: "loop-start",
-                    code: "repeat 4 times (for each table):",
-                    label: "repeat 4 times (for each table):",
-                    category: "loop",
-                    effectDescription:
-                      "Loop started: repeating the next steps for Tables 1, 2, 3, and 4.",
-                  },
-                  {
-                    id: "loop-check",
-                    code: "  ↳ check_marker_caddy(table)",
-                    label: "  ↳ check_marker_caddy(table)",
-                    category: "command",
-                    effectDescription:
-                      "Checked that all marker caps are clicked shut at this table.",
-                  },
-                  {
                     id: "loop-badge",
-                    code: '  ↳ show_status(table, "Tidy!")',
-                    label: '  ↳ show_status(table, "Tidy!")',
+                    code: "give the table a star",
+                    label: "give the table a star",
                     category: "command",
-                    effectDescription:
-                      'Displayed "Tidy!" on this table\'s card.',
+                    effectDescription: "The table gets a star."
                   },
                   {
                     id: "loop-finish",
-                    code: 'announce("All 4 tables are ready for dismissal!")',
-                    label: 'announce("All 4 tables are ready for dismissal!")',
+                    code: "after the loop: say all done",
+                    label: "after the loop: say all done",
                     category: "command",
-                    effectDescription:
-                      'Final banner: "All 4 tables are ready for dismissal!"',
+                    effectDescription: "All done!"
                   },
+                  {
+                    id: "loop-start",
+                    code: "repeat 4 times",
+                    label: "repeat 4 times",
+                    category: "loop",
+                    effectDescription: "The loop starts."
+                  },
+                  {
+                    id: "loop-check",
+                    code: "check the markers",
+                    label: "check the markers",
+                    category: "command",
+                    effectDescription: "Markers are capped."
+                  }
                 ],
                 correctSequenceIds: [
                   "loop-start",
                   "loop-check",
                   "loop-badge",
-                  "loop-finish",
+                  "loop-finish"
                 ],
                 expectedOutputLines: [
-                  "Loop Round 1 (Table 1): Checked marker caddy → Tidy!",
-                  "Loop Round 2 (Table 2): Checked marker caddy → Tidy!",
-                  "Loop Round 3 (Table 3): Checked marker caddy → Tidy!",
-                  "Loop Round 4 (Table 4): Checked marker caddy → Tidy!",
-                  'Final Banner: "All 4 tables are ready for dismissal!"',
+                  "Table 1: checked, star!",
+                  "Table 2: checked, star!",
+                  "Table 3: checked, star!",
+                  "Table 4: checked, star!",
+                  "All done!"
                 ],
                 stepFeedback: {
-                  "loop-finish":
-                    "Put the final `announce(...)` block at the very bottom so it runs AFTER all 4 tables are checked!",
-                  "loop-check":
-                    "Start with the `repeat 4 times` block first so the computer knows to repeat the check for every table.",
-                },
+                  "loop-finish": "Say all done at the very end, after every table is checked.",
+                  "loop-check": "Start with the repeat block, so the computer knows to repeat."
+                }
               },
-              explanationOnComplete:
-                "Look how clean that was! With just one `repeat 4 times` loop, your program checked all 4 tables and gave clear feedback for each one.",
+              explanationOnComplete: "One loop checked all 4 tables.",
               badgeIdOnComplete: "badge-loop-architect",
-              updatedAt: NOW,
+              updatedAt: NOW
             },
           },
 
@@ -1583,12 +1303,12 @@ export const SEED_COURSES: CourseRecord[] = [
                   id: "sa-3-3-b",
                   text: "Both `if` and `else` always run at the exact same time.",
                   feedback:
-                    "An `if / else` is a fork in the road—your program picks ONE path based on what is true!",
+                    "An `if / else` is a fork in the road, your program picks ONE path based on what is true!",
                   isHelpful: false,
                 },
               ],
               encouragement:
-                "You've mastered sequences, loops, and conditions—complete your reflection below to unlock your Coding Certificate!",
+                "You've mastered sequences, loops, and conditions, complete your reflection below to unlock your Coding Certificate!",
               bonusExample:
                 "Extra Example from Byto: Video games use `if / else` every second: `if (playerCoins >= 10) { unlockStarHat(); } else { say('Collect a few more coins!'); }`.",
             },
@@ -1605,7 +1325,7 @@ export const SEED_COURSES: CourseRecord[] = [
               "You completed all three starter paths at Byto Academy! Visit your Dashboard to review your earned badges, or explore the Resource Library.",
             requiresExercise: true,
             requiresReflection: true,
-            status: "published",
+            status: "draft",
             version: 1,
             createdAt: NOW,
             updatedAt: NOW,
@@ -1705,7 +1425,7 @@ export const SEED_RESOURCES: ResourceRecord[] = [
     topic: "Problem Solving",
     ageBand: "8-14",
     contentText:
-      "1. Notice a problem: Look around your home, classroom, or neighborhood. What slows people down or feels frustrating?\n2. Understand the people: Watch and ask friendly questions before guessing the answer.\n3. Design an idea: Sketch 2 or 3 simple ways to help—including non-app improvements!\n4. Build something small: Make a quick paper sketch, label, or mini-program.\n5. Test and improve: Let a real person try it, listen to what confuses them, and make it clearer.",
+      "1. Notice a problem: Look around your home, classroom, or neighborhood. What slows people down or feels frustrating?\n2. Understand the people: Watch and ask friendly questions before guessing the answer.\n3. Design an idea: Sketch 2 or 3 simple ways to help, including non-app improvements!\n4. Build something small: Make a quick paper sketch, label, or mini-program.\n5. Test and improve: Let a real person try it, listen to what confuses them, and make it clearer.",
     youtubeUrl: "",
     youtubeStart: null,
     youtubeEnd: null,
@@ -1734,7 +1454,7 @@ export const SEED_RESOURCES: ResourceRecord[] = [
     language: "en",
     writtenAlternative:
       "Examples of choosing between low-tech improvements and software tools.",
-    relatedLessonSlug: "choose-a-useful-solution",
+    relatedLessonSlug: "ask-before-you-build",
     status: "published",
     createdAt: NOW,
     updatedAt: NOW,
@@ -1742,7 +1462,7 @@ export const SEED_RESOURCES: ResourceRecord[] = [
   {
     id: "res-button-label-checklist",
     slug: "clear-button-labels-cheat-sheet",
-    title: "Clear Button Labels Cheat Sheet (HCI Quick Guide)",
+    title: "Clear Button Labels Cheat Sheet (Quick Guide)",
     description:
       "How to replace confusing computer words like 'Submit', 'OK', and 'Execute' with clear action words anyone can understand.",
     type: "explanation",
@@ -1756,7 +1476,7 @@ export const SEED_RESOURCES: ResourceRecord[] = [
     language: "en",
     writtenAlternative:
       "Practical examples of replacing vague UI labels with clear action verbs.",
-    relatedLessonSlug: "make-buttons-and-instructions-clear",
+    relatedLessonSlug: "what-is-hci",
     status: "published",
     createdAt: NOW,
     updatedAt: NOW,
@@ -1766,12 +1486,12 @@ export const SEED_RESOURCES: ResourceRecord[] = [
     slug: "3-minute-usability-test-activity",
     title: "The 3-Minute Friend & Family Usability Test",
     description:
-      "A hands-on activity sheet for testing any sketch, checklist, or mini-project with a family member or classmate.",
+      "A hands-on activity sheet for testing any sketch, checklist, or mini-project with a friend or sibling.",
     type: "exercise",
     topic: "HCI & Design",
     ageBand: "8-14",
     contentText:
-      "Try this 3-step test with a parent, sibling, or friend:\n1. Hand them your sketch or screen and say: 'We are testing my design, NOT testing you! If anything looks confusing, please tell me out loud.'\n2. Give them one realistic goal (for example: 'Show me how you would sign up for the Friday plant-watering job').\n3. Stay quiet while they try! Don't point or explain—just notice where they pause, then improve that exact spot.",
+      "Try this 3-step test with a friend or sibling:\n1. Hand them your sketch or screen and say: 'We are testing my design, NOT testing you! If anything looks confusing, please tell me out loud.'\n2. Give them one realistic goal (for example: 'Show me how you would sign up for the Friday plant-watering job').\n3. Stay quiet while they try! Don't point or explain, just notice where they pause, then improve that exact spot.",
     youtubeUrl: "",
     youtubeStart: null,
     youtubeEnd: null,
@@ -1800,7 +1520,7 @@ export const SEED_RESOURCES: ResourceRecord[] = [
     language: "en",
     writtenAlternative:
       "Plain-language reference guide to sequences, loops, and if/else conditions.",
-    relatedLessonSlug: "make-choices-with-conditions",
+    relatedLessonSlug: "repeat-actions-with-loops",
     status: "published",
     createdAt: NOW,
     updatedAt: NOW,
@@ -1810,12 +1530,12 @@ export const SEED_RESOURCES: ResourceRecord[] = [
     slug: "unplugged-robot-sandwich-activity",
     title: "Unplugged Exercise: The Literal Robot Helper",
     description:
-      "A fun offline/online practice exercise where you write step-by-step instructions for a family member acting like a literal robot.",
+      "A fun offline/online practice exercise where you write step-by-step instructions for a friend or sibling acting like a robot.",
     type: "exercise",
     topic: "Coding",
     ageBand: "8-10",
     contentText:
-      "Challenge: Ask a parent or sibling to pretend to be 'Robot Byto' at the kitchen counter or desk. Give them 4 spoken instructions to stack 3 books by size.\nRule: Robot Byto only does EXACTLY what you say! If you say 'Put the small book on top' without saying 'Pick up the small book first', Robot Byto points out the missing step. How many instructions did it take to finish?",
+      "Challenge: Ask a friend or sibling to pretend to be 'Robot Byto' at the kitchen counter or desk. Give them 4 spoken instructions to stack 3 books by size.\nRule: Robot Byto only does EXACTLY what you say! If you say 'Put the small book on top' without saying 'Pick up the small book first', Robot Byto points out the missing step. How many instructions did it take to finish?",
     youtubeUrl: "",
     youtubeStart: null,
     youtubeEnd: null,
@@ -1830,30 +1550,6 @@ export const SEED_RESOURCES: ResourceRecord[] = [
   // =========================================================================
   // CURATED CONTENT CREATOR VIDEOS (Privacy-Enhanced Click-to-Load + Written)
   // =========================================================================
-  {
-    id: "res-video-problem-solving-codeorg",
-    slug: "code-org-problem-solving-process-video",
-    title: "Video: The 4-Step Problem Solving Process (Code.org)",
-    description:
-      "See how creators and engineers solve any messy real-world problem by Defining, Preparing, Trying, and Reflecting before writing code.",
-    type: "video",
-    topic: "Problem Solving",
-    ageBand: "8-14",
-    creatorName: "Code.org",
-    contentText:
-      "Key Takeaways from Code.org:\n1. Define: Name who is having the problem and why.\n2. Prepare: Brainstorm multiple ideas and ask people what helps best.\n3. Try: Build a small test version.\n4. Reflect: Check what worked and what can be improved.",
-    youtubeUrl: "https://www.youtube.com/watch?v=R9K1Vv22YwE",
-    localVideoPath: "/video/l1-1-notice.mp4",
-    youtubeStart: 0,
-    youtubeEnd: 185,
-    language: "en",
-    writtenAlternative:
-      "Code.org's 4-step problem-solving loop: (1) Define the real human problem first, (2) Prepare by researching and comparing ideas, (3) Try a small prototype, and (4) Reflect on user feedback to improve.",
-    relatedLessonSlug: "notice-everyday-problems",
-    status: "published",
-    createdAt: NOW,
-    updatedAt: NOW,
-  },
   {
     id: "res-video-hci-crashcourse",
     slug: "crashcourse-cs-human-computer-interaction",
@@ -1879,33 +1575,9 @@ export const SEED_RESOURCES: ResourceRecord[] = [
     updatedAt: NOW,
   },
   {
-    id: "res-video-loops-codeorg",
-    slug: "code-org-how-for-loops-work",
-    title: "Video: How Repeat & For Loops Work in Coding (Code.org)",
-    description:
-      "Watch top creators explain how `for` loops and repeat blocks let computers run hundreds of helpful actions without repeating lines of code.",
-    type: "video",
-    topic: "Coding",
-    ageBand: "8-14",
-    creatorName: "Code.org",
-    contentText:
-      "Inside a `for` loop:\n• Start value (`let i = 0`): Where the counter begins.\n• Stop condition (`i < 4`): How many rounds the loop keeps running.\n• Step (`i++`): How the counter changes after each round.\n• Body (`{ ... }`): The exact actions repeated on every round!",
-    youtubeUrl: "https://www.youtube.com/watch?v=mgooqyWMTxk",
-    localVideoPath: "/video/l3-2-loops.mp4",
-    youtubeStart: 0,
-    youtubeEnd: 140,
-    language: "en",
-    writtenAlternative:
-      "Step-by-step visual walkthrough of repeat loops and `for` loops in programming: using a loop counter (`i`) to repeat a block of instructions cleanly.",
-    relatedLessonSlug: "repeat-actions-with-loops",
-    status: "published",
-    createdAt: NOW,
-    updatedAt: NOW,
-  },
-  {
     id: "res-video-cs50-algorithms",
     slug: "harvard-cs50-sequences-loops-conditions",
-    title: "Video: Computational Thinking — Sequences, Loops & Conditions (CS50)",
+    title: "Video: Computational Thinking, Sequences, Loops & Conditions (CS50)",
     description:
       "Discover how step-by-step algorithms, `for` loops, and `if / else` decisions combine to solve everyday puzzles.",
     type: "video",
@@ -1927,21 +1599,21 @@ export const SEED_RESOURCES: ResourceRecord[] = [
     updatedAt: NOW,
   },
   // =========================================================================
-  // GAMIFIED TINKERING PLATFORMS (Codédex RPG, Blockly, Scratch, p5.js, Code.org)
+  // GAMIFIED TINKERING PLATFORMS (Codédex RPG, Blockly, Scratch, p5.js)
   // =========================================================================
   {
     id: "res-tinker-codedex",
     slug: "codedex-gamified-rpg-coding-adventure",
     title: "Codédex: Gamified RPG Coding Adventure (Python, HTML/CSS & JS)",
     description:
-      "A retro pixel-art RPG gamified coding world (codedex.io — NOT ChatGPT's AI Codex!) where you travel through lands, tinker with live code, and master loops & logic.",
+      "A retro pixel-art RPG gamified coding world (codedex.io, NOT ChatGPT's AI Codex!) where you travel through lands, tinker with live code, and master loops & logic.",
     type: "tinkering",
     topic: "Coding",
     ageBand: "11-14",
     creatorName: "Codédex (Sonny Li & Team)",
     externalUrl: "https://www.codedex.io",
     contentText:
-      "Why Young Creators Love Codédex (codedex.io):\n• Note: This is Codédex, the beloved pixel-art RPG learning game for humans—not OpenAI's AI tool!\n• Tinker Mission: Open 'The Legend of Python' or 'JavaScript' on Codédex and play the Loops chapter (FizzBuzz & Detention Loops) to see how `for` loops work in real text code.\n• You can also practice right here first in Byto's Gamified Loop Lab (/logic-lab)!",
+      "Why Young Creators Love Codédex (codedex.io):\n• Note: This is Codédex, the beloved pixel-art RPG learning game for humans, not OpenAI's AI tool!\n• Tinker Mission: Open 'The Legend of Python' or 'JavaScript' on Codédex and play the Loops chapter (FizzBuzz & Detention Loops) to see how `for` loops work in real text code.\n• You can also practice right here first in Byto's Gamified Loop Lab (/logic-lab)!",
     youtubeUrl: "",
     youtubeStart: null,
     youtubeEnd: null,
@@ -1982,7 +1654,7 @@ export const SEED_RESOURCES: ResourceRecord[] = [
     slug: "mit-scratch-creative-tinkering-sandbox",
     title: "MIT Scratch Studio: Tinker with Stories, Sprites & Loops",
     description:
-      "The world's favorite creative coding playground from MIT Media Lab—snap together `repeat 10` loops, `if / else` blocks, and friendly buttons.",
+      "The world's favorite creative coding playground from MIT Media Lab, snap together `repeat 10` loops, `if / else` blocks, and friendly buttons.",
     type: "tinkering",
     topic: "Coding",
     ageBand: "8-14",
@@ -1996,7 +1668,7 @@ export const SEED_RESOURCES: ResourceRecord[] = [
     language: "en",
     writtenAlternative:
       "MIT Scratch visual block programming playground for ages 8–14.",
-    relatedLessonSlug: "make-choices-with-conditions",
+    relatedLessonSlug: "repeat-actions-with-loops",
     status: "published",
     createdAt: NOW,
     updatedAt: NOW,

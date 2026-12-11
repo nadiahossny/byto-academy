@@ -1,34 +1,38 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState, useTransition } from "react";
 import {
+  AlertCircle,
   ArrowLeft,
   ArrowRight,
   Award,
-  BookOpen,
   Check,
   ChevronDown,
   Flag,
+  Frown,
   HelpCircle,
   Lightbulb,
-  LifeBuoy,
   Meh,
-  PenLine,
   Play,
   Puzzle,
   Smile,
   Sparkles,
-  Star,
-  Target,
+  Zap,
 } from "lucide-react";
 import { useByto } from "@/lib/byto-context";
-import { DEFAULT_REFLECTION_CHIPS, SPARK_REWARDS } from "@/lib/gamification";
+import { completeLessonInFirestore } from "@/lib/firebase-store";
+import { readLessonDraft, saveLessonDraft } from "@/lib/lesson-draft";
+import {
+  appendReflectionLog,
+  type LessonStepId,
+  type Sentiment,
+} from "@/lib/reflection-log";
 import type {
   CourseRecord,
   EarnedBadgeRecord,
   LearnerSatisfaction,
-  LearningLoopStage,
   LessonRecord,
 } from "@/lib/types";
 import {
@@ -36,15 +40,16 @@ import {
   VisualExampleComparison,
 } from "./BytoArt";
 import { ExercisePlayer } from "./ExercisePlayer";
-import { LessonMediaPlayer } from "./LessonMediaPlayer";
 import {
   BytoSays,
   Disclosure,
   LOOP_STAGES,
-  LoopPath,
-  bigButtonClass,
-  softButtonClass,
+  StaticByto,
+  choiceClass,
+  inputClass,
 } from "./KidUI";
+import { primaryButtonClass, secondaryButtonClass } from "@/components/ui/button";
+import { nodeClass } from "@/components/ui/node";
 import { VisualAssetSlot } from "./VisualAssetSlot";
 
 interface LessonPlayerViewProps {
@@ -56,15 +61,42 @@ interface LessonPlayerViewProps {
   sampleMode?: boolean;
 }
 
-const SATISFACTION_OPTIONS: {
+const FEELINGS: {
   id: LearnerSatisfaction;
-  label: string;
+  label: Sentiment;
   icon: typeof Smile;
 }[] = [
-  { id: "confident", label: "Got it!", icon: Smile },
-  { id: "practicing", label: "Still practicing", icon: Meh },
-  { id: "needs_help", label: "Show me more", icon: LifeBuoy },
+  { id: "confident", label: "Great", icon: Smile },
+  { id: "practicing", label: "Okay", icon: Meh },
+  { id: "needs_help", label: "Confusing", icon: Frown },
 ];
+
+/** What to do for each Spark a learner has not earned yet. */
+const MISSING_SPARK: Record<
+  LessonStepId,
+  { step: 1 | 2 | 3; hint: string; button: string }
+> = {
+  watch: { step: 1, hint: "Look at the story in Watch", button: "Complete Watch Step" },
+  learn: { step: 2, hint: "Answer the Quick Check in Learn", button: "Complete Learn Step" },
+  try: { step: 3, hint: "Solve the puzzle in Try", button: "Complete Try Step" },
+};
+
+/** The three Sparks of one lesson, filled as they are earned. */
+function SparkRow({ count, size = "h-5 w-5" }: { count: number; size?: string }) {
+  return (
+    <span role="img" aria-label={`${count} of 3 Sparks`} className="inline-flex gap-1">
+      {[1, 2, 3].map((n) => (
+        <Zap
+          key={n}
+          aria-hidden="true"
+          className={`${size} ${
+            n <= count ? "fill-byto-sun text-byto-sun-text" : "fill-white text-byto-edge"
+          }`}
+        />
+      ))}
+    </span>
+  );
+}
 
 export function LessonPlayerView({
   course,
@@ -73,14 +105,26 @@ export function LessonPlayerView({
   orderedCourseLessons,
   sampleMode = false,
 }: LessonPlayerViewProps) {
+  const router = useRouter();
+  const [isNavigating, startTransition] = useTransition();
+  const [navTarget, setNavTarget] = useState<string | null>(null);
   const {
+    usingFirebase,
     authenticated,
     user,
+    badges,
     progress,
     sampleProgress,
     updateSampleProgress,
     refreshAll,
   } = useByto();
+
+  function navigateTo(href: string) {
+    setNavTarget(href);
+    startTransition(() => {
+      router.push(href);
+    });
+  }
 
   // Four friendly steps: Watch, Learn, Try, Finish
   const [activeDeckStep, setActiveDeckStep] = useState<1 | 2 | 3 | 4>(1);
@@ -88,8 +132,8 @@ export function LessonPlayerView({
 
   // Lesson interactive state
   const [simpleAskAnswer, setSimpleAskAnswer] = useState<string>("");
-  const [satisfactionRating, setSatisfactionRating] =
-    useState<LearnerSatisfaction>("confident");
+  const [feeling, setFeeling] = useState<LearnerSatisfaction | null>(null);
+  const [watched, setWatched] = useState(false);
   const [reflectionText, setReflectionText] = useState("");
   const [exercisePassed, setExercisePassed] = useState(false);
   const [projectChecklist, setProjectChecklist] = useState<string[]>([]);
@@ -110,6 +154,7 @@ export function LessonPlayerView({
   }
 
   const isEffectiveSample = sampleMode || !authenticated;
+  const draftOwner = isEffectiveSample ? null : user?.id ?? null;
 
   // Start at "Watch" only when the lesson itself changes. Saving progress must
   // never bounce a learner back to step 1 or hide the badge they just earned.
@@ -117,44 +162,46 @@ export function LessonPlayerView({
   useEffect(() => {
     setNewlyEarnedBadge(null);
     setCompletionError(null);
+    setNavTarget(null);
     setActiveDeckStep(1);
     setReachedStep(1);
   }, [lesson.id]);
 
   // Hydrate lesson progress whenever the active learner or saved progress changes.
+  // Picks made on this device (the draft) win over the last server save.
   useEffect(() => {
+    const draft = readLessonDraft(draftOwner, lesson.id);
     if (isEffectiveSample) {
-      const passed = Boolean(
-        sampleProgress.exercisePassedByLesson[lesson.id]
-      );
-      const refl = sampleProgress.reflectionByLesson[lesson.id] || "";
-      const savedAsk = sampleProgress.simpleAskByLesson?.[lesson.id] || "";
-      const savedSat =
-        sampleProgress.satisfactionByLesson?.[lesson.id] || "confident";
       const done = sampleProgress.completedLessons.includes(lesson.id);
-      setExercisePassed(passed);
-      setReflectionText(refl);
-      setSimpleAskAnswer(savedAsk);
-      setSatisfactionRating(savedSat);
+      setExercisePassed(Boolean(sampleProgress.exercisePassedByLesson[lesson.id]));
+      setReflectionText(draft.note ?? sampleProgress.reflectionByLesson[lesson.id] ?? "");
+      setSimpleAskAnswer(
+        draft.ask || sampleProgress.simpleAskByLesson?.[lesson.id] || ""
+      );
+      setFeeling(
+        draft.feeling ?? sampleProgress.satisfactionByLesson?.[lesson.id] ?? null
+      );
+      setWatched(done || Boolean(draft.watched));
       setLessonCompleted(done);
-      setEarnedStars(done ? 3 : 0);
+      setEarnedStars(done ? sampleProgress.starsByLesson?.[lesson.id] || 3 : 0);
       setSaveStatus(done ? "Completed (Sample)" : "Sample Mode");
     } else {
       const saved = progress.find((p) => p.lessonId === lesson.id);
+      const done = saved?.status === "completed";
       setExercisePassed(Boolean(saved?.exercisePassed));
-      setReflectionText(saved?.reflectionText || "");
-      setSimpleAskAnswer(saved?.simpleAskAnswer || "");
-      setSatisfactionRating(saved?.satisfactionRating || "confident");
+      setReflectionText(draft.note ?? saved?.reflectionText ?? "");
+      setSimpleAskAnswer(draft.ask || saved?.simpleAskAnswer || "");
+      setFeeling(draft.feeling ?? (done ? saved?.satisfactionRating ?? null : null));
       setProjectChecklist(saved?.projectChecklist || []);
-      setLessonCompleted(saved?.status === "completed");
-      setEarnedStars(saved?.stars || (saved?.status === "completed" ? 3 : 0));
+      setWatched(done || Boolean(draft.watched));
+      setLessonCompleted(done);
+      setEarnedStars(saved?.stars || (done ? 3 : 0));
       setSaveStatus(
-        saved?.status === "completed"
-          ? `Completed (${user?.nickname})`
-          : `Learning as ${user?.nickname}`
+        done ? `Completed (${user?.nickname})` : `Learning as ${user?.nickname}`
       );
     }
   }, [
+    draftOwner,
     isEffectiveSample,
     lesson.id,
     progress,
@@ -163,29 +210,39 @@ export function LessonPlayerView({
   ]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
+  const hasQuickCheck = Boolean(lesson.simpleAsk);
+  const sparkSteps: Record<LessonStepId, boolean> = {
+    watch: watched,
+    learn: hasQuickCheck ? Boolean(simpleAskAnswer) : watched,
+    try: lesson.exercise ? exercisePassed : watched,
+  };
+  const sparkCount = Object.values(sparkSteps).filter(Boolean).length;
+
   function handleSelectSimpleAsk(optionId: string) {
     const firstTime = !simpleAskAnswer;
     setSimpleAskAnswer(optionId);
-    if (firstTime) {
-      triggerSparkToast(`+${SPARK_REWARDS.quickAsk} Sparks! Quick Check-In`);
-    }
+    saveLessonDraft(draftOwner, lesson.id, { ask: optionId });
     if (isEffectiveSample) {
-      updateSampleProgress({
-        simpleAskByLesson: { [lesson.id]: optionId },
-        ...(firstTime
-          ? { xp: (sampleProgress.xp ?? 0) + SPARK_REWARDS.quickAsk }
-          : {}),
-      });
+      updateSampleProgress({ simpleAskByLesson: { [lesson.id]: optionId } });
+    }
+    if (firstTime) {
+      triggerSparkToast("Spark earned: Quick Check!");
+      // Already finished? Save again so the third Spark counts right away.
+      if (lessonCompleted) void saveCompletion(optionId);
     }
   }
 
-  function handleSelectSatisfaction(rating: LearnerSatisfaction) {
-    setSatisfactionRating(rating);
+  function handleSelectFeeling(next: LearnerSatisfaction) {
+    setFeeling(next);
+    saveLessonDraft(draftOwner, lesson.id, { feeling: next });
     if (isEffectiveSample) {
-      updateSampleProgress({
-        satisfactionByLesson: { [lesson.id]: rating },
-      });
+      updateSampleProgress({ satisfactionByLesson: { [lesson.id]: next } });
     }
+  }
+
+  function handleNoteChange(note: string) {
+    setReflectionText(note);
+    saveLessonDraft(draftOwner, lesson.id, { note });
   }
 
   function handleExercisePassed(checklist?: string[]) {
@@ -195,14 +252,11 @@ export function LessonPlayerView({
       setProjectChecklist(checklist);
     }
     if (firstTime) {
-      triggerSparkToast(`+${SPARK_REWARDS.exercisePass} Sparks! Lab Complete`);
+      triggerSparkToast("Spark earned: you solved Try!");
     }
     if (isEffectiveSample) {
       updateSampleProgress({
         exercisePassedByLesson: { [lesson.id]: true },
-        ...(firstTime
-          ? { xp: (sampleProgress.xp ?? 0) + SPARK_REWARDS.exercisePass }
-          : {}),
       });
       setSaveStatus("Activity Passed (Sample)");
     } else {
@@ -211,92 +265,143 @@ export function LessonPlayerView({
     }
   }
 
-  async function handleCompleteLesson(e: React.FormEvent) {
-    e.preventDefault();
+  /** Saves the finished lesson. `ask` is passed in because state may not have caught up. */
+  async function saveCompletion(ask: string): Promise<boolean> {
     setCompletionError(null);
-
-    if (lesson.requiresExercise && !exercisePassed) {
-      setCompletionError("Please complete the hands-on activity first!");
-      changeDeckStep(3);
-      return;
-    }
-
-    if (lesson.requiresReflection && reflectionText.trim().length < 3) {
-      setCompletionError(
-        "Tap a reflection chip (or write a quick note) to finish!"
-      );
-      return;
-    }
-
     setSubmittingCompletion(true);
     try {
-      const res = await fetch("/api/progress", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "complete_lesson",
-          lessonId: lesson.id,
-          userId: user?.id,
-          sampleMode: isEffectiveSample,
-          reflectionText,
-          simpleAskAnswer,
-          satisfactionRating,
-          projectChecklist,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setCompletionError(
-          data.error || "Could not save lesson completion. Please try again."
-        );
-        setSubmittingCompletion(false);
-        return;
+      const steps = (["watch", "learn", "try"] as const).filter((id) =>
+        id === "watch"
+          ? true
+          : id === "learn"
+            ? !hasQuickCheck || Boolean(ask)
+            : !lesson.exercise || exercisePassed
+      );
+
+      let stars = steps.length;
+      let awardedBadge: EarnedBadgeRecord | null = null;
+
+      if (usingFirebase) {
+        if (isEffectiveSample || !user) {
+          stars = Math.max(steps.length, sampleProgress.starsByLesson?.[lesson.id] ?? 0);
+        } else {
+          const result = await completeLessonInFirestore({
+            uid: user.id,
+            user,
+            course,
+            lesson,
+            badges,
+            reflectionText,
+            simpleAskAnswer: ask,
+            satisfactionRating: feeling ?? undefined,
+            projectChecklist,
+          });
+          if (!result.completed) {
+            setCompletionError(
+              result.error || "Could not save your lesson. Please try again."
+            );
+            return false;
+          }
+          stars = Number(result.stars || steps.length);
+          awardedBadge = result.newlyAwardedBadge;
+        }
+      } else {
+        const res = await fetch("/api/progress", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "complete_lesson",
+            lessonId: lesson.id,
+            userId: user?.id,
+            sampleMode: isEffectiveSample,
+            reflectionText,
+            simpleAskAnswer: ask,
+            satisfactionRating: feeling ?? undefined,
+            projectChecklist,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setCompletionError(
+            data.error || "Could not save your lesson. Please try again."
+          );
+          return false;
+        }
+        // The sample route saves nothing, so a guest's Sparks are counted here.
+        stars = isEffectiveSample
+          ? Math.max(steps.length, sampleProgress.starsByLesson?.[lesson.id] ?? 0)
+          : Number(data.stars || steps.length);
+        awardedBadge = data.newlyAwardedBadge ?? null;
       }
 
+      setWatched(true);
       setLessonCompleted(true);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-      const starsAwarded = Number(data.stars || 3);
-      setEarnedStars(starsAwarded);
+      setEarnedStars(stars);
+      const snapshotName = isEffectiveSample ? "Guest" : user?.nickname || "Learner";
+      const snapshotTimestamp = new Date().toISOString();
+      const snapshotSentiment = FEELINGS.find((f) => f.id === feeling)?.label ?? null;
+      const snapshotNote = reflectionText.trim();
+      queueMicrotask(() => {
+        saveLessonDraft(draftOwner, lesson.id, { watched: true, ask });
+        appendReflectionLog({
+          learnerName: snapshotName,
+          timestamp: snapshotTimestamp,
+          lessonId: lesson.id,
+          stepsCompleted: steps,
+          sparksEarned: stars,
+          sentimentRating: snapshotSentiment,
+          reflectionNote: snapshotNote,
+        });
+      });
+
       if (isEffectiveSample) {
-        const nextCompleted = Array.from(
-          new Set([...sampleProgress.completedLessons, lesson.id])
-        );
-        const isFirstCompletion = !sampleProgress.completedLessons.includes(
-          lesson.id
-        );
-        const earned = isFirstCompletion
-          ? SPARK_REWARDS.lessonComplete + SPARK_REWARDS.threeStarBonus
-          : 0;
         updateSampleProgress({
           reflectionByLesson: { [lesson.id]: reflectionText },
-          simpleAskByLesson: { [lesson.id]: simpleAskAnswer },
-          satisfactionByLesson: { [lesson.id]: satisfactionRating },
-          completedLessons: nextCompleted,
-          ...(earned > 0 ? { xp: (sampleProgress.xp ?? 0) + earned } : {}),
+          simpleAskByLesson: { [lesson.id]: ask },
+          completedLessons: Array.from(
+            new Set([...sampleProgress.completedLessons, lesson.id])
+          ),
+          starsByLesson: { [lesson.id]: stars },
         });
-        if (earned > 0) {
-          triggerSparkToast(`+${earned} Sparks! Lesson Mastered`);
-        }
         setSaveStatus("Completed (Sample)");
       } else {
-        if (data.newlyAwardedBadge) {
-          setNewlyEarnedBadge(data.newlyAwardedBadge);
-        }
-        if (data.xpEarned > 0) {
-          triggerSparkToast(`+${data.xpEarned} Sparks! Lesson Complete`);
+        if (awardedBadge) {
+          setNewlyEarnedBadge(awardedBadge);
         }
         setSaveStatus(`Completed (${user?.nickname})`);
-        await refreshAll();
+        void refreshAll();
       }
+      return true;
     } catch {
       setCompletionError("Network error while saving. Please retry.");
+      return false;
     } finally {
       setSubmittingCompletion(false);
     }
   }
 
+  async function handleCompleteLesson(e: React.FormEvent) {
+    e.preventDefault();
+    if (lesson.requiresExercise && !exercisePassed) {
+      setCompletionError("Solve the Try puzzle first, then finish.");
+      return;
+    }
+    if (await saveCompletion(simpleAskAnswer)) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }
+
   const lessonIdx = orderedCourseLessons.findIndex((l) => l.id === lesson.id);
-  const simpleAskDone = Boolean(simpleAskAnswer);
+  const finishedIds = new Set(
+    isEffectiveSample
+      ? sampleProgress.completedLessons
+      : progress.filter((p) => p.status === "completed").map((p) => p.lessonId)
+  );
+  // The certificate comes once the whole path is done, so point back to a skipped lesson first.
+  const upNext =
+    nextLesson ??
+    orderedCourseLessons.find((l) => l.id !== lesson.id && !finishedIds.has(l.id)) ??
+    null;
 
   const selectedSimpleAskOption = lesson.simpleAsk?.options.find(
     (o) => o.id === simpleAskAnswer
@@ -308,12 +413,12 @@ export function LessonPlayerView({
     icon: typeof Play;
     done: boolean;
   }[] = [
-    { step: 1, label: "Watch", icon: Play, done: reachedStep > 1 || lessonCompleted },
+    { step: 1, label: "Watch", icon: Play, done: sparkSteps.watch },
     {
       step: 2,
       label: "Learn",
       icon: Lightbulb,
-      done: lesson.simpleAsk ? simpleAskDone : reachedStep > 2,
+      done: hasQuickCheck ? Boolean(simpleAskAnswer) : reachedStep > 2,
     },
     {
       step: 3,
@@ -325,6 +430,13 @@ export function LessonPlayerView({
   ];
 
   function changeDeckStep(step: 1 | 2 | 3 | 4) {
+    // Leaving the story is what "watched" means.
+    if (activeDeckStep === 1 && step !== 1 && !watched) {
+      setWatched(true);
+      queueMicrotask(() => {
+        saveLessonDraft(draftOwner, lesson.id, { watched: true });
+      });
+    }
     setActiveDeckStep(step);
     setReachedStep((r) => (step > r ? step : r));
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -333,121 +445,71 @@ export function LessonPlayerView({
     }, 0);
   }
 
-  const reflectionChips =
-    lesson.reflectionChips && lesson.reflectionChips.length > 0
-      ? lesson.reflectionChips
-      : DEFAULT_REFLECTION_CHIPS.slice(0, 3);
+  const missing = (["watch", "learn", "try"] as const).filter((id) => !sparkSteps[id]);
+  const doneStars = earnedStars || 3;
 
   const finishForm = (
     <form onSubmit={handleCompleteLesson} className="space-y-8">
       <section aria-labelledby="feel-heading" className="space-y-4">
         <h2
           id="feel-heading"
-          className="text-2xl font-extrabold text-[#0F2942] sm:text-3xl"
+          className="text-byto-h3 font-extrabold text-byto-ink "
         >
-          How did it feel?
+          How did this lesson feel?
         </h2>
         <div className="grid grid-cols-3 gap-3">
-          {SATISFACTION_OPTIONS.map((item) => {
+          {FEELINGS.map((item) => {
             const Icon = item.icon;
-            const isSelected = satisfactionRating === item.id;
+            const isSelected = feeling === item.id;
             return (
               <button
                 key={item.id}
                 type="button"
-                onClick={() => handleSelectSatisfaction(item.id)}
+                onClick={() => handleSelectFeeling(item.id)}
                 aria-pressed={isSelected}
-                className={`flex min-h-[110px] cursor-pointer flex-col items-center justify-center gap-2 rounded-3xl p-3 text-center transition-colors ${
-                  isSelected
-                    ? "bg-[#E3F2FD] shadow-[0_4px_0_0_#90CAF9]"
-                    : "bg-white shadow-[0_4px_0_0_#CFE3F8] hover:bg-[#F3F8FE]"
-                }`}
+                className={`flex min-h-[110px] flex-col items-center justify-center gap-2 p-3 text-center ${choiceClass(isSelected)}`}
               >
                 <span
                   aria-hidden="true"
                   className={`flex h-12 w-12 items-center justify-center rounded-full ${
                     isSelected
-                      ? "bg-[#1565C0] text-white"
-                      : "bg-[#F3F8FE] text-[#1565C0]"
+                      ? "bg-byto-blue text-white"
+                      : "bg-byto-cloud text-byto-blue"
                   }`}
                 >
                   <Icon className="h-6 w-6" />
                 </span>
-                <span className="text-sm font-extrabold leading-tight text-[#0F2942]">
+                <span className="text-byto-caption font-extrabold leading-tight text-byto-ink">
                   {item.label}
                 </span>
               </button>
             );
           })}
         </div>
-      </section>
-
-      <section aria-labelledby="reflection-heading" className="space-y-4">
-        <div className="space-y-1">
-          <h2
-            id="reflection-heading"
-            className="text-2xl font-extrabold text-[#0F2942] sm:text-3xl"
-          >
-            Pick your big idea
-          </h2>
-          <p className="text-base font-semibold text-[#475569]">
-            {lesson.reflectionPrompt}
-          </p>
-        </div>
-
-        <div role="group" aria-labelledby="reflection-heading" className="grid gap-3 sm:grid-cols-3">
-          {reflectionChips.map((chip) => {
-            const selected = reflectionText.trim() === chip.trim();
-            return (
-              <button
-                key={chip}
-                type="button"
-                onClick={() => setReflectionText(chip)}
-                aria-pressed={selected}
-                className={`flex min-h-[64px] cursor-pointer items-center justify-between gap-2 rounded-3xl p-4 text-left text-base font-bold leading-snug transition-colors ${
-                  selected
-                    ? "bg-[#1565C0] text-white shadow-[0_4px_0_0_#0D47A1]"
-                    : "bg-white text-[#0F2942] shadow-[0_4px_0_0_#CFE3F8] hover:bg-[#E3F2FD]"
-                }`}
-              >
-                <span>{chip}</span>
-                {selected && (
-                  <Check
-                    className="h-5 w-5 shrink-0 text-[#FBBF24]"
-                    strokeWidth={3}
-                    aria-hidden="true"
-                  />
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        <Disclosure
-          summary="Write my own"
-          icon={<PenLine className="h-4 w-4" aria-hidden="true" />}
-        >
-          <textarea
-            id="reflection-input"
-            aria-label="Your own big idea"
-            rows={2}
+        <label className="block space-y-2">
+          <span className="block text-byto-caption font-extrabold text-byto-ink-soft">
+            Want to tell us more? (optional)
+          </span>
+          <input
+            type="text"
+            maxLength={200}
             value={reflectionText}
-            onChange={(e) => setReflectionText(e.target.value)}
-            placeholder="One sentence in your own words..."
-            className="w-full rounded-[1.5rem] bg-white p-4 text-base font-semibold text-[#0F2942] shadow-[0_3px_0_0_#CFE3F8] outline-none focus:ring-2 focus:ring-[#1565C0]/30"
+            onChange={(e) => handleNoteChange(e.target.value)}
+            placeholder="One short sentence"
+            className={inputClass}
           />
-        </Disclosure>
+        </label>
       </section>
 
       {!exercisePassed && lesson.requiresExercise && (
-        <BytoSays tone="gold">
-          Do the{" "}
+        <BytoSays>
+          Solve the{" "}
           <button
             type="button"
             onClick={() => changeDeckStep(3)}
-            className="cursor-pointer font-extrabold text-[#1565C0] underline underline-offset-2"
+            className="cursor-pointer font-extrabold text-byto-blue underline underline-offset-2"
           >
-            Try step
+            Try puzzle
           </button>{" "}
           first, then finish.
         </BytoSays>
@@ -456,9 +518,21 @@ export function LessonPlayerView({
       {completionError && (
         <div
           role="alert"
-          className="rounded-[1.5rem] bg-[#FFF4D6] px-5 py-4 text-base font-extrabold text-[#92400E]"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-byto-card border-2 border-accent bg-accent-soft px-5 py-4 text-byto-body font-extrabold text-byto-ink"
         >
-          {completionError}
+          <span className="flex items-center gap-2.5">
+            <AlertCircle className="h-5 w-5 shrink-0 text-byto-sun-text" aria-hidden="true" />
+            <span>{completionError}</span>
+          </span>
+          {!exercisePassed && lesson.requiresExercise && (
+            <button
+              type="button"
+              onClick={() => changeDeckStep(3)}
+              className={secondaryButtonClass}
+            >
+              Go to Try
+            </button>
+          )}
         </div>
       )}
 
@@ -466,7 +540,7 @@ export function LessonPlayerView({
         <button
           type="button"
           onClick={() => changeDeckStep(3)}
-          className={`${softButtonClass} cursor-pointer`}
+          className={secondaryButtonClass}
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Back
@@ -474,7 +548,7 @@ export function LessonPlayerView({
         <button
           type="submit"
           disabled={submittingCompletion}
-          className={`${bigButtonClass} cursor-pointer disabled:opacity-60`}
+          className={primaryButtonClass}
         >
           {submittingCompletion ? (
             "Saving..."
@@ -494,29 +568,21 @@ export function LessonPlayerView({
     </form>
   );
 
-  const loopFocus = Array.from(
-    new Set(
-      lesson.explanationBlocks
-        .map((b) => b.loopStage)
-        .filter((s): s is LearningLoopStage => Boolean(s))
-    )
-  );
-
   const quickQuestion = lesson.simpleAsk?.question.replace(
     /^quick check-?in:\s*/i,
     ""
   );
 
   return (
-    <div className="mx-auto max-w-4xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
-      {/* Sparks pop: short, playful, and announced politely */}
+    <div className="mx-auto max-w-4xl space-y-8 px-4 py-8 sm:px-6 lg:px-10">
+      {/* Sparks pop: short, playful, and never intercepts clicks */}
       {sparkToast && (
         <div
           role="status"
-          className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full bg-[#FFF4D6] px-6 py-3 text-base font-extrabold text-[#92400E] shadow-[0_5px_0_0_#FDE7A8] transition-all duration-300 starting:translate-y-6 starting:scale-75 starting:opacity-0"
+          className="pointer-events-none fixed bottom-6 left-1/2 z-50 flex w-max max-w-[calc(100%-2rem)] -translate-x-1/2 items-center gap-2 surface-accent rounded-full px-6 py-3 text-byto-body font-extrabold transition-all duration-300 starting:translate-y-6 starting:scale-75 starting:opacity-0"
         >
-          <Sparkles
-            className="h-5 w-5 text-[#F59E0B]"
+          <Zap
+            className="h-5 w-5 fill-byto-sun text-byto-sun-text"
             aria-hidden="true"
           />
           <span>{sparkToast}</span>
@@ -533,21 +599,25 @@ export function LessonPlayerView({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             href={`/courses/${course.slug}`}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#F3F8FE] px-5 py-2 text-sm font-extrabold text-[#1565C0] transition-colors hover:bg-[#E3F2FD]"
+            className={secondaryButtonClass}
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            <span className="max-w-[16rem] truncate">{course.title}</span>
+            <span className="max-w-[12rem] truncate sm:max-w-[16rem]">{course.title}</span>
           </Link>
 
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-[#F3F8FE] px-4 py-2 text-sm font-extrabold text-[#0F2942]">
+            <span className="rounded-full bg-byto-cloud px-4 py-2 text-byto-caption font-extrabold text-byto-ink">
               Lesson {lessonIdx + 1} of {orderedCourseLessons.length} ·{" "}
               {lesson.estimatedMinutes} min
+            </span>
+            <span className="inline-flex items-center gap-2 surface-accent rounded-full px-4 py-2 text-byto-caption font-extrabold">
+              <SparkRow count={sparkCount} />
+              {sparkCount}/3 Sparks
             </span>
             {isEffectiveSample && (
               <Link
                 href="/login"
-                className="inline-flex min-h-[44px] items-center rounded-full bg-[#FFF4D6] px-4 py-2 text-sm font-extrabold text-[#92400E] transition-colors hover:bg-[#FDE7A8]"
+                className={secondaryButtonClass}
               >
                 Sign in to save
               </Link>
@@ -566,19 +636,17 @@ export function LessonPlayerView({
                     type="button"
                     onClick={() => changeDeckStep(tab.step)}
                     aria-current={isCurrent ? "step" : undefined}
-                    className={`flex w-full cursor-pointer flex-col items-center gap-1.5 rounded-3xl px-1 py-3 transition-colors ${
-                      isCurrent ? "bg-[#E3F2FD]" : "hover:bg-[#F3F8FE]"
+                    className={`group flex w-full cursor-pointer flex-col items-center gap-3 rounded-byto-card border-[1.5px] px-1 py-3 transition-colors ${
+                      isCurrent
+                        ? "border-byto-blue bg-white"
+                        : "border-transparent hover:border-byto-line hover:bg-white"
                     }`}
                   >
                     <span
                       aria-hidden="true"
-                      className={`flex h-11 w-11 items-center justify-center rounded-full ${
-                        isCurrent
-                          ? "bg-[#1565C0] text-white shadow-[0_4px_0_0_#0D47A1]"
-                          : tab.done
-                          ? "bg-[#E4F7EC] text-[#166534]"
-                          : "bg-white text-[#7C93AD] shadow-[0_3px_0_0_#CFE3F8]"
-                      }`}
+                      className={`h-12 w-12 motion-safe:group-active:scale-95 ${nodeClass(
+                        isCurrent ? "current" : tab.done ? "done" : "upcoming"
+                      )}`}
                     >
                       {tab.done && !isCurrent ? (
                         <Check className="h-5 w-5" strokeWidth={3} />
@@ -587,8 +655,8 @@ export function LessonPlayerView({
                       )}
                     </span>
                     <span
-                      className={`text-xs font-extrabold sm:text-sm ${
-                        isCurrent ? "text-[#0D47A1]" : "text-[#475569]"
+                      className={`text-byto-caption font-extrabold ${
+                        isCurrent ? "text-byto-blue-deep" : "text-byto-ink"
                       }`}
                     >
                       {tab.label}
@@ -602,7 +670,7 @@ export function LessonPlayerView({
         </nav>
       </header>
 
-      <main
+      <div
         id="lesson-step"
         tabIndex={-1}
         className="space-y-8 outline-none"
@@ -611,120 +679,33 @@ export function LessonPlayerView({
         {/* ================= STEP 1: WATCH ================= */}
         {activeDeckStep === 1 && (
           <>
-            <section
-              aria-labelledby="lesson-title"
-              className="grid items-center gap-6 rounded-[2.5rem] bg-gradient-to-br from-[#E3F2FD] to-[#F3F8FE] p-7 sm:grid-cols-[1fr_auto] sm:p-10"
-            >
-              <div className="space-y-3">
-                <span className="inline-flex rounded-full bg-white px-4 py-1.5 text-xs font-extrabold text-[#1565C0]">
-                  {course.topic}
-                </span>
-                <h1
-                  id="lesson-title"
-                  className="text-3xl font-extrabold tracking-tight text-[#0F2942] sm:text-4xl"
-                >
-                  {lesson.title}
-                </h1>
-                <p className="text-base font-semibold leading-relaxed text-[#475569]">
-                  {lesson.summary}
-                </p>
-              </div>
-              <img
-                src="/byto pointing.png"
-                alt=""
-                className="mx-auto h-24 w-auto object-contain drop-shadow-lg sm:h-40"
-              />
-            </section>
+            <header className="space-y-2">
+              <h1 className="text-balance text-byto-h2 font-extrabold tracking-tight text-byto-ink">
+                {lesson.title}
+              </h1>
+              <p className="text-byto-lead font-bold text-byto-ink-soft">
+                {lesson.summary}
+              </p>
+            </header>
 
-            {loopFocus.length > 0 && (
-              <section
-                aria-labelledby="loop-heading"
-                className="space-y-4 rounded-[2rem] bg-[#F3F8FE] p-5 sm:p-7"
-              >
-                <h2
-                  id="loop-heading"
-                  className="text-sm font-extrabold text-[#1565C0]"
-                >
-                  Today on the Byto Loop
-                </h2>
-                <LoopPath focus={loopFocus} />
-              </section>
-            )}
-
-            <section
-              aria-labelledby="mission-heading"
-              className="flex items-start gap-4 rounded-[2rem] bg-[#FFF4D6] p-5 sm:p-6"
-            >
-              <span
-                aria-hidden="true"
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-[#F59E0B] shadow-[0_3px_0_0_#FDE7A8]"
-              >
-                <Target className="h-6 w-6" />
-              </span>
-              <div className="space-y-1">
-                <h2
-                  id="mission-heading"
-                  className="text-sm font-extrabold text-[#92400E]"
-                >
-                  Your mission
-                </h2>
-                <p className="text-base font-bold leading-snug text-[#0F2942] sm:text-lg">
-                  {lesson.learningGoal}
-                </p>
-              </div>
-            </section>
-
-            <section aria-label="Story" className="space-y-4">
+            <section aria-label="Story">
               {lesson.storyboardImagePath ? (
                 <VisualAssetSlot
                   src={lesson.storyboardImagePath}
-                  alt={`${lesson.title} story comic`}
+                  alt={lesson.realLifeProblem}
                   label={`Story comic: ${lesson.title}`}
+                  aspectClass="h-auto"
                 />
               ) : (
                 <LessonVisualStoryboard lessonSlug={lesson.slug} />
               )}
-
-              <div className="flex flex-wrap gap-3">
-                <Disclosure
-                  summary="Read the story"
-                  icon={<BookOpen className="h-4 w-4" aria-hidden="true" />}
-                >
-                  <div className="space-y-2 rounded-[2rem] bg-[#F3F8FE] p-5 sm:p-6">
-                    <p className="text-sm font-extrabold text-[#1565C0]">
-                      Who needs help: {lesson.problemCharacter}
-                    </p>
-                    <p className="text-base font-semibold leading-relaxed text-[#0F2942]">
-                      {lesson.realLifeProblem}
-                    </p>
-                  </div>
-                </Disclosure>
-
-                {lesson.videoConfig && (
-                  <Disclosure
-                    summary="Watch a short clip"
-                    icon={<Play className="h-4 w-4" aria-hidden="true" />}
-                    className="w-full sm:w-auto"
-                  >
-                    <LessonMediaPlayer
-                      localVideoPath={lesson.videoConfig.localVideoPath}
-                      posterImagePath={lesson.videoConfig.posterImagePath}
-                      youtubeUrl={lesson.videoConfig.youtubeUrl}
-                      title={lesson.videoConfig.title}
-                      description={lesson.videoConfig.description}
-                      writtenAlternative={lesson.videoConfig.writtenAlternative}
-                      allowExternalVideos={user?.allowExternalVideos ?? true}
-                    />
-                  </Disclosure>
-                )}
-              </div>
             </section>
 
             <div className="flex justify-end">
               <button
                 type="button"
                 onClick={() => changeDeckStep(2)}
-                className={`${bigButtonClass} cursor-pointer`}
+                className={primaryButtonClass}
               >
                 Let&apos;s learn
                 <ArrowRight className="h-5 w-5" aria-hidden="true" />
@@ -740,7 +721,7 @@ export function LessonPlayerView({
             <section aria-labelledby="learn-heading" className="space-y-5">
               <h2
                 id="learn-heading"
-                className="text-2xl font-extrabold text-[#0F2942] sm:text-3xl"
+                className="text-byto-h3 font-extrabold text-byto-ink "
               >
                 Learn it
               </h2>
@@ -761,35 +742,35 @@ export function LessonPlayerView({
                     <details
                       key={`${lesson.id}-${block.id}`}
                       open={i === 0}
-                      className="group rounded-[2rem] bg-[#F3F8FE]"
+                      className="group rounded-byto-hero surface"
                     >
-                      <summary className="flex min-h-[72px] cursor-pointer list-none items-center gap-4 rounded-[2rem] p-5 transition-colors hover:bg-[#E3F2FD] sm:px-7 [&::-webkit-details-marker]:hidden">
+                      <summary className="flex min-h-[72px] cursor-pointer list-none items-center gap-4 rounded-byto-hero border-[1.5px] border-transparent p-5 transition-colors hover:border-byto-blue hover:bg-byto-sky sm:px-7 [&::-webkit-details-marker]:hidden">
                         {StageIcon && (
                           <span
                             aria-hidden="true"
-                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#1565C0] text-white shadow-[0_4px_0_0_#0D47A1]"
+                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-byto-blue text-white"
                           >
                             <StageIcon className="h-5 w-5" />
                           </span>
                         )}
                         <span className="flex-1 space-y-0.5">
                           {stage && (
-                            <span className="block text-xs font-extrabold text-[#1565C0]">
+                            <span className="block text-byto-caption font-extrabold text-byto-blue">
                               {stage.label}
                             </span>
                           )}
-                          <span className="block text-lg font-extrabold leading-snug text-[#0F2942]">
+                          <span className="block text-byto-lead font-extrabold leading-snug text-byto-ink">
                             {block.heading}
                           </span>
                         </span>
                         <ChevronDown
                           aria-hidden="true"
-                          className="h-5 w-5 shrink-0 text-[#1565C0] transition-transform group-open:rotate-180"
+                          className="h-5 w-5 shrink-0 text-byto-blue transition-transform group-open:rotate-180"
                         />
                       </summary>
 
                       <div className="space-y-5 px-5 pb-6 sm:px-7">
-                        <p className="whitespace-pre-line text-base font-semibold leading-relaxed text-[#0F2942]">
+                        <p className="whitespace-pre-line text-byto-body font-semibold leading-relaxed text-byto-ink">
                           {block.body}
                         </p>
                         {block.exampleBox && (
@@ -806,45 +787,55 @@ export function LessonPlayerView({
             {lesson.simpleAsk && (
               <section
                 aria-labelledby="simple-ask-heading"
-                className="space-y-5 rounded-[2.5rem] bg-gradient-to-br from-[#E3F2FD] to-[#F3F8FE] p-6 sm:p-9"
+                className="space-y-5 rounded-byto-hero surface p-6 sm:p-9"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="inline-flex items-center gap-2 text-sm font-extrabold text-[#1565C0]">
+                  <p className="inline-flex items-center gap-2 text-byto-caption font-extrabold text-byto-blue">
                     <HelpCircle className="h-4 w-4" aria-hidden="true" />
                     Quick check
                   </p>
-                  {selectedSimpleAskOption?.isHelpful && (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E4F7EC] px-3 py-1 text-xs font-extrabold text-[#166534]">
+                  {selectedSimpleAskOption?.isHelpful ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-byto-mint-border bg-byto-mint-soft px-3 py-1 text-byto-caption font-extrabold text-byto-mint-text">
                       <Check className="h-3.5 w-3.5" strokeWidth={3} />
                       Spot on!
+                    </span>
+                  ) : (
+                    <span className="text-byto-caption font-bold text-byto-ink-soft">
+                      Tap one answer
                     </span>
                   )}
                 </div>
 
                 <h3
                   id="simple-ask-heading"
-                  className="text-xl font-extrabold leading-snug text-[#0F2942] sm:text-2xl"
+                  className="text-pretty text-byto-lead font-extrabold leading-snug text-byto-ink"
                 >
                   {quickQuestion}
                 </h3>
 
                 <div role="group" aria-labelledby="simple-ask-heading" className="grid gap-3 sm:grid-cols-2">
-                  {lesson.simpleAsk.options.map((opt) => {
+                  {lesson.simpleAsk.options.map((opt, idx) => {
                     const isChosen = simpleAskAnswer === opt.id;
-                    const style = isChosen
-                      ? opt.isHelpful
-                        ? "bg-[#E4F7EC] shadow-[0_4px_0_0_#B7E4C7]"
-                        : "bg-[#FFF4D6] shadow-[0_4px_0_0_#FDE7A8]"
-                      : "bg-white shadow-[0_4px_0_0_#CFE3F8] hover:bg-[#E3F2FD]";
+                    const letter = String.fromCharCode(65 + idx);
                     return (
                       <button
                         key={opt.id}
                         type="button"
                         onClick={() => handleSelectSimpleAsk(opt.id)}
                         aria-pressed={isChosen}
-                        className={`min-h-[64px] cursor-pointer rounded-3xl p-4 text-left text-base font-bold leading-snug text-[#0F2942] transition-colors ${style}`}
+                        className={`flex min-h-[68px] items-center gap-3.5 p-4 text-left text-byto-body font-bold text-byto-ink ${choiceClass(isChosen)}`}
                       >
-                        {opt.text}
+                        <span
+                          aria-hidden="true"
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 text-byto-caption font-extrabold transition-colors ${
+                            isChosen
+                              ? "border-byto-blue bg-byto-blue text-white"
+                              : "border-byto-line bg-byto-sky text-byto-blue"
+                          }`}
+                        >
+                          {isChosen ? <Check className="h-4 w-4" strokeWidth={3} /> : letter}
+                        </span>
+                        <span className="flex-1 leading-snug">{opt.text}</span>
                       </button>
                     );
                   })}
@@ -854,17 +845,26 @@ export function LessonPlayerView({
                   {selectedSimpleAskOption && (
                     <div className="space-y-4">
                       <BytoSays
-                        tone={selectedSimpleAskOption.isHelpful ? "blue" : "gold"}
                         pose={selectedSimpleAskOption.isHelpful ? "happy" : "pointing"}
                       >
                         {selectedSimpleAskOption.feedback}
                       </BytoSays>
+                      {lessonCompleted && (
+                        <button
+                          type="button"
+                          onClick={() => changeDeckStep(4)}
+                          className={primaryButtonClass}
+                        >
+                          See my Sparks
+                          <ArrowRight className="h-5 w-5" aria-hidden="true" />
+                        </button>
+                      )}
                       {lesson.simpleAsk.bonusExample && (
                         <Disclosure
                           summary="One more example"
                           icon={<Sparkles className="h-4 w-4" aria-hidden="true" />}
                         >
-                          <p className="rounded-[2rem] bg-white p-5 text-base font-semibold leading-relaxed text-[#0F2942]">
+                          <p className="rounded-byto-hero surface p-5 text-byto-body font-semibold leading-relaxed text-byto-ink">
                             {lesson.simpleAsk.bonusExample}
                           </p>
                         </Disclosure>
@@ -879,7 +879,7 @@ export function LessonPlayerView({
               <button
                 type="button"
                 onClick={() => changeDeckStep(1)}
-                className={`${softButtonClass} cursor-pointer`}
+                className={secondaryButtonClass}
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 Back
@@ -887,7 +887,7 @@ export function LessonPlayerView({
               <button
                 type="button"
                 onClick={() => changeDeckStep(3)}
-                className={`${bigButtonClass} cursor-pointer`}
+                className={primaryButtonClass}
               >
                 Try it
                 <ArrowRight className="h-5 w-5" aria-hidden="true" />
@@ -903,6 +903,7 @@ export function LessonPlayerView({
             {lesson.exercise ? (
               <ExercisePlayer
                 lessonId={lesson.id}
+                courseId={course.id}
                 exercise={lesson.exercise}
                 initialPassed={exercisePassed}
                 initialChecklist={projectChecklist}
@@ -911,7 +912,7 @@ export function LessonPlayerView({
                 onExercisePassed={handleExercisePassed}
               />
             ) : (
-              <BytoSays tone="gold">
+              <BytoSays>
                 No activity here. You are ready for the last step!
               </BytoSays>
             )}
@@ -920,7 +921,7 @@ export function LessonPlayerView({
               <button
                 type="button"
                 onClick={() => changeDeckStep(2)}
-                className={`${softButtonClass} cursor-pointer`}
+                className={secondaryButtonClass}
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 Back
@@ -928,7 +929,7 @@ export function LessonPlayerView({
               <button
                 type="button"
                 onClick={() => changeDeckStep(4)}
-                className={`${bigButtonClass} cursor-pointer`}
+                className={exercisePassed || !lesson.exercise ? primaryButtonClass : secondaryButtonClass}
               >
                 {exercisePassed ? "Finish up" : "Skip to finish"}
                 <ArrowRight className="h-5 w-5" aria-hidden="true" />
@@ -945,75 +946,86 @@ export function LessonPlayerView({
             {lessonCompleted && (
               <section
                 aria-labelledby="done-heading"
-                className="grid items-center gap-6 rounded-[2.5rem] bg-gradient-to-br from-[#FFF4D6] to-[#F3F8FE] p-7 text-center sm:grid-cols-[auto_1fr] sm:p-10 sm:text-left"
+                className="grid items-center gap-6 rounded-byto-hero bg-byto-sun-wash p-7 text-center sm:grid-cols-[auto_1fr] sm:p-10 sm:text-left"
               >
-                <img
-                  src="/byto.png"
-                  alt=""
-                  className="mx-auto h-36 w-auto object-contain drop-shadow-lg"
-                />
+                <StaticByto pose="happy" celebrate className="mx-auto h-36 w-auto" />
                 <div className="space-y-4">
                   <h2
                     id="done-heading"
-                    className="text-3xl font-extrabold text-[#0F2942] sm:text-4xl"
+                    className="text-byto-h2 font-extrabold text-byto-ink "
                   >
-                    You did it!
+                    {doneStars >= 3 ? "You did it!" : "Nice work!"}
                   </h2>
-                  <div
-                    role="img"
-                    aria-label={`${earnedStars || 3} of 3 stars`}
-                    className="flex justify-center gap-2 sm:justify-start"
-                  >
-                    {[1, 2, 3].map((s) => (
-                      <Star
-                        key={s}
-                        aria-hidden="true"
-                        className={`h-10 w-10 transition-all duration-500 starting:scale-0 starting:rotate-45 ${
-                          s <= (earnedStars || 3)
-                            ? "fill-[#F59E0B] text-[#F59E0B]"
-                            : "fill-white text-[#CBD5E1]"
-                        }`}
-                        style={{ transitionDelay: `${s * 150}ms` }}
-                      />
-                    ))}
-                  </div>
+                  <SparkRow count={doneStars} size="h-10 w-10" />
+                  <p className="text-byto-lead font-extrabold text-byto-ink">
+                    You earned {doneStars}/3 Sparks!
+                    {doneStars < 3 && missing[0] && (
+                      <>
+                        {" "}
+                        {MISSING_SPARK[missing[0]].hint} to grab{" "}
+                        {missing.length === 1 ? "the final Spark" : "another Spark"}.
+                      </>
+                    )}
+                  </p>
+                  {doneStars < 3 && missing[0] && (
+                    <button
+                      type="button"
+                      onClick={() => changeDeckStep(MISSING_SPARK[missing[0]].step)}
+                      className={primaryButtonClass}
+                    >
+                      {MISSING_SPARK[missing[0]].button}
+                      <ArrowRight className="h-5 w-5" aria-hidden="true" />
+                    </button>
+                  )}
                   {newlyEarnedBadge && (
-                    <p className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2 text-sm font-extrabold text-[#92400E] shadow-[0_3px_0_0_#FDE7A8]">
-                      <Award className="h-4 w-4 text-[#F59E0B]" aria-hidden="true" />
+                    <p className="mx-auto flex w-fit items-center gap-2 rounded-full surface px-5 py-2 text-byto-caption font-extrabold text-byto-sun-deep sm:mx-0">
+                      <Award className="h-4 w-4 text-byto-sun-text" aria-hidden="true" />
                       New badge: {newlyEarnedBadge.badge.title}
                     </p>
                   )}
                   <div className="flex flex-wrap justify-center gap-3 pt-1 sm:justify-start">
-                    {nextLesson ? (
-                      <Link
-                        href={`/lessons/${nextLesson.slug}`}
-                        className={bigButtonClass}
+                    {upNext ? (
+                      <button
+                        type="button"
+                        disabled={isNavigating && navTarget === `/lessons/${upNext.slug}`}
+                        onClick={() => navigateTo(`/lessons/${upNext.slug}`)}
+                        className={doneStars < 3 ? secondaryButtonClass : primaryButtonClass}
                       >
-                        Next lesson
+                        {navTarget === `/lessons/${upNext.slug}` ? "Opening next lesson..." : "Next lesson"}
                         <ArrowRight className="h-5 w-5" aria-hidden="true" />
-                      </Link>
+                      </button>
                     ) : (
-                      <Link href="/certificates" className={bigButtonClass}>
-                        See my certificate
+                      <button
+                        type="button"
+                        disabled={isNavigating && navTarget === "/certificates"}
+                        onClick={() => navigateTo("/certificates")}
+                        className={doneStars < 3 ? secondaryButtonClass : primaryButtonClass}
+                      >
+                        {navTarget === "/certificates" ? "Opening certificate..." : "See my certificate"}
                         <ArrowRight className="h-5 w-5" aria-hidden="true" />
-                      </Link>
+                      </button>
                     )}
-                    <Link href="/dashboard" className={softButtonClass}>
-                      Home
-                    </Link>
+                    <button
+                      type="button"
+                      disabled={isNavigating && navTarget === "/dashboard"}
+                      onClick={() => navigateTo("/dashboard")}
+                      className={secondaryButtonClass}
+                    >
+                      {navTarget === "/dashboard" ? "Going home..." : "Home"}
+                    </button>
                   </div>
                 </div>
               </section>
             )}
 
             {lessonCompleted ? (
-              <Disclosure summary="Change my answers">{finishForm}</Disclosure>
+              <Disclosure summary="Change my check-in">{finishForm}</Disclosure>
             ) : (
               finishForm
             )}
           </>
         )}
-      </main>
+      </div>
     </div>
   );
 }

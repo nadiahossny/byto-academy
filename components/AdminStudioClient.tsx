@@ -2,9 +2,15 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { useBbyto } from "@/lib/bbyto-context";
-import type { AdminAnalyticsSummary } from "@/lib/db";
+import { useByto } from "@/lib/byto-context";
+import {
+  adminDispatchInFirestore,
+  fetchAdminStudioDataFromFirestore,
+  seedStarterCurriculumToFirestore,
+} from "@/lib/firebase-store";
+import { accentButtonClass, primaryButtonClass, secondaryButtonClass } from "@/components/ui/button";
 import type {
+  AdminAnalyticsSummary,
   BadgeRecord,
   ContentStatus,
   CourseAgeBand,
@@ -22,9 +28,10 @@ import type {
 } from "@/lib/types";
 
 export function AdminStudioClient() {
-  const { refreshAll } = useBbyto();
+  const { usingFirebase, refreshAll } = useByto();
 
   const [loading, setLoading] = useState(true);
+  const [seedingFirestore, setSeedingFirestore] = useState(false);
   const [courses, setCourses] = useState<CourseRecord[]>([]);
   const [resources, setResources] = useState<ResourceRecord[]>([]);
   const [badges, setBadges] = useState<BadgeRecord[]>([]);
@@ -212,6 +219,14 @@ export function AdminStudioClient() {
   const loadAdminData = useCallback(async () => {
     setLoading(true);
     try {
+      if (usingFirebase) {
+        const data = await fetchAdminStudioDataFromFirestore();
+        setCourses(data.courses ?? []);
+        setResources(data.resources ?? []);
+        setBadges(data.badges ?? []);
+        setAnalytics(data.analytics ?? null);
+        return;
+      }
       const res = await fetch("/api/admin", { cache: "no-store" });
       if (!res.ok) {
         throw new Error("Failed to load admin data.");
@@ -230,7 +245,57 @@ export function AdminStudioClient() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [usingFirebase]);
+
+  async function postAdminAction(
+    payload: Record<string, unknown>
+  ): Promise<{ ok: boolean; data: Record<string, unknown> }> {
+    if (usingFirebase) {
+      try {
+        const data = await adminDispatchInFirestore(payload);
+        if (typeof data.error === "string" && data.error) {
+          return { ok: false, data };
+        }
+        return { ok: true, data };
+      } catch (err) {
+        return {
+          ok: false,
+          data: {
+            error: err instanceof Error ? err.message : "Firestore update failed.",
+          },
+        };
+      }
+    }
+    const res = await fetch("/api/admin", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = (await res.json()) as Record<string, unknown>;
+    return { ok: res.ok, data };
+  }
+
+  async function handleSeedStarterCurriculum() {
+    setBanner(null);
+    setSeedingFirestore(true);
+    try {
+      await seedStarterCurriculumToFirestore();
+      await loadAdminData();
+      await refreshAll();
+      setBanner({
+        type: "success",
+        message: "Starter curriculum synced to Firestore! Live edits will now persist cleanly.",
+      });
+    } catch (err) {
+      setBanner({
+        type: "error",
+        message:
+          err instanceof Error ? err.message : "Could not seed starter curriculum.",
+      });
+    } finally {
+      setSeedingFirestore(false);
+    }
+  }
 
   useEffect(() => {
     loadAdminData();
@@ -451,33 +516,29 @@ export function AdminStudioClient() {
       config: parsedExerciseConfig as ExerciseRecord["config"],
     };
 
-    const res = await fetch("/api/admin", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "upsert_lesson",
-        lesson: lessonPayload,
-        exercise: exercisePayload,
-      }),
+    const { ok, data } = await postAdminAction({
+      action: "upsert_lesson",
+      lesson: lessonPayload,
+      exercise: exercisePayload,
     });
-
-    const data = await res.json();
-    if (!res.ok) {
+    if (!ok) {
       setBanner({
         type: "error",
-        message: data.error || "Could not save lesson.",
-        issues: data.issues,
+        message: String(data.error || "Could not save lesson."),
+        issues: Array.isArray(data.issues) ? (data.issues as string[]) : undefined,
       });
       return;
     }
 
-    setCourses(data.courses ?? []);
-    setAnalytics(data.analytics ?? null);
-    setSelectedLessonId(data.lessonId);
+    const savedLessonId = String(data.lessonId || "");
+    const savedSlug = String(data.slug || "");
+    setCourses((data.courses as CourseRecord[]) ?? []);
+    setAnalytics((data.analytics as AdminAnalyticsSummary) ?? null);
+    setSelectedLessonId(savedLessonId);
     setLessonForm((prev) => ({
       ...prev,
-      id: data.lessonId,
-      slug: data.slug,
+      id: savedLessonId,
+      slug: savedSlug,
       status: statusToSave,
     }));
     setIsDirty(false);
@@ -493,26 +554,21 @@ export function AdminStudioClient() {
     status: ContentStatus
   ) {
     setBanner(null);
-    const res = await fetch("/api/admin", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "set_lesson_status",
-        lessonId,
-        status,
-      }),
+    const { ok, data } = await postAdminAction({
+      action: "set_lesson_status",
+      lessonId,
+      status,
     });
-    const data = await res.json();
-    if (!res.ok) {
+    if (!ok) {
       setBanner({
         type: "error",
-        message: data.error || "Status update blocked.",
-        issues: data.issues,
+        message: String(data.error || "Status update blocked."),
+        issues: Array.isArray(data.issues) ? (data.issues as string[]) : undefined,
       });
       return;
     }
-    setCourses(data.courses ?? []);
-    setAnalytics(data.analytics ?? null);
+    setCourses((data.courses as CourseRecord[]) ?? []);
+    setAnalytics((data.analytics as AdminAnalyticsSummary) ?? null);
     await refreshAll();
     setBanner({
       type: "success",
@@ -531,22 +587,17 @@ export function AdminStudioClient() {
     ) {
       return;
     }
-    const res = await fetch("/api/admin", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "archive_or_delete_lesson",
-        lessonId,
-      }),
+    const { ok, data } = await postAdminAction({
+      action: "archive_or_delete_lesson",
+      lessonId,
     });
-    const data = await res.json();
-    if (res.ok) {
-      setCourses(data.courses ?? []);
-      setAnalytics(data.analytics ?? null);
+    if (ok) {
+      setCourses((data.courses as CourseRecord[]) ?? []);
+      setAnalytics((data.analytics as AdminAnalyticsSummary) ?? null);
       await refreshAll();
       setBanner({
         type: "success",
-        message: data.message || "Lesson updated.",
+        message: String(data.message || "Lesson updated."),
       });
     }
   }
@@ -564,18 +615,13 @@ export function AdminStudioClient() {
     next[idx] = next[target];
     next[target] = tmp;
 
-    const res = await fetch("/api/admin", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "reorder_lessons",
-        moduleId,
-        orderedLessonIds: next,
-      }),
+    const { ok, data } = await postAdminAction({
+      action: "reorder_lessons",
+      moduleId,
+      orderedLessonIds: next,
     });
-    const data = await res.json();
-    if (res.ok) {
-      setCourses(data.courses ?? []);
+    if (ok) {
+      setCourses((data.courses as CourseRecord[]) ?? []);
       await refreshAll();
     }
   }
@@ -593,18 +639,13 @@ export function AdminStudioClient() {
     next[idx] = next[target];
     next[target] = tmp;
 
-    const res = await fetch("/api/admin", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "reorder_modules",
-        courseId,
-        orderedModuleIds: next,
-      }),
+    const { ok, data } = await postAdminAction({
+      action: "reorder_modules",
+      courseId,
+      orderedModuleIds: next,
     });
-    const data = await res.json();
-    if (res.ok) {
-      setCourses(data.courses ?? []);
+    if (ok) {
+      setCourses((data.courses as CourseRecord[]) ?? []);
       await refreshAll();
     }
   }
@@ -639,27 +680,23 @@ export function AdminStudioClient() {
     const reader = new FileReader();
     reader.onload = async () => {
       const dataUrl = String(reader.result || "");
-      const res = await fetch("/api/admin", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "upload_cover",
-          fileName: file.name,
-          dataUrl,
-        }),
+      const { ok, data } = await postAdminAction({
+        action: "upload_cover",
+        fileName: file.name,
+        dataUrl,
       });
-      const data = await res.json();
-      if (!res.ok) {
+      if (!ok) {
         setBanner({
           type: "error",
-          message: data.error || "Cover upload failed.",
+          message: String(data.error || "Cover upload failed."),
         });
       } else {
-        setEditingCourse((prev) => ({ ...prev, coverImage: data.coverUrl }));
+        const coverUrl = String(data.coverUrl || "");
+        setEditingCourse((prev) => ({ ...prev, coverImage: coverUrl }));
         setIsDirty(true);
         setBanner({
           type: "success",
-          message: `Uploaded cover image: ${data.coverUrl}`,
+          message: `Uploaded cover image: ${coverUrl}`,
         });
       }
     };
@@ -669,24 +706,19 @@ export function AdminStudioClient() {
   async function handleSaveCourse(e: React.FormEvent) {
     e.preventDefault();
     setBanner(null);
-    const res = await fetch("/api/admin", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "upsert_course",
-        ...editingCourse,
-      }),
+    const { ok, data } = await postAdminAction({
+      action: "upsert_course",
+      ...editingCourse,
     });
-    const data = await res.json();
-    if (!res.ok) {
+    if (!ok) {
       setBanner({
         type: "error",
-        message: data.error || "Could not save course.",
+        message: String(data.error || "Could not save course."),
       });
       return;
     }
-    setCourses(data.courses ?? []);
-    setAnalytics(data.analytics ?? null);
+    setCourses((data.courses as CourseRecord[]) ?? []);
+    setAnalytics((data.analytics as AdminAnalyticsSummary) ?? null);
     setIsDirty(false);
     await refreshAll();
     setBanner({
@@ -698,20 +730,15 @@ export function AdminStudioClient() {
   async function handleAddModule(e: React.FormEvent) {
     e.preventDefault();
     if (!newModuleCourseId || !newModuleTitle.trim()) return;
-    const res = await fetch("/api/admin", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "upsert_module",
-        courseId: newModuleCourseId,
-        title: newModuleTitle,
-        summary: newModuleSummary,
-        status: "published",
-      }),
+    const { ok, data } = await postAdminAction({
+      action: "upsert_module",
+      courseId: newModuleCourseId,
+      title: newModuleTitle,
+      summary: newModuleSummary,
+      status: "published",
     });
-    const data = await res.json();
-    if (res.ok) {
-      setCourses(data.courses ?? []);
+    if (ok) {
+      setCourses((data.courses as CourseRecord[]) ?? []);
       setNewModuleTitle("");
       setNewModuleSummary("");
       await refreshAll();
@@ -722,23 +749,18 @@ export function AdminStudioClient() {
   async function handleSaveResource(e: React.FormEvent) {
     e.preventDefault();
     setBanner(null);
-    const res = await fetch("/api/admin", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "upsert_resource",
-        ...resourceForm,
-      }),
+    const { ok, data } = await postAdminAction({
+      action: "upsert_resource",
+      ...resourceForm,
     });
-    const data = await res.json();
-    if (!res.ok) {
+    if (!ok) {
       setBanner({
         type: "error",
-        message: data.error || "Could not save resource.",
+        message: String(data.error || "Could not save resource."),
       });
       return;
     }
-    setResources(data.resources ?? []);
+    setResources((data.resources as ResourceRecord[]) ?? []);
     setIsDirty(false);
     await refreshAll();
     setBanner({
@@ -750,8 +772,8 @@ export function AdminStudioClient() {
   if (loading) {
     return (
       <div className="mx-auto max-w-7xl px-4 py-12 text-center">
-        <div className="bbyto-card p-8">
-          <p className="text-base font-extrabold text-[#1565C0]">
+        <div className="byto-card p-8">
+          <p className="text-base font-extrabold text-byto-blue">
             Loading Protected Content Administration Studio...
           </p>
         </div>
@@ -787,28 +809,38 @@ export function AdminStudioClient() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
       {/* Admin Top Header */}
-      <div className="bbyto-card p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
+      <div className="byto-card p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="rounded-full bg-[#FEF3C7] px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-[#F59E0B]">
+            <span className="rounded-full bg-byto-sun-soft px-3 py-1 text-byto-caption font-extrabold uppercase tracking-wider text-byto-sun-text">
               Protected Admin Area (/admin)
             </span>
             {isDirty && (
-              <span className="rounded-full bg-[#FEE2E2] px-3 py-1 text-xs font-extrabold text-[#B91C1C]">
+              <span className="rounded-full bg-byto-oops-soft px-3 py-1 text-byto-caption font-extrabold text-byto-oops-text">
                 ● Unsaved Changes
               </span>
             )}
           </div>
-          <h1 className="mt-2 text-2xl font-extrabold text-[#0F2942] sm:text-3xl">
+          <h1 className="mt-2 text-2xl font-extrabold text-byto-ink sm:text-3xl">
             Byto Academy Curriculum &amp; Content Administration
           </h1>
-          <p className="text-sm font-semibold text-[#47627D]">
+          <p className="text-sm font-semibold text-byto-ink-soft">
             Create, edit, reorder, validate, publish, unpublish, and archive
             courses, modules, lessons, exercises, and curated resources.
           </p>
         </div>
 
         <div className="flex flex-wrap gap-2">
+          {usingFirebase && (
+            <button
+              type="button"
+              disabled={seedingFirestore}
+              onClick={handleSeedStarterCurriculum}
+              className={accentButtonClass}
+            >
+              {seedingFirestore ? "Syncing..." : "Seed Starter Curriculum"}
+            </button>
+          )}
           {(
             [
               { id: "lessons", label: "Lessons & Exercises" },
@@ -821,11 +853,8 @@ export function AdminStudioClient() {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`min-h-[44px] cursor-pointer rounded-xl px-4 py-2 text-xs font-extrabold transition-colors ${
-                activeTab === tab.id
-                  ? "bg-[#1565C0] text-white"
-                  : "border border-[#D0E4F7] bg-[#F0F7FF] text-[#0F2942] hover:bg-[#D8EAFB]"
-              }`}
+              aria-pressed={activeTab === tab.id}
+              className={secondaryButtonClass}
             >
               {tab.label}
             </button>
@@ -839,13 +868,13 @@ export function AdminStudioClient() {
           role="alert"
           className={`rounded-2xl border p-5 space-y-2 ${
             banner.type === "success"
-              ? "border-[#86EFAC] bg-[#F0FDF4] text-[#14532D]"
-              : "border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]"
+              ? "border-byto-mint bg-byto-mint-soft text-byto-mint-text"
+              : "border-byto-oops-line bg-byto-oops-soft text-byto-oops-text"
           }`}
         >
           <p className="text-sm font-extrabold">{banner.message}</p>
           {banner.issues && banner.issues.length > 0 && (
-            <ul className="list-disc pl-5 text-xs font-bold space-y-1">
+            <ul className="list-disc pl-5 text-byto-caption font-bold space-y-1">
               {banner.issues.map((issue, idx) => (
                 <li key={idx}>{issue}</li>
               ))}
@@ -855,11 +884,11 @@ export function AdminStudioClient() {
       )}
 
       {/* Search & Filter Bar */}
-      <section className="bbyto-card p-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <section className="byto-card p-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div>
           <label
             htmlFor="admin-search"
-            className="block text-xs font-extrabold text-[#0F2942] mb-1"
+            className="block text-byto-caption font-extrabold text-byto-ink mb-1"
           >
             Search Content
           </label>
@@ -869,13 +898,13 @@ export function AdminStudioClient() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Filter by title or keyword..."
-            className="min-h-[42px] w-full rounded-xl border border-[#D0E4F7] bg-[#F5FAFF] px-3 py-1.5 text-sm font-semibold text-[#0F2942]"
+            className="min-h-[42px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-1.5 text-sm font-semibold text-byto-ink"
           />
         </div>
         <div>
           <label
             htmlFor="admin-topic"
-            className="block text-xs font-extrabold text-[#0F2942] mb-1"
+            className="block text-byto-caption font-extrabold text-byto-ink mb-1"
           >
             Filter by Topic
           </label>
@@ -885,7 +914,7 @@ export function AdminStudioClient() {
             onChange={(e) =>
               setFilterTopic(e.target.value as CourseTopic | "All")
             }
-            className="min-h-[42px] w-full rounded-xl border border-[#D0E4F7] bg-[#F5FAFF] px-3 py-1.5 text-sm font-bold text-[#0F2942]"
+            className="min-h-[42px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-1.5 text-sm font-bold text-byto-ink"
           >
             <option value="All">All Topics</option>
             <option value="Problem Solving">Problem Solving</option>
@@ -896,7 +925,7 @@ export function AdminStudioClient() {
         <div>
           <label
             htmlFor="admin-status"
-            className="block text-xs font-extrabold text-[#0F2942] mb-1"
+            className="block text-byto-caption font-extrabold text-byto-ink mb-1"
           >
             Filter by Publication Status
           </label>
@@ -906,7 +935,7 @@ export function AdminStudioClient() {
             onChange={(e) =>
               setFilterStatus(e.target.value as ContentStatus | "All")
             }
-            className="min-h-[42px] w-full rounded-xl border border-[#D0E4F7] bg-[#F5FAFF] px-3 py-1.5 text-sm font-bold text-[#0F2942]"
+            className="min-h-[42px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-1.5 text-sm font-bold text-byto-ink"
           >
             <option value="All">All Statuses (Draft, Published, Archived)</option>
             <option value="published">Published</option>
@@ -923,15 +952,15 @@ export function AdminStudioClient() {
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           {/* Left Column: Lesson List + Reorder + Status Actions */}
           <div className="lg:col-span-5 space-y-4">
-            <div className="bbyto-card p-5 space-y-4">
+            <div className="byto-card p-5 space-y-4">
               <div className="flex items-center justify-between">
-                <h2 className="text-base font-extrabold text-[#0F2942]">
+                <h2 className="text-base font-extrabold text-byto-ink">
                   Lessons ({filteredLessons.length})
                 </h2>
                 <button
                   type="button"
                   onClick={startNewLessonDraft}
-                  className="min-h-[38px] cursor-pointer rounded-xl bg-[#1565C0] px-3.5 py-1.5 text-xs font-extrabold text-white hover:bg-[#0D47A1]"
+                  className={primaryButtonClass}
                 >
                   + New Lesson Draft
                 </button>
@@ -944,31 +973,31 @@ export function AdminStudioClient() {
                   const isSelected = selectedLessonId === lesson.id;
                   const statusTone =
                     lesson.status === "published"
-                      ? "bg-[#DCFCE7] text-[#166534]"
+                      ? "bg-byto-mint-soft text-byto-mint-text"
                       : lesson.status === "archived"
-                      ? "bg-[#E2E8F0] text-[#475569]"
-                      : "bg-[#FEF3C7] text-[#F59E0B]";
+                      ? "bg-byto-sky text-byto-ink-soft"
+                      : "bg-byto-sun-soft text-byto-sun-text";
 
                   return (
                     <div
                       key={lesson.id}
                       className={`rounded-2xl border p-4 space-y-2.5 ${
                         isSelected
-                          ? "border-2 border-[#1565C0] bg-[#F0F7FF]"
-                          : "border-[#D0E4F7] bg-white"
+                          ? "border-2 border-byto-blue bg-byto-cloud"
+                          : "border-byto-line bg-white"
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <span
-                            className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase ${statusTone}`}
+                            className={`inline-block rounded-full px-2.5 py-0.5 text-byto-caption font-extrabold uppercase ${statusTone}`}
                           >
                             {lesson.status}
                           </span>
-                          <h3 className="mt-1 text-sm font-extrabold text-[#0F2942]">
+                          <h3 className="mt-1 text-sm font-extrabold text-byto-ink">
                             {lesson.title}
                           </h3>
-                          <p className="text-[11px] font-semibold text-[#47627D]">
+                          <p className="text-byto-caption font-semibold text-byto-ink-soft">
                             {course.title} · {module.title}
                           </p>
                         </div>
@@ -986,7 +1015,7 @@ export function AdminStudioClient() {
                               )
                             }
                             aria-label={`Move ${lesson.title} up`}
-                            className="cursor-pointer rounded border border-[#D0E4F7] bg-white px-2 py-1 text-xs font-bold disabled:opacity-40"
+                            className={secondaryButtonClass}
                           >
                             ↑
                           </button>
@@ -1002,7 +1031,7 @@ export function AdminStudioClient() {
                               )
                             }
                             aria-label={`Move ${lesson.title} down`}
-                            className="cursor-pointer rounded border border-[#D0E4F7] bg-white px-2 py-1 text-xs font-bold disabled:opacity-40"
+                            className={secondaryButtonClass}
                           >
                             ↓
                           </button>
@@ -1013,13 +1042,13 @@ export function AdminStudioClient() {
                         <button
                           type="button"
                           onClick={() => loadLessonIntoEditor(course, lesson)}
-                          className="cursor-pointer rounded-lg bg-[#1565C0] px-2.5 py-1 text-xs font-extrabold text-white"
+                          className={primaryButtonClass}
                         >
                           Edit
                         </button>
                         <Link
                           href={`/lessons/${lesson.slug}?preview=1`}
-                          className="rounded-lg border border-[#1565C0] bg-white px-2.5 py-1 text-xs font-extrabold text-[#1565C0]"
+                          className={secondaryButtonClass}
                         >
                           Preview
                         </Link>
@@ -1029,7 +1058,7 @@ export function AdminStudioClient() {
                             onClick={() =>
                               handleSetLessonStatus(lesson.id, "published")
                             }
-                            className="cursor-pointer rounded-lg bg-[#166534] px-2.5 py-1 text-xs font-extrabold text-white"
+                            className={primaryButtonClass}
                           >
                             Publish
                           </button>
@@ -1039,7 +1068,7 @@ export function AdminStudioClient() {
                             onClick={() =>
                               handleSetLessonStatus(lesson.id, "draft")
                             }
-                            className="cursor-pointer rounded-lg bg-[#FEF3C7] px-2.5 py-1 text-xs font-extrabold text-[#F59E0B]"
+                            className={accentButtonClass}
                           >
                             Unpublish
                           </button>
@@ -1049,7 +1078,7 @@ export function AdminStudioClient() {
                           onClick={() =>
                             handleArchiveOrDeleteLesson(lesson.id, lesson.title)
                           }
-                          className="cursor-pointer rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-2.5 py-1 text-xs font-bold text-[#B91C1C]"
+                          className={secondaryButtonClass}
                         >
                           Archive / Delete
                         </button>
@@ -1063,13 +1092,13 @@ export function AdminStudioClient() {
 
           {/* Right Column: Structured Lesson & Exercise Editor */}
           <div className="lg:col-span-7">
-            <div className="bbyto-card p-6 space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D0E4F7] pb-4">
+            <div className="byto-card p-6 space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-byto-line pb-4">
                 <div>
-                  <span className="text-xs font-extrabold uppercase tracking-wider text-[#1565C0]">
+                  <span className="text-byto-caption font-extrabold uppercase tracking-wider text-byto-blue">
                     Structured Lesson &amp; Exercise Editor
                   </span>
-                  <h2 className="text-xl font-extrabold text-[#0F2942]">
+                  <h2 className="text-xl font-extrabold text-byto-ink">
                     {lessonForm.id
                       ? `Editing: ${lessonForm.title || "Untitled Lesson"}`
                       : "Create New Lesson"}
@@ -1078,7 +1107,7 @@ export function AdminStudioClient() {
                 {lessonForm.slug && (
                   <Link
                     href={`/lessons/${lessonForm.slug}?preview=1`}
-                    className="rounded-xl border border-[#1565C0] bg-[#F0F7FF] px-3.5 py-1.5 text-xs font-extrabold text-[#1565C0]"
+                    className={secondaryButtonClass}
                   >
                     Open Live Preview →
                   </Link>
@@ -1088,7 +1117,7 @@ export function AdminStudioClient() {
               {/* Course & Module Selection */}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-extrabold text-[#0F2942] mb-1">
+                  <label className="block text-byto-caption font-extrabold text-byto-ink mb-1">
                     Course Path
                   </label>
                   <select
@@ -1103,7 +1132,7 @@ export function AdminStudioClient() {
                       }));
                       setIsDirty(true);
                     }}
-                    className="min-h-[42px] w-full rounded-xl border border-[#D0E4F7] bg-[#F5FAFF] px-3 py-2 text-sm font-bold text-[#0F2942]"
+                    className="min-h-[42px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-2 text-sm font-bold text-byto-ink"
                   >
                     {courses.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -1114,7 +1143,7 @@ export function AdminStudioClient() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-extrabold text-[#0F2942] mb-1">
+                  <label className="block text-byto-caption font-extrabold text-byto-ink mb-1">
                     Module
                   </label>
                   <select
@@ -1126,7 +1155,7 @@ export function AdminStudioClient() {
                       }));
                       setIsDirty(true);
                     }}
-                    className="min-h-[42px] w-full rounded-xl border border-[#D0E4F7] bg-[#F5FAFF] px-3 py-2 text-sm font-bold text-[#0F2942]"
+                    className="min-h-[42px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-2 text-sm font-bold text-byto-ink"
                   >
                     {(selectedCourseForLesson?.modules ?? []).map((m) => (
                       <option key={m.id} value={m.id}>
@@ -1142,7 +1171,7 @@ export function AdminStudioClient() {
                 <div className="sm:col-span-2">
                   <label
                     htmlFor="lesson-title-input"
-                    className="block text-xs font-extrabold text-[#0F2942] mb-1"
+                    className="block text-byto-caption font-extrabold text-byto-ink mb-1"
                   >
                     Lesson Title
                   </label>
@@ -1158,11 +1187,11 @@ export function AdminStudioClient() {
                       setIsDirty(true);
                     }}
                     placeholder="e.g., Design a Friendly Error Message"
-                    className="min-h-[42px] w-full rounded-xl border border-[#D0E4F7] bg-[#F5FAFF] px-3.5 py-2 text-sm font-semibold text-[#0F2942]"
+                    className="min-h-[42px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3.5 py-2 text-sm font-semibold text-byto-ink"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-extrabold text-[#0F2942] mb-1">
+                  <label className="block text-byto-caption font-extrabold text-byto-ink mb-1">
                     Est. Minutes (5–10m)
                   </label>
                   <input
@@ -1177,7 +1206,7 @@ export function AdminStudioClient() {
                       }));
                       setIsDirty(true);
                     }}
-                    className="min-h-[42px] w-full rounded-xl border border-[#D0E4F7] bg-[#F5FAFF] px-3.5 py-2 text-sm font-semibold text-[#0F2942]"
+                    className="min-h-[42px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3.5 py-2 text-sm font-semibold text-byto-ink"
                   />
                 </div>
               </div>
@@ -1185,7 +1214,7 @@ export function AdminStudioClient() {
               <div>
                 <label
                   htmlFor="lesson-summary-input"
-                  className="block text-xs font-extrabold text-[#0F2942] mb-1"
+                  className="block text-byto-caption font-extrabold text-byto-ink mb-1"
                 >
                   Short Summary
                 </label>
@@ -1201,14 +1230,14 @@ export function AdminStudioClient() {
                     setIsDirty(true);
                   }}
                   placeholder="One-sentence summary shown on course cards..."
-                  className="min-h-[42px] w-full rounded-xl border border-[#D0E4F7] bg-[#F5FAFF] px-3.5 py-2 text-sm font-semibold text-[#0F2942]"
+                  className="min-h-[42px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3.5 py-2 text-sm font-semibold text-byto-ink"
                 />
               </div>
 
               {/* 1. Real-Life Problem & 2. Learning Goal */}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-extrabold text-[#0F2942] mb-1">
+                  <label className="block text-byto-caption font-extrabold text-byto-ink mb-1">
                     1. Real-Life Problem Scenario
                   </label>
                   <textarea
@@ -1222,11 +1251,11 @@ export function AdminStudioClient() {
                       setIsDirty(true);
                     }}
                     placeholder="Describe who is struggling and why..."
-                    className="w-full rounded-xl border border-[#D0E4F7] bg-[#F5FAFF] p-3 text-xs font-semibold text-[#0F2942]"
+                    className="w-full rounded-xl border border-byto-line bg-byto-cloud p-3 text-byto-caption font-semibold text-byto-ink"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-extrabold text-[#0F2942] mb-1">
+                  <label className="block text-byto-caption font-extrabold text-byto-ink mb-1">
                     2. Clear Learning Goal
                   </label>
                   <textarea
@@ -1240,15 +1269,15 @@ export function AdminStudioClient() {
                       setIsDirty(true);
                     }}
                     placeholder="What will the learner understand or build?"
-                    className="w-full rounded-xl border border-[#D0E4F7] bg-[#F5FAFF] p-3 text-xs font-semibold text-[#0F2942]"
+                    className="w-full rounded-xl border border-byto-line bg-byto-cloud p-3 text-byto-caption font-semibold text-byto-ink"
                   />
                 </div>
               </div>
 
               {/* 3. Structured Explanation Blocks Editor (with Reordering) */}
-              <div className="rounded-2xl border border-[#D0E4F7] bg-[#F5FAFF] p-4 space-y-4">
+              <div className="rounded-2xl border border-byto-line bg-byto-cloud p-4 space-y-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-extrabold text-[#0F2942]">
+                  <h3 className="text-sm font-extrabold text-byto-ink">
                     3. Ordered Explanation Blocks (
                     {lessonForm.explanationBlocks.length})
                   </h3>
@@ -1269,7 +1298,7 @@ export function AdminStudioClient() {
                       }));
                       setIsDirty(true);
                     }}
-                    className="cursor-pointer rounded-xl bg-[#1565C0] px-3 py-1.5 text-xs font-extrabold text-white"
+                    className={primaryButtonClass}
                   >
                     + Add Block
                   </button>
@@ -1278,10 +1307,10 @@ export function AdminStudioClient() {
                 {lessonForm.explanationBlocks.map((blk, bIdx) => (
                   <div
                     key={blk.id}
-                    className="rounded-xl border border-[#D0E4F7] bg-white p-4 space-y-3"
+                    className="rounded-xl border border-byto-line bg-white p-4 space-y-3"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-extrabold text-[#1565C0]">
+                      <span className="text-byto-caption font-extrabold text-byto-blue">
                         Block #{bIdx + 1}
                       </span>
                       <div className="flex items-center gap-1">
@@ -1299,7 +1328,7 @@ export function AdminStudioClient() {
                             }));
                             setIsDirty(true);
                           }}
-                          className="cursor-pointer rounded border border-[#D0E4F7] px-2 py-0.5 text-xs font-bold disabled:opacity-40"
+                          className={secondaryButtonClass}
                         >
                           ↑
                         </button>
@@ -1319,7 +1348,7 @@ export function AdminStudioClient() {
                             }));
                             setIsDirty(true);
                           }}
-                          className="cursor-pointer rounded border border-[#D0E4F7] px-2 py-0.5 text-xs font-bold disabled:opacity-40"
+                          className={secondaryButtonClass}
                         >
                           ↓
                         </button>
@@ -1336,7 +1365,7 @@ export function AdminStudioClient() {
                               }));
                               setIsDirty(true);
                             }}
-                            className="cursor-pointer rounded border border-[#FECACA] bg-[#FEF2F2] px-2 py-0.5 text-xs font-bold text-[#B91C1C]"
+                            className={secondaryButtonClass}
                           >
                             Remove
                           </button>
@@ -1346,7 +1375,7 @@ export function AdminStudioClient() {
 
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                       <div className="sm:col-span-2">
-                        <label className="block text-[11px] font-bold text-[#47627D]">
+                        <label className="block text-byto-caption font-bold text-byto-ink-soft">
                           Block Heading
                         </label>
                         <input
@@ -1364,11 +1393,11 @@ export function AdminStudioClient() {
                             }));
                             setIsDirty(true);
                           }}
-                          className="w-full rounded-lg border border-[#D0E4F7] px-3 py-1.5 text-xs font-bold text-[#0F2942]"
+                          className="w-full rounded-lg border border-byto-line px-3 py-1.5 text-byto-caption font-bold text-byto-ink"
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] font-bold text-[#47627D]">
+                        <label className="block text-byto-caption font-bold text-byto-ink-soft">
                           Learning Loop Step
                         </label>
                         <select
@@ -1385,7 +1414,7 @@ export function AdminStudioClient() {
                             }));
                             setIsDirty(true);
                           }}
-                          className="w-full rounded-lg border border-[#D0E4F7] px-2.5 py-1.5 text-xs font-bold text-[#0F2942]"
+                          className="w-full rounded-lg border border-byto-line px-2.5 py-1.5 text-byto-caption font-bold text-byto-ink"
                         >
                           <option value="notice">1. Notice a problem</option>
                           <option value="understand">
@@ -1399,7 +1428,7 @@ export function AdminStudioClient() {
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-bold text-[#47627D]">
+                      <label className="block text-byto-caption font-bold text-byto-ink-soft">
                         Explanation Body
                       </label>
                       <textarea
@@ -1414,7 +1443,7 @@ export function AdminStudioClient() {
                           }));
                           setIsDirty(true);
                         }}
-                        className="w-full rounded-lg border border-[#D0E4F7] p-2.5 text-xs font-semibold text-[#0F2942]"
+                        className="w-full rounded-lg border border-byto-line p-2.5 text-byto-caption font-semibold text-byto-ink"
                       />
                     </div>
                   </div>
@@ -1422,8 +1451,8 @@ export function AdminStudioClient() {
               </div>
 
               {/* Optional Curated YouTube Video Configuration */}
-              <div className="rounded-2xl border border-[#D0E4F7] bg-[#F5FAFF] p-4 space-y-3">
-                <label className="flex cursor-pointer items-center gap-2 text-xs font-extrabold text-[#0F2942]">
+              <div className="rounded-2xl border border-byto-line bg-byto-cloud p-4 space-y-3">
+                <label className="flex cursor-pointer items-center gap-2 text-byto-caption font-extrabold text-byto-ink">
                   <input
                     type="checkbox"
                     checked={lessonForm.hasVideo}
@@ -1434,7 +1463,7 @@ export function AdminStudioClient() {
                       }));
                       setIsDirty(true);
                     }}
-                    className="h-4 w-4 accent-[#1565C0]"
+                    className="h-4 w-4 accent-byto-blue"
                   />
                   <span>
                     Attach Optional Curated YouTube Video (Click-to-Load +
@@ -1445,7 +1474,7 @@ export function AdminStudioClient() {
                 {lessonForm.hasVideo && (
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 pt-2">
                     <div className="sm:col-span-2">
-                      <label className="block text-xs font-bold text-[#0F2942]">
+                      <label className="block text-byto-caption font-bold text-byto-ink">
                         YouTube URL
                       </label>
                       <input
@@ -1459,11 +1488,11 @@ export function AdminStudioClient() {
                           setIsDirty(true);
                         }}
                         placeholder="https://www.youtube.com/watch?v=..."
-                        className="w-full rounded-xl border border-[#D0E4F7] bg-white px-3 py-1.5 text-xs font-semibold"
+                        className="w-full rounded-xl border border-byto-line bg-white px-3 py-1.5 text-byto-caption font-semibold"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-[#0F2942]">
+                      <label className="block text-byto-caption font-bold text-byto-ink">
                         Start Time (Seconds, optional)
                       </label>
                       <input
@@ -1476,11 +1505,11 @@ export function AdminStudioClient() {
                             videoStartSeconds: e.target.value,
                           }))
                         }
-                        className="w-full rounded-xl border border-[#D0E4F7] bg-white px-3 py-1.5 text-xs"
+                        className="w-full rounded-xl border border-byto-line bg-white px-3 py-1.5 text-byto-caption"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-[#0F2942]">
+                      <label className="block text-byto-caption font-bold text-byto-ink">
                         End Time (Seconds, optional)
                       </label>
                       <input
@@ -1493,11 +1522,11 @@ export function AdminStudioClient() {
                             videoEndSeconds: e.target.value,
                           }))
                         }
-                        className="w-full rounded-xl border border-[#D0E4F7] bg-white px-3 py-1.5 text-xs"
+                        className="w-full rounded-xl border border-byto-line bg-white px-3 py-1.5 text-byto-caption"
                       />
                     </div>
                     <div className="sm:col-span-2">
-                      <label className="block text-xs font-bold text-[#0F2942]">
+                      <label className="block text-byto-caption font-bold text-byto-ink">
                         Written Alternative Summary (Required when video is
                         attached)
                       </label>
@@ -1511,7 +1540,7 @@ export function AdminStudioClient() {
                           }))
                         }
                         placeholder="Summarize the video so learners who cannot or choose not to load YouTube still learn everything..."
-                        className="w-full rounded-xl border border-[#D0E4F7] bg-white p-2.5 text-xs"
+                        className="w-full rounded-xl border border-byto-line bg-white p-2.5 text-byto-caption"
                       />
                     </div>
                   </div>
@@ -1519,13 +1548,13 @@ export function AdminStudioClient() {
               </div>
 
               {/* 4 & 5. Exercise & Feedback Configuration */}
-              <div className="rounded-2xl border border-[#D0E4F7] bg-[#F5FAFF] p-4 space-y-3">
-                <h3 className="text-sm font-extrabold text-[#0F2942]">
+              <div className="rounded-2xl border border-byto-line bg-byto-cloud p-4 space-y-3">
+                <h3 className="text-sm font-extrabold text-byto-ink">
                   4 &amp; 5. Practical Exercise, Hint &amp; Feedback
                 </h3>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="block text-xs font-bold text-[#0F2942]">
+                    <label className="block text-byto-caption font-bold text-byto-ink">
                       Exercise Type
                     </label>
                     <select
@@ -1537,7 +1566,7 @@ export function AdminStudioClient() {
                         }));
                         setIsDirty(true);
                       }}
-                      className="min-h-[40px] w-full rounded-xl border border-[#D0E4F7] bg-white px-3 py-1.5 text-xs font-bold text-[#0F2942]"
+                      className="min-h-[40px] w-full rounded-xl border border-byto-line bg-white px-3 py-1.5 text-byto-caption font-bold text-byto-ink"
                     >
                       <option value="multiple_choice">Multiple Choice</option>
                       <option value="order_steps">Put Steps in Order</option>
@@ -1559,7 +1588,7 @@ export function AdminStudioClient() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#0F2942]">
+                    <label className="block text-byto-caption font-bold text-byto-ink">
                       Badge Awarded on Completion
                     </label>
                     <select
@@ -1571,7 +1600,7 @@ export function AdminStudioClient() {
                         }));
                         setIsDirty(true);
                       }}
-                      className="min-h-[40px] w-full rounded-xl border border-[#D0E4F7] bg-white px-3 py-1.5 text-xs font-bold text-[#0F2942]"
+                      className="min-h-[40px] w-full rounded-xl border border-byto-line bg-white px-3 py-1.5 text-byto-caption font-bold text-byto-ink"
                     >
                       <option value="">None</option>
                       {badges.map((b) => (
@@ -1585,7 +1614,7 @@ export function AdminStudioClient() {
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="block text-xs font-bold text-[#0F2942]">
+                    <label className="block text-byto-caption font-bold text-byto-ink">
                       Exercise Title
                     </label>
                     <input
@@ -1598,11 +1627,11 @@ export function AdminStudioClient() {
                         }));
                         setIsDirty(true);
                       }}
-                      className="w-full rounded-xl border border-[#D0E4F7] bg-white px-3 py-1.5 text-xs font-semibold"
+                      className="w-full rounded-xl border border-byto-line bg-white px-3 py-1.5 text-byto-caption font-semibold"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#0F2942]">
+                    <label className="block text-byto-caption font-bold text-byto-ink">
                       Byto&apos;s Hint
                     </label>
                     <input
@@ -1615,13 +1644,13 @@ export function AdminStudioClient() {
                         }));
                         setIsDirty(true);
                       }}
-                      className="w-full rounded-xl border border-[#D0E4F7] bg-white px-3 py-1.5 text-xs font-semibold"
+                      className="w-full rounded-xl border border-byto-line bg-white px-3 py-1.5 text-byto-caption font-semibold"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#0F2942]">
+                  <label className="block text-byto-caption font-bold text-byto-ink">
                     Exercise Instructions
                   </label>
                   <input
@@ -1634,12 +1663,12 @@ export function AdminStudioClient() {
                       }));
                       setIsDirty(true);
                     }}
-                    className="w-full rounded-xl border border-[#D0E4F7] bg-white px-3 py-1.5 text-xs font-semibold"
+                    className="w-full rounded-xl border border-byto-line bg-white px-3 py-1.5 text-byto-caption font-semibold"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#0F2942]">
+                  <label className="block text-byto-caption font-bold text-byto-ink">
                     Completion Explanation Feedback
                   </label>
                   <input
@@ -1652,12 +1681,12 @@ export function AdminStudioClient() {
                       }));
                       setIsDirty(true);
                     }}
-                    className="w-full rounded-xl border border-[#D0E4F7] bg-white px-3 py-1.5 text-xs font-semibold"
+                    className="w-full rounded-xl border border-byto-line bg-white px-3 py-1.5 text-byto-caption font-semibold"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#0F2942]">
+                  <label className="block text-byto-caption font-bold text-byto-ink">
                     Structured Exercise Configuration (JSON)
                   </label>
                   <textarea
@@ -1670,7 +1699,7 @@ export function AdminStudioClient() {
                       }));
                       setIsDirty(true);
                     }}
-                    className="w-full rounded-xl border border-[#D0E4F7] bg-white p-3 font-mono text-xs text-[#0F2942]"
+                    className="w-full rounded-xl border border-byto-line bg-white p-3 font-mono text-byto-caption text-byto-ink"
                   />
                 </div>
               </div>
@@ -1678,7 +1707,7 @@ export function AdminStudioClient() {
               {/* 6. Reflection & 7. Next Step */}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-extrabold text-[#0F2942] mb-1">
+                  <label className="block text-byto-caption font-extrabold text-byto-ink mb-1">
                     6. Reflection Prompt (Connect to People&apos;s Needs)
                   </label>
                   <textarea
@@ -1691,11 +1720,11 @@ export function AdminStudioClient() {
                       }));
                       setIsDirty(true);
                     }}
-                    className="w-full rounded-xl border border-[#D0E4F7] bg-[#F5FAFF] p-3 text-xs font-semibold text-[#0F2942]"
+                    className="w-full rounded-xl border border-byto-line bg-byto-cloud p-3 text-byto-caption font-semibold text-byto-ink"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-extrabold text-[#0F2942] mb-1">
+                  <label className="block text-byto-caption font-extrabold text-byto-ink mb-1">
                     7. Clear Next Step Note
                   </label>
                   <textarea
@@ -1708,24 +1737,24 @@ export function AdminStudioClient() {
                       }));
                       setIsDirty(true);
                     }}
-                    className="w-full rounded-xl border border-[#D0E4F7] bg-[#F5FAFF] p-3 text-xs font-semibold text-[#0F2942]"
+                    className="w-full rounded-xl border border-byto-line bg-byto-cloud p-3 text-byto-caption font-semibold text-byto-ink"
                   />
                 </div>
               </div>
 
               {/* Save as Draft vs Publish Actions */}
-              <div className="flex flex-wrap items-center gap-3 border-t border-[#D0E4F7] pt-4">
+              <div className="flex flex-wrap items-center gap-3 border-t border-byto-line pt-4">
                 <button
                   type="button"
                   onClick={() => handleSaveLesson("draft")}
-                  className="min-h-[44px] cursor-pointer rounded-xl border border-[#1565C0] bg-white px-5 py-2.5 text-xs font-extrabold text-[#1565C0] hover:bg-[#F0F7FF]"
+                  className={secondaryButtonClass}
                 >
                   Save as Draft
                 </button>
                 <button
                   type="button"
                   onClick={() => handleSaveLesson("published")}
-                  className="min-h-[44px] cursor-pointer rounded-xl bg-[#1565C0] px-6 py-2.5 text-xs font-extrabold text-white hover:bg-[#0D47A1]"
+                  className={primaryButtonClass}
                 >
                   Validate &amp; Publish Lesson
                 </button>
@@ -1742,16 +1771,16 @@ export function AdminStudioClient() {
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           <div className="lg:col-span-6 space-y-4">
             {courses.map((course) => (
-              <div key={course.id} className="bbyto-card p-5 space-y-4">
+              <div key={course.id} className="byto-card p-5 space-y-4">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <span className="rounded-full bg-[#E6F2FF] px-2.5 py-0.5 text-[10px] font-extrabold uppercase text-[#1565C0]">
+                    <span className="rounded-full bg-byto-sky px-2.5 py-0.5 text-byto-caption font-extrabold uppercase text-byto-blue">
                       {course.status} · {course.topic}
                     </span>
-                    <h3 className="mt-1 text-lg font-extrabold text-[#0F2942]">
+                    <h3 className="mt-1 text-lg font-extrabold text-byto-ink">
                       {course.title}
                     </h3>
-                    <p className="text-xs text-[#47627D]">{course.purpose}</p>
+                    <p className="text-byto-caption text-byto-ink-soft">{course.purpose}</p>
                   </div>
                   <div className="flex gap-1.5">
                     <button
@@ -1760,7 +1789,7 @@ export function AdminStudioClient() {
                         setEditingCourse(course);
                         setNewModuleCourseId(course.id);
                       }}
-                      className="cursor-pointer rounded-lg bg-[#1565C0] px-3 py-1.5 text-xs font-extrabold text-white"
+                      className={primaryButtonClass}
                     >
                       Edit Course
                     </button>
@@ -1773,22 +1802,20 @@ export function AdminStudioClient() {
                           )
                         )
                           return;
-                        const res = await fetch("/api/admin", {
-                          method: "POST",
-                          headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({
-                            action: "delete_or_archive_course",
-                            courseId: course.id,
-                          }),
+                        const { ok, data } = await postAdminAction({
+                          action: "delete_or_archive_course",
+                          courseId: course.id,
                         });
-                        const d = await res.json();
-                        if (res.ok) {
-                          setCourses(d.courses ?? []);
+                        if (ok) {
+                          setCourses((data.courses as CourseRecord[]) ?? []);
                           await refreshAll();
-                          setBanner({ type: "success", message: d.message });
+                          setBanner({
+                            type: "success",
+                            message: String(data.message || "Course updated."),
+                          });
                         }
                       }}
-                      className="cursor-pointer rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-2.5 py-1.5 text-xs font-bold text-[#B91C1C]"
+                      className={secondaryButtonClass}
                     >
                       Archive/Delete
                     </button>
@@ -1796,8 +1823,8 @@ export function AdminStudioClient() {
                 </div>
 
                 {/* Modules inside Course */}
-                <div className="space-y-2 border-t border-[#D0E4F7] pt-3">
-                  <p className="text-xs font-extrabold text-[#47627D]">
+                <div className="space-y-2 border-t border-byto-line pt-3">
+                  <p className="text-byto-caption font-extrabold text-byto-ink-soft">
                     Ordered Modules ({course.modules.length}):
                   </p>
                   {course.modules.map((mod, mIdx) => {
@@ -1805,7 +1832,7 @@ export function AdminStudioClient() {
                     return (
                       <div
                         key={mod.id}
-                        className="flex items-center justify-between rounded-xl bg-[#F5FAFF] px-3.5 py-2 text-xs font-bold"
+                        className="flex items-center justify-between rounded-xl bg-byto-cloud px-3.5 py-2 text-byto-caption font-bold"
                       >
                         <span>
                           {mIdx + 1}. {mod.title} ({mod.lessons.length} lessons)
@@ -1822,7 +1849,7 @@ export function AdminStudioClient() {
                                 "up"
                               )
                             }
-                            className="cursor-pointer rounded border border-[#D0E4F7] bg-white px-2 py-0.5 disabled:opacity-40"
+                            className={secondaryButtonClass}
                           >
                             ↑
                           </button>
@@ -1837,7 +1864,7 @@ export function AdminStudioClient() {
                                 "down"
                               )
                             }
-                            className="cursor-pointer rounded border border-[#D0E4F7] bg-white px-2 py-0.5 disabled:opacity-40"
+                            className={secondaryButtonClass}
                           >
                             ↓
                           </button>
@@ -1854,10 +1881,10 @@ export function AdminStudioClient() {
           <div className="lg:col-span-6 space-y-6">
             <form
               onSubmit={handleSaveCourse}
-              className="bbyto-card p-6 space-y-4"
+              className="byto-card p-6 space-y-4"
             >
               <div className="flex items-center justify-between">
-                <h2 className="text-lg font-extrabold text-[#0F2942]">
+                <h2 className="text-lg font-extrabold text-byto-ink">
                   {editingCourse.id
                     ? `Editing Course: ${editingCourse.title}`
                     : "Create New Course Path"}
@@ -1880,7 +1907,7 @@ export function AdminStudioClient() {
                         status: "draft",
                       })
                     }
-                    className="cursor-pointer text-xs font-bold text-[#1565C0] hover:underline"
+                    className="cursor-pointer text-byto-caption font-bold text-byto-blue hover:underline"
                   >
                     + New Course
                   </button>
@@ -1888,7 +1915,7 @@ export function AdminStudioClient() {
               </div>
 
               <div>
-                <label className="block text-xs font-extrabold text-[#0F2942] mb-1">
+                <label className="block text-byto-caption font-extrabold text-byto-ink mb-1">
                   Course Title
                 </label>
                 <input
@@ -1898,12 +1925,12 @@ export function AdminStudioClient() {
                   onChange={(e) =>
                     setEditingCourse((p) => ({ ...p, title: e.target.value }))
                   }
-                  className="min-h-[42px] w-full rounded-xl border border-[#D0E4F7] bg-[#F5FAFF] px-3.5 py-2 text-sm font-semibold"
+                  className="min-h-[42px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3.5 py-2 text-sm font-semibold"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-extrabold text-[#0F2942] mb-1">
+                <label className="block text-byto-caption font-extrabold text-byto-ink mb-1">
                   Purpose (Why this course matters)
                 </label>
                 <textarea
@@ -1913,13 +1940,13 @@ export function AdminStudioClient() {
                   onChange={(e) =>
                     setEditingCourse((p) => ({ ...p, purpose: e.target.value }))
                   }
-                  className="w-full rounded-xl border border-[#D0E4F7] bg-[#F5FAFF] p-3 text-xs font-semibold"
+                  className="w-full rounded-xl border border-byto-line bg-byto-cloud p-3 text-byto-caption font-semibold"
                 />
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
-                  <label className="block text-xs font-bold text-[#0F2942]">
+                  <label className="block text-byto-caption font-bold text-byto-ink">
                     Topic
                   </label>
                   <select
@@ -1930,7 +1957,7 @@ export function AdminStudioClient() {
                         topic: e.target.value as CourseTopic,
                       }))
                     }
-                    className="min-h-[40px] w-full rounded-xl border border-[#D0E4F7] bg-[#F5FAFF] px-3 py-1.5 text-xs font-bold"
+                    className="min-h-[40px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-1.5 text-byto-caption font-bold"
                   >
                     <option value="Problem Solving">Problem Solving</option>
                     <option value="HCI & Design">HCI &amp; Design</option>
@@ -1938,7 +1965,7 @@ export function AdminStudioClient() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#0F2942]">
+                  <label className="block text-byto-caption font-bold text-byto-ink">
                     Age Band
                   </label>
                   <select
@@ -1949,7 +1976,7 @@ export function AdminStudioClient() {
                         ageBand: e.target.value as CourseAgeBand,
                       }))
                     }
-                    className="min-h-[40px] w-full rounded-xl border border-[#D0E4F7] bg-[#F5FAFF] px-3 py-1.5 text-xs font-bold"
+                    className="min-h-[40px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-1.5 text-byto-caption font-bold"
                   >
                     <option value="8-14">Ages 8–14</option>
                     <option value="8-10">Ages 8–10</option>
@@ -1957,7 +1984,7 @@ export function AdminStudioClient() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#0F2942]">
+                  <label className="block text-byto-caption font-bold text-byto-ink">
                     Status
                   </label>
                   <select
@@ -1968,7 +1995,7 @@ export function AdminStudioClient() {
                         status: e.target.value as ContentStatus,
                       }))
                     }
-                    className="min-h-[40px] w-full rounded-xl border border-[#D0E4F7] bg-[#F5FAFF] px-3 py-1.5 text-xs font-bold"
+                    className="min-h-[40px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-1.5 text-byto-caption font-bold"
                   >
                     <option value="draft">Draft</option>
                     <option value="published">Published</option>
@@ -1978,24 +2005,24 @@ export function AdminStudioClient() {
               </div>
 
               {/* Validated Cover Image Upload */}
-              <div className="rounded-xl border border-[#D0E4F7] bg-[#F5FAFF] p-4 space-y-2">
-                <label className="block text-xs font-extrabold text-[#0F2942]">
+              <div className="rounded-xl border border-byto-line bg-byto-cloud p-4 space-y-2">
+                <label className="block text-byto-caption font-extrabold text-byto-ink">
                   Cover Image Upload (Validated PNG/JPG/WebP/SVG, max 2 MB)
                 </label>
                 <input
                   type="file"
                   accept="image/png,image/jpeg,image/webp,image/svg+xml"
                   onChange={handleUploadCoverImage}
-                  className="block w-full text-xs text-[#47627D]"
+                  className="block w-full text-byto-caption text-byto-ink-soft"
                 />
-                <p className="text-[11px] font-semibold text-[#1565C0]">
+                <p className="text-byto-caption font-semibold text-byto-blue">
                   Current cover: <code>{editingCourse.coverImage}</code>
                 </p>
               </div>
 
               <button
                 type="submit"
-                className="min-h-[44px] cursor-pointer rounded-xl bg-[#1565C0] px-6 py-2.5 text-xs font-extrabold text-white"
+                className={primaryButtonClass}
               >
                 Save Course
               </button>
@@ -2004,19 +2031,19 @@ export function AdminStudioClient() {
             {/* Quick Add Module to Course */}
             <form
               onSubmit={handleAddModule}
-              className="bbyto-card p-6 space-y-4"
+              className="byto-card p-6 space-y-4"
             >
-              <h3 className="text-base font-extrabold text-[#0F2942]">
+              <h3 className="text-base font-extrabold text-byto-ink">
                 Add Module to Course
               </h3>
               <div>
-                <label className="block text-xs font-bold text-[#0F2942] mb-1">
+                <label className="block text-byto-caption font-bold text-byto-ink mb-1">
                   Target Course
                 </label>
                 <select
                   value={newModuleCourseId || courses[0]?.id || ""}
                   onChange={(e) => setNewModuleCourseId(e.target.value)}
-                  className="min-h-[40px] w-full rounded-xl border border-[#D0E4F7] bg-[#F5FAFF] px-3 py-1.5 text-xs font-bold"
+                  className="min-h-[40px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-1.5 text-byto-caption font-bold"
                 >
                   {courses.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -2026,7 +2053,7 @@ export function AdminStudioClient() {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-bold text-[#0F2942] mb-1">
+                <label className="block text-byto-caption font-bold text-byto-ink mb-1">
                   Module Title
                 </label>
                 <input
@@ -2035,12 +2062,12 @@ export function AdminStudioClient() {
                   value={newModuleTitle}
                   onChange={(e) => setNewModuleTitle(e.target.value)}
                   placeholder="e.g., Module 2: Testing with Classmates"
-                  className="min-h-[40px] w-full rounded-xl border border-[#D0E4F7] bg-[#F5FAFF] px-3 py-1.5 text-xs font-semibold"
+                  className="min-h-[40px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-1.5 text-byto-caption font-semibold"
                 />
               </div>
               <button
                 type="submit"
-                className="min-h-[42px] cursor-pointer rounded-xl bg-[#1565C0] px-5 py-2 text-xs font-extrabold text-white"
+                className={primaryButtonClass}
               >
                 + Add Module
               </button>
@@ -2056,16 +2083,16 @@ export function AdminStudioClient() {
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           <div className="lg:col-span-6 space-y-4">
             {resources.map((res) => (
-              <div key={res.id} className="bbyto-card p-5 space-y-2">
+              <div key={res.id} className="byto-card p-5 space-y-2">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <span className="rounded-full bg-[#E6F2FF] px-2.5 py-0.5 text-[10px] font-extrabold uppercase text-[#1565C0]">
+                    <span className="rounded-full bg-byto-sky px-2.5 py-0.5 text-byto-caption font-extrabold uppercase text-byto-blue">
                       {res.status} · {res.type} · {res.topic}
                     </span>
-                    <h3 className="mt-1 text-base font-extrabold text-[#0F2942]">
+                    <h3 className="mt-1 text-base font-extrabold text-byto-ink">
                       {res.title}
                     </h3>
-                    <p className="text-xs text-[#47627D]">{res.description}</p>
+                    <p className="text-byto-caption text-byto-ink-soft">{res.description}</p>
                   </div>
                   <div className="flex gap-1.5">
                     <button
@@ -2094,7 +2121,7 @@ export function AdminStudioClient() {
                           status: res.status,
                         })
                       }
-                      className="cursor-pointer rounded-lg bg-[#1565C0] px-3 py-1 text-xs font-extrabold text-white"
+                      className={primaryButtonClass}
                     >
                       Edit
                     </button>
@@ -2102,22 +2129,20 @@ export function AdminStudioClient() {
                       type="button"
                       onClick={async () => {
                         if (!window.confirm(`Remove "${res.title}"?`)) return;
-                        const r = await fetch("/api/admin", {
-                          method: "POST",
-                          headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({
-                            action: "delete_or_archive_resource",
-                            resourceId: res.id,
-                          }),
+                        const { ok, data } = await postAdminAction({
+                          action: "delete_or_archive_resource",
+                          resourceId: res.id,
                         });
-                        const d = await r.json();
-                        if (r.ok) {
-                          setResources(d.resources ?? []);
+                        if (ok) {
+                          setResources((data.resources as ResourceRecord[]) ?? []);
                           await refreshAll();
-                          setBanner({ type: "success", message: d.message });
+                          setBanner({
+                            type: "success",
+                            message: String(data.message || "Resource updated."),
+                          });
                         }
                       }}
-                      className="cursor-pointer rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-2.5 py-1 text-xs font-bold text-[#B91C1C]"
+                      className={secondaryButtonClass}
                     >
                       Delete
                     </button>
@@ -2130,14 +2155,14 @@ export function AdminStudioClient() {
           <div className="lg:col-span-6">
             <form
               onSubmit={handleSaveResource}
-              className="bbyto-card p-6 space-y-4"
+              className="byto-card p-6 space-y-4"
             >
-              <h2 className="text-lg font-extrabold text-[#0F2942]">
+              <h2 className="text-lg font-extrabold text-byto-ink">
                 {resourceForm.id ? "Edit Resource" : "Add Curated Resource"}
               </h2>
 
               <div>
-                <label className="block text-xs font-bold text-[#0F2942] mb-1">
+                <label className="block text-byto-caption font-bold text-byto-ink mb-1">
                   Title
                 </label>
                 <input
@@ -2147,12 +2172,12 @@ export function AdminStudioClient() {
                   onChange={(e) =>
                     setResourceForm((p) => ({ ...p, title: e.target.value }))
                   }
-                  className="min-h-[40px] w-full rounded-xl border border-[#D0E4F7] bg-[#F5FAFF] px-3 py-1.5 text-sm font-semibold"
+                  className="min-h-[40px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-1.5 text-sm font-semibold"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#0F2942] mb-1">
+                <label className="block text-byto-caption font-bold text-byto-ink mb-1">
                   Description
                 </label>
                 <input
@@ -2165,13 +2190,13 @@ export function AdminStudioClient() {
                       description: e.target.value,
                     }))
                   }
-                  className="min-h-[40px] w-full rounded-xl border border-[#D0E4F7] bg-[#F5FAFF] px-3 py-1.5 text-sm font-semibold"
+                  className="min-h-[40px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-1.5 text-sm font-semibold"
                 />
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
-                  <label className="block text-xs font-bold text-[#0F2942]">
+                  <label className="block text-byto-caption font-bold text-byto-ink">
                     Type
                   </label>
                   <select
@@ -2182,7 +2207,7 @@ export function AdminStudioClient() {
                         type: e.target.value as ResourceType,
                       }))
                     }
-                    className="min-h-[40px] w-full rounded-xl border border-[#D0E4F7] bg-[#F5FAFF] px-3 py-1.5 text-xs font-bold"
+                    className="min-h-[40px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-1.5 text-byto-caption font-bold"
                   >
                     <option value="explanation">Short Explanation</option>
                     <option value="exercise">Exercise</option>
@@ -2190,7 +2215,7 @@ export function AdminStudioClient() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#0F2942]">
+                  <label className="block text-byto-caption font-bold text-byto-ink">
                     Topic
                   </label>
                   <select
@@ -2201,7 +2226,7 @@ export function AdminStudioClient() {
                         topic: e.target.value as CourseTopic,
                       }))
                     }
-                    className="min-h-[40px] w-full rounded-xl border border-[#D0E4F7] bg-[#F5FAFF] px-3 py-1.5 text-xs font-bold"
+                    className="min-h-[40px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-1.5 text-byto-caption font-bold"
                   >
                     <option value="Problem Solving">Problem Solving</option>
                     <option value="HCI & Design">HCI &amp; Design</option>
@@ -2209,7 +2234,7 @@ export function AdminStudioClient() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#0F2942]">
+                  <label className="block text-byto-caption font-bold text-byto-ink">
                     Status
                   </label>
                   <select
@@ -2220,7 +2245,7 @@ export function AdminStudioClient() {
                         status: e.target.value as ContentStatus,
                       }))
                     }
-                    className="min-h-[40px] w-full rounded-xl border border-[#D0E4F7] bg-[#F5FAFF] px-3 py-1.5 text-xs font-bold"
+                    className="min-h-[40px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-1.5 text-byto-caption font-bold"
                   >
                     <option value="published">Published</option>
                     <option value="draft">Draft</option>
@@ -2230,7 +2255,7 @@ export function AdminStudioClient() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#0F2942] mb-1">
+                <label className="block text-byto-caption font-bold text-byto-ink mb-1">
                   Explanation / Activity Text
                 </label>
                 <textarea
@@ -2242,12 +2267,12 @@ export function AdminStudioClient() {
                       contentText: e.target.value,
                     }))
                   }
-                  className="w-full rounded-xl border border-[#D0E4F7] bg-[#F5FAFF] p-3 text-xs font-semibold"
+                  className="w-full rounded-xl border border-byto-line bg-byto-cloud p-3 text-byto-caption font-semibold"
                 />
               </div>
 
-              <div className="rounded-xl border border-[#D0E4F7] bg-[#F5FAFF] p-4 space-y-3">
-                <p className="text-xs font-extrabold text-[#1565C0]">
+              <div className="rounded-xl border border-byto-line bg-byto-cloud p-4 space-y-3">
+                <p className="text-byto-caption font-extrabold text-byto-blue">
                   YouTube Video Fields (Required if Type = Video)
                 </p>
                 <input
@@ -2260,7 +2285,7 @@ export function AdminStudioClient() {
                     }))
                   }
                   placeholder="https://www.youtube.com/watch?v=..."
-                  className="w-full rounded-lg border border-[#D0E4F7] bg-white px-3 py-1.5 text-xs"
+                  className="w-full rounded-lg border border-byto-line bg-white px-3 py-1.5 text-byto-caption"
                 />
                 <div className="grid grid-cols-2 gap-3">
                   <input
@@ -2273,7 +2298,7 @@ export function AdminStudioClient() {
                         youtubeStart: e.target.value,
                       }))
                     }
-                    className="rounded-lg border border-[#D0E4F7] bg-white px-3 py-1.5 text-xs"
+                    className="rounded-lg border border-byto-line bg-white px-3 py-1.5 text-byto-caption"
                   />
                   <input
                     type="number"
@@ -2285,7 +2310,7 @@ export function AdminStudioClient() {
                         youtubeEnd: e.target.value,
                       }))
                     }
-                    className="rounded-lg border border-[#D0E4F7] bg-white px-3 py-1.5 text-xs"
+                    className="rounded-lg border border-byto-line bg-white px-3 py-1.5 text-byto-caption"
                   />
                 </div>
                 <textarea
@@ -2298,13 +2323,13 @@ export function AdminStudioClient() {
                       writtenAlternative: e.target.value,
                     }))
                   }
-                  className="w-full rounded-lg border border-[#D0E4F7] bg-white p-2.5 text-xs"
+                  className="w-full rounded-lg border border-byto-line bg-white p-2.5 text-byto-caption"
                 />
               </div>
 
               <button
                 type="submit"
-                className="min-h-[44px] cursor-pointer rounded-xl bg-[#1565C0] px-6 py-2.5 text-xs font-extrabold text-white"
+                className={primaryButtonClass}
               >
                 Save Resource
               </button>
@@ -2319,47 +2344,47 @@ export function AdminStudioClient() {
       {activeTab === "overview" && analytics && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
-            <div className="bbyto-card p-5">
-              <p className="text-xs font-extrabold uppercase text-[#47627D]">
-                Learner Profiles
+            <div className="byto-card p-5">
+              <p className="text-byto-caption font-extrabold uppercase text-byto-ink-soft">
+                Learner Accounts
               </p>
-              <p className="mt-1 text-3xl font-extrabold text-[#1565C0]">
-                {analytics.totalProfiles}
+              <p className="mt-1 text-3xl font-extrabold text-byto-blue">
+                {analytics.totalUsers}
               </p>
             </div>
-            <div className="bbyto-card p-5">
-              <p className="text-xs font-extrabold uppercase text-[#47627D]">
+            <div className="byto-card p-5">
+              <p className="text-byto-caption font-extrabold uppercase text-byto-ink-soft">
                 Total Lesson Completions
               </p>
-              <p className="mt-1 text-3xl font-extrabold text-[#166534]">
+              <p className="mt-1 text-3xl font-extrabold text-byto-mint-text">
                 {analytics.totalLessonCompletions}
               </p>
             </div>
-            <div className="bbyto-card p-5">
-              <p className="text-xs font-extrabold uppercase text-[#47627D]">
+            <div className="byto-card p-5">
+              <p className="text-byto-caption font-extrabold uppercase text-byto-ink-soft">
                 Exercise Attempts
               </p>
-              <p className="mt-1 text-3xl font-extrabold text-[#0F2942]">
+              <p className="mt-1 text-3xl font-extrabold text-byto-ink">
                 {analytics.totalExerciseAttempts}
               </p>
             </div>
-            <div className="bbyto-card p-5">
-              <p className="text-xs font-extrabold uppercase text-[#47627D]">
+            <div className="byto-card p-5">
+              <p className="text-byto-caption font-extrabold uppercase text-byto-ink-soft">
                 Aggregate Exercise Pass Rate
               </p>
-              <p className="mt-1 text-3xl font-extrabold text-[#F59E0B]">
+              <p className="mt-1 text-3xl font-extrabold text-byto-sun-text">
                 {analytics.overallPassRate}%
               </p>
             </div>
           </div>
 
-          <div className="bbyto-card p-6 overflow-x-auto">
-            <h2 className="text-lg font-extrabold text-[#0F2942] mb-4">
+          <div className="byto-card p-6 overflow-x-auto">
+            <h2 className="text-lg font-extrabold text-byto-ink mb-4">
               Aggregate Lesson Completions &amp; Exercise Results
             </h2>
-            <table className="w-full text-left text-xs font-semibold text-[#0F2942]">
+            <table className="w-full text-left text-byto-caption font-semibold text-byto-ink">
               <thead>
-                <tr className="border-b border-[#D0E4F7] text-[#47627D]">
+                <tr className="border-b border-byto-line text-byto-ink-soft">
                   <th className="py-2.5 pr-4">Lesson</th>
                   <th className="py-2.5 pr-4">Course</th>
                   <th className="py-2.5 pr-4">Status</th>
@@ -2368,7 +2393,7 @@ export function AdminStudioClient() {
                   <th className="py-2.5">Successful Submissions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E6F2FF]">
+              <tbody className="divide-y divide-byto-line">
                 {analytics.lessonStats.map((row) => (
                   <tr key={row.lessonId}>
                     <td className="py-3 pr-4 font-extrabold">
@@ -2376,7 +2401,7 @@ export function AdminStudioClient() {
                     </td>
                     <td className="py-3 pr-4">{row.courseTitle}</td>
                     <td className="py-3 pr-4 uppercase">{row.status}</td>
-                    <td className="py-3 pr-4 font-extrabold text-[#166534]">
+                    <td className="py-3 pr-4 font-extrabold text-byto-mint-text">
                       {row.completions}
                     </td>
                     <td className="py-3 pr-4">{row.attempts}</td>
@@ -2385,6 +2410,46 @@ export function AdminStudioClient() {
                 ))}
               </tbody>
             </table>
+          </div>
+
+          <div className="byto-card p-6 space-y-4">
+            <h2 className="text-lg font-extrabold text-byto-ink">
+              Learner Check-ins &amp; Reflection Notes
+            </h2>
+            {analytics.recentFeedback && analytics.recentFeedback.length > 0 ? (
+              <div className="space-y-3">
+                {analytics.recentFeedback.map((fb) => (
+                  <div
+                    key={fb.id}
+                    className="rounded-2xl border border-byto-line bg-byto-sky/40 p-4 space-y-1.5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-byto-caption font-extrabold">
+                      <span className="text-byto-ink">
+                        {fb.learnerName} ·{" "}
+                        <span className="text-byto-blue">{fb.lessonTitle}</span>
+                      </span>
+                      <span className="text-byto-ink-soft">
+                        {fb.sentimentRating ? `Feeling: ${fb.sentimentRating} · ` : ""}
+                        {fb.sparksEarned} Sparks
+                      </span>
+                    </div>
+                    {fb.reflectionNote ? (
+                      <p className="text-sm font-semibold text-byto-ink">
+                        {fb.reflectionNote}
+                      </p>
+                    ) : (
+                      <p className="text-byto-caption font-semibold text-byto-ink-soft">
+                        No written note left.
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm font-semibold text-byto-ink-soft">
+                No learner check-ins or reflection notes recorded yet.
+              </p>
+            )}
           </div>
         </div>
       )}

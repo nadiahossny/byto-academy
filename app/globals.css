@@ -1,24 +1,7 @@
-@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Nunito:wght@500;600;700;800&display=swap");
 @import "tailwindcss";
-
-@theme inline {
-  --font-sans: var(--font-nunito), "Nunito", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-ibm-mono), "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
-}
+@import "./byto-tokens.css";
 
 :root {
-  --font-nunito: "Nunito", ui-rounded, "Segoe UI", system-ui, sans-serif;
-  --font-ibm-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
-  --background: #ffffff;
-  --surface: #ffffff;
-  --surface-alt: #f3f8fe;
-  --foreground: #0f2942;
-  --muted: #5a718a;
-  --byto-blue: #1565c0;
-  --byto-blue-hover: #0d47a1;
-  --byto-gold: #f59e0b;
-  --byto-gold-soft: #fef3c7;
-  --byto-border: #e6f0fa;
   color-scheme: light;
 }
 
@@ -27,19 +10,19 @@ html {
 }
 
 body {
-  background-color: var(--background);
-  color: var(--foreground);
+  background-color: var(--color-bg-canvas);
+  color: var(--color-ink);
   font-family: var(--font-sans);
   line-height: 1.65;
 }
 
 /* Visible keyboard focus everywhere */
 *:focus-visible {
-  outline: 3px solid #1565c0 !important;
+  outline: var(--byto-focus-ring) !important;
   outline-offset: 2px !important;
 }
 
-/* Reduced motion support via OS setting or parent account preference */
+/* Reduced motion support via OS setting or learner preference */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -61,8 +44,8 @@ html[data-reduced-motion="true"] *::after {
 }
 
 ::selection {
-  background-color: #cfe8fc;
-  color: #0b2545;
+  background-color: var(--color-byto-sky);
+  color: var(--color-byto-ink);
 }
 
 /* Polished default styling for any native select dropdowns */
@@ -78,29 +61,23 @@ select {
 }
 
 @layer components {
-  .bbyto-card {
-    background-color: #ffffff;
-    border: 1px solid #e6f0fa;
-    border-radius: 2rem;
-    box-shadow: 0 12px 32px -12px rgba(15, 41, 66, 0.05);
+  /* Same card as the `surface` utility, with the card radius. */
+  .byto-card {
+    background-color: var(--color-bg-card);
+    border: 1.5px solid var(--color-border-card);
+    border-radius: var(--radius-byto-card);
   }
 
-  .bbyto-soft-panel {
-    background-color: #f3f8fe;
-    border-radius: 1.75rem;
-  }
-
-  .bbyto-pill-tag {
-    background-color: #ffffff;
+  .byto-pill-tag {
+    display: inline-flex;
+    align-items: center;
+    background-color: var(--color-byto-sky);
+    border: 1.5px solid var(--color-border-card);
     border-radius: 9999px;
     padding: 0.375rem 1rem;
-    font-size: 0.75rem;
+    font-size: var(--text-byto-caption);
+    line-height: 1.25;
     font-weight: 800;
-    color: #0f2942;
-    box-shadow: 0 2px 8px rgba(15, 41, 66, 0.04);
-  }
-
-  .byto-gradient-banner {
-    background: linear-gradient(90deg, #1565c0 0%, #1b70cd 35%, #5696db 65%, #e4eef9 100%);
+    color: var(--color-byto-ink);
   }
 }

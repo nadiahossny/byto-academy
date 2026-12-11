@@ -2,15 +2,28 @@
 
 import { useEffect, useState } from "react";
 import {
+  BookOpen,
+  Eraser,
   Lightbulb,
+  PlugZap,
   Sparkles,
+  Sprout,
+  Star,
   Check,
-  X,
   Play,
   RotateCcw,
 } from "lucide-react";
+import { DragOrder } from "./DragOrder";
 import { DropdownSelect } from "./DropdownSelect";
-import { BytoSays, Disclosure, bigButtonClass } from "./KidUI";
+import {
+  BytoSays,
+  Disclosure,
+  choiceClass,
+} from "./KidUI";
+import { primaryButtonClass, secondaryButtonClass } from "@/components/ui/button";
+import { useByto } from "@/lib/byto-context";
+import { saveExerciseAttemptToFirestore } from "@/lib/firebase-store";
+import { evaluateExerciseSubmission } from "@/lib/validation";
 import type {
   ChooseDesignConfig,
   CodingBlocksConfig,
@@ -24,6 +37,7 @@ import type {
 
 interface ExercisePlayerProps {
   lessonId: string;
+  courseId?: string;
   exercise: ExerciseRecord;
   initialPassed: boolean;
   initialChecklist?: string[];
@@ -34,16 +48,17 @@ interface ExercisePlayerProps {
 
 const FRIENDLY_EXERCISE_LABELS: Record<string, string> = {
   multiple_choice: "Quick choice",
-  order_steps: "Put in order",
+  order_steps: "Drag and drop",
   match_concepts: "Match the pairs",
   spot_confusion: "Spot the clue",
   choose_design: "Pick the best design",
-  coding_blocks: "Build and run",
+  coding_blocks: "Snap and run",
   mini_project: "Mini-project",
 };
 
 export function ExercisePlayer({
   lessonId,
+  courseId,
   exercise,
   initialPassed,
   initialChecklist = [],
@@ -51,6 +66,7 @@ export function ExercisePlayer({
   userId,
   onExercisePassed,
 }: ExercisePlayerProps) {
+  const { usingFirebase, user, courses } = useByto();
   const [submitting, setSubmitting] = useState(false);
   const [passed, setPassed] = useState(initialPassed);
   const [feedback, setFeedback] = useState<string | null>(
@@ -122,30 +138,14 @@ export function ExercisePlayer({
     if (exercise.type === "mini_project") {
       setCheckedTasks(initialChecklist);
     }
-  }, [exercise, initialPassed, initialChecklist]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [exercise.id, initialPassed]);
 
-  const moveItem = (
-    list: string[],
-    index: number,
-    direction: "up" | "down"
-  ): string[] => {
-    const next = [...list];
-    const targetIdx = direction === "up" ? index - 1 : index + 1;
-    if (targetIdx < 0 || targetIdx >= next.length) return next;
-    const temp = next[index];
-    next[index] = next[targetIdx];
-    next[targetIdx] = temp;
-    return next;
-  };
-
-  function moveOrderedStep(index: number, direction: "up" | "down") {
-    const next = moveItem(orderedStepIds, index, direction);
-    if (next.some((id, position) => id !== orderedStepIds[position])) {
-      setOrderedStepIds(next);
-      setPassed(false);
-      setFeedback(null);
-      setOutputLines([]);
-    }
+  /** Any change to an arrangement clears the last result. */
+  function resetResult() {
+    setPassed(false);
+    setFeedback(null);
+    setOutputLines([]);
   }
 
   async function handleSubmit() {
@@ -177,6 +177,37 @@ export function ExercisePlayer({
     }
 
     try {
+      if (usingFirebase) {
+        const evaluation = evaluateExerciseSubmission(exercise, submission);
+        if (!sampleMode && user) {
+          const resolvedCourseId =
+            courseId ||
+            courses.find((c) =>
+              c.modules.some((m) => m.lessons.some((l) => l.id === lessonId))
+            )?.id ||
+            "course-1";
+          await saveExerciseAttemptToFirestore({
+            uid: user.id,
+            courseId: resolvedCourseId,
+            lessonId,
+            evaluation,
+            projectChecklist:
+              exercise.type === "mini_project" ? checkedTasks : undefined,
+          });
+        }
+        setPassed(evaluation.isCorrect);
+        setFeedback(evaluation.feedback || "");
+        if (Array.isArray(evaluation.outputLines)) {
+          setOutputLines(evaluation.outputLines);
+        }
+        if (evaluation.isCorrect) {
+          onExercisePassed(
+            exercise.type === "mini_project" ? checkedTasks : undefined
+          );
+        }
+        return;
+      }
+
       const res = await fetch("/api/progress", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -217,19 +248,19 @@ export function ExercisePlayer({
     <section
       key={exercise.id}
       aria-labelledby="exercise-heading"
-      className="space-y-6 rounded-[2.5rem] bg-[#F3F8FE] p-6 sm:p-9"
+      className="space-y-6 rounded-byto-hero surface p-6 sm:p-9"
     >
       <div className="space-y-3">
-        <span className="inline-flex rounded-full bg-white px-4 py-1.5 text-xs font-extrabold text-[#1565C0]">
+        <span className="inline-flex rounded-full bg-byto-sky px-4 py-1.5 text-byto-caption font-extrabold text-byto-blue">
           Try it · {FRIENDLY_EXERCISE_LABELS[exercise.type] || "Challenge"}
         </span>
         <h2
           id="exercise-heading"
-          className="text-2xl font-extrabold leading-snug text-[#0F2942] sm:text-3xl"
+          className="text-byto-h3 font-extrabold leading-snug text-byto-ink "
         >
           {exercise.title}
         </h2>
-        <p className="text-base font-semibold leading-relaxed text-[#475569]">
+        <p className="text-byto-body font-semibold leading-relaxed text-byto-ink-soft">
           {exercise.instructions}
         </p>
         {exercise.hint && (
@@ -237,7 +268,7 @@ export function ExercisePlayer({
             summary="Need a hint?"
             icon={<Lightbulb className="h-4 w-4" aria-hidden="true" />}
           >
-            <BytoSays tone="gold">{exercise.hint}</BytoSays>
+            <BytoSays>{exercise.hint}</BytoSays>
           </Disclosure>
         )}
       </div>
@@ -252,11 +283,11 @@ export function ExercisePlayer({
             return (
               <>
                 {cfg.scenario && (
-                  <p className="rounded-3xl bg-white p-4 text-base font-semibold leading-relaxed text-[#0F2942]">
+                  <p className="rounded-byto-card surface p-4 text-byto-body font-semibold leading-relaxed text-byto-ink">
                     {cfg.scenario}
                   </p>
                 )}
-                <p className="text-lg font-extrabold leading-snug text-[#0F2942]">{cfg.question}</p>
+                <p className="text-byto-lead font-extrabold leading-snug text-byto-ink">{cfg.question}</p>
                 <div
                   role="radiogroup"
                   aria-label={cfg.question}
@@ -267,10 +298,10 @@ export function ExercisePlayer({
                     return (
                       <label
                         key={opt.id}
-                        className={`flex min-h-[60px] cursor-pointer items-center gap-4 rounded-3xl p-4 transition-colors ${
+                        className={`flex min-h-[60px] cursor-pointer items-center gap-4 rounded-byto-card p-4 transition-colors ${
                           isSelected
-                            ? "bg-[#E3F2FD] shadow-[0_4px_0_0_#90CAF9]"
-                            : "bg-white shadow-[0_4px_0_0_#CFE3F8] hover:bg-[#E3F2FD]"
+                            ? "border-2 border-byto-blue bg-byto-sky"
+                            : "surface hover:bg-byto-sky"
                         }`}
                       >
                         <input
@@ -279,9 +310,9 @@ export function ExercisePlayer({
                           value={opt.id}
                           checked={isSelected}
                           onChange={() => setSelectedOptionId(opt.id)}
-                          className="h-5 w-5 shrink-0 accent-[#1565C0]"
+                          className="h-5 w-5 shrink-0 accent-byto-blue"
                         />
-                        <span className="text-base font-bold leading-snug text-[#0F2942]">
+                        <span className="text-byto-body font-bold leading-snug text-byto-ink">
                           {opt.text}
                         </span>
                       </label>
@@ -295,7 +326,7 @@ export function ExercisePlayer({
       )}
 
       {/* =================================================================== */}
-      {/* TYPE 2: ORDER STEPS (Keyboard-accessible Move Up / Move Down)       */}
+      {/* TYPE 2: ORDER STEPS (drag cards, or tap two to swap)               */}
       {/* =================================================================== */}
       {exercise.type === "order_steps" && (
         <div className="space-y-4">
@@ -307,47 +338,19 @@ export function ExercisePlayer({
             return (
               <>
                 {cfg.scenario && (
-                  <p className="rounded-3xl bg-white p-4 text-base font-semibold leading-relaxed text-[#0F2942]">
+                  <p className="text-byto-lead font-extrabold leading-snug text-byto-ink">
                     {cfg.scenario}
                   </p>
                 )}
-                <ol className="space-y-3" aria-label="Reorderable steps">
-                  {orderedStepIds.map((id, index) => (
-                    <li
-                      key={id}
-                      className="flex flex-col justify-between gap-3 rounded-3xl bg-white p-4 shadow-[0_4px_0_0_#CFE3F8] sm:flex-row sm:items-center"
-                    >
-                      <div className="flex items-start gap-3">
-                        <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#1565C0] text-sm font-extrabold text-white">
-                          {index + 1}
-                        </span>
-                        <span className="self-center text-base font-bold leading-snug text-[#0F2942]">
-                          {stepsMap.get(id) ?? id}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2 self-end sm:self-center">
-                        <button
-                          type="button"
-                          disabled={index === 0}
-                          onClick={() => moveOrderedStep(index, "up")}
-                          aria-label={`Move step ${index + 1} up`}
-                          className="min-h-[44px] cursor-pointer rounded-full bg-[#E3F2FD] px-4 py-2 text-sm font-extrabold text-[#0D47A1] transition-colors hover:bg-[#CFE3F8] disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                          ↑ Up
-                        </button>
-                        <button
-                          type="button"
-                          disabled={index === orderedStepIds.length - 1}
-                          onClick={() => moveOrderedStep(index, "down")}
-                          aria-label={`Move step ${index + 1} down`}
-                          className="min-h-[44px] cursor-pointer rounded-full bg-[#E3F2FD] px-4 py-2 text-sm font-extrabold text-[#0D47A1] transition-colors hover:bg-[#CFE3F8] disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                          ↓ Down
-                        </button>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
+                <DragOrder
+                  label="Your order"
+                  ids={orderedStepIds}
+                  text={(id) => stepsMap.get(id) ?? id}
+                  onChange={(next) => {
+                    setOrderedStepIds(next);
+                    resetResult();
+                  }}
+                />
               </>
             );
           })()}
@@ -366,20 +369,20 @@ export function ExercisePlayer({
             const exampleOptions = [...pairs].reverse();
             return (
               <>
-                <p className="text-lg font-extrabold leading-snug text-[#0F2942]">{cfg.prompt}</p>
+                <p className="text-byto-lead font-extrabold leading-snug text-byto-ink">{cfg.prompt}</p>
                 <div className="space-y-3">
                   {pairs.map((pair) => (
                     <div
                       key={pair.id}
-                      className="grid grid-cols-1 items-center gap-3 rounded-3xl bg-white p-4 shadow-[0_4px_0_0_#CFE3F8] md:grid-cols-12"
+                      className="grid grid-cols-1 items-center gap-3 rounded-byto-card surface p-4 md:grid-cols-12"
                     >
                       <div className="md:col-span-4">
-                        <span className="inline-block rounded-full bg-[#E3F2FD] px-4 py-2 text-base font-extrabold text-[#0D47A1]">
+                        <span className="inline-block rounded-full bg-byto-sky px-4 py-2 text-byto-body font-extrabold text-byto-blue-deep">
                           {pair.concept}
                         </span>
                       </div>
                       <div className="md:col-span-8">
-                        <label className="mb-1 block text-sm font-bold text-[#475569]">
+                        <label className="mb-1 block text-byto-caption font-bold text-byto-ink-soft">
                           Pick the match for {pair.concept}
                         </label>
                         <DropdownSelect
@@ -418,16 +421,16 @@ export function ExercisePlayer({
             );
             return (
               <>
-                <p className="rounded-3xl bg-white p-4 text-base font-semibold leading-relaxed text-[#0F2942]">
+                <p className="rounded-byto-card surface p-4 text-byto-body font-semibold leading-relaxed text-byto-ink">
                   {cfg.scenario}
                 </p>
 
-                <div className="overflow-hidden rounded-[2rem] bg-white shadow-[0_4px_0_0_#CFE3F8]">
-                  <div className="flex flex-wrap items-center justify-between gap-2 bg-[#E3F2FD] px-5 py-3">
-                    <span className="text-sm font-extrabold text-[#0D47A1]">
+                <div className="overflow-hidden rounded-byto-hero surface">
+                  <div className="flex flex-wrap items-center justify-between gap-2 bg-byto-sky px-5 py-3">
+                    <span className="text-byto-caption font-extrabold text-byto-blue-deep">
                       {cfg.interfaceTitle}
                     </span>
-                    <span className="text-sm font-extrabold text-[#1565C0]">
+                    <span className="text-byto-caption font-extrabold text-byto-blue">
                       Tap the confusing part
                     </span>
                   </div>
@@ -445,25 +448,21 @@ export function ExercisePlayer({
                           type="button"
                           onClick={() => setSelectedHotspotId(spot.id)}
                           aria-pressed={isSelected}
-                          className={`w-full cursor-pointer rounded-3xl p-4 text-left transition-colors ${
-                            isSelected
-                              ? "bg-[#E3F2FD] shadow-[0_4px_0_0_#90CAF9]"
-                              : "bg-[#F3F8FE] shadow-[0_4px_0_0_#CFE3F8] hover:bg-[#E3F2FD]"
-                          }`}
+                          className={`w-full p-4 text-left ${choiceClass(isSelected)}`}
                         >
                           <div className="flex items-center justify-between">
-                            <span className="rounded-full bg-white px-3 py-1 text-xs font-extrabold text-[#1565C0]">
+                            <span className="rounded-full bg-byto-sky px-3 py-1 text-byto-caption font-extrabold text-byto-blue">
                               {spot.label}
                             </span>
-                            <span className="text-sm font-extrabold text-[#1565C0]">
+                            <span className="text-byto-caption font-extrabold text-byto-blue">
                               {isSelected ? "● Picked" : "○ Tap"}
                             </span>
                           </div>
-                          <p className="mt-2 text-base font-extrabold text-[#0F2942]">
+                          <p className="mt-2 text-byto-body font-extrabold text-byto-ink">
                             {spot.displayContent}
                           </p>
                           {spot.subtext && (
-                            <p className="mt-0.5 text-sm font-semibold text-[#475569]">
+                            <p className="mt-0.5 text-byto-caption font-semibold text-byto-ink-soft">
                               {spot.subtext}
                             </p>
                           )}
@@ -475,20 +474,20 @@ export function ExercisePlayer({
 
                 {passed && chosenSpot?.improvedVersion && (
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div className="rounded-3xl bg-[#FFF4D6] p-4">
-                      <span className="text-xs font-extrabold text-[#92400E]">
+                    <div className="rounded-byto-card surface p-4">
+                      <span className="text-byto-caption font-extrabold text-byto-ink-soft">
                         Before
                       </span>
-                      <p className="mt-1 text-base font-bold text-[#0F2942] line-through decoration-[#F59E0B]">
+                      <p className="mt-1 text-byto-body font-bold text-byto-ink line-through decoration-byto-edge">
                         {chosenSpot.displayContent}
                       </p>
                     </div>
-                    <div className="rounded-3xl bg-[#E4F7EC] p-4">
-                      <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#166534]">
+                    <div className="rounded-byto-card bg-byto-mint-soft p-4">
+                      <span className="inline-flex items-center gap-1 text-byto-caption font-extrabold text-byto-mint-text">
                         <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>After</span>
                       </span>
-                      <p className="mt-1 text-base font-bold text-[#0F2942]">
+                      <p className="mt-1 text-byto-body font-bold text-byto-ink">
                         {chosenSpot.improvedVersion}
                       </p>
                     </div>
@@ -509,11 +508,11 @@ export function ExercisePlayer({
             const cfg = exercise.config as ChooseDesignConfig;
             return (
               <>
-                <div className="space-y-1 rounded-3xl bg-white p-4">
-                  <p className="text-base font-bold leading-relaxed text-[#0F2942]">
+                <div className="space-y-1 rounded-byto-card surface p-4">
+                  <p className="text-byto-body font-bold leading-relaxed text-byto-ink">
                     {cfg.scenario}
                   </p>
-                  <p className="text-sm font-extrabold text-[#1565C0]">
+                  <p className="text-byto-caption font-extrabold text-byto-blue">
                     They need: {cfg.personNeed}
                   </p>
                 </div>
@@ -527,29 +526,25 @@ export function ExercisePlayer({
                         type="button"
                         onClick={() => setSelectedDesignId(opt.id)}
                         aria-pressed={isSelected}
-                        className={`flex cursor-pointer flex-col justify-between rounded-3xl p-5 text-left transition-colors ${
-                          isSelected
-                            ? "bg-[#E3F2FD] shadow-[0_4px_0_0_#90CAF9]"
-                            : "bg-white shadow-[0_4px_0_0_#CFE3F8] hover:bg-[#E3F2FD]"
-                        }`}
+                        className={`flex flex-col justify-between p-5 text-left ${choiceClass(isSelected)}`}
                       >
                         <div>
-                          <span className="inline-block rounded-full bg-[#FFF4D6] px-3 py-1 text-xs font-extrabold text-[#92400E]">
+                          <span className="inline-block rounded-full bg-byto-cloud px-3 py-1 text-byto-caption font-extrabold text-byto-blue-deep">
                             {opt.badge}
                           </span>
-                          <h3 className="mt-2 text-lg font-extrabold text-[#0F2942]">
+                          <h3 className="mt-2 text-byto-lead font-extrabold text-byto-ink">
                             {opt.title}
                           </h3>
-                          <p className="mt-1 text-sm font-semibold text-[#475569]">
+                          <p className="mt-1 text-byto-caption font-semibold text-byto-ink-soft">
                             {opt.summary}
                           </p>
-                          <ul className="mt-3 space-y-1 text-sm font-semibold text-[#0F2942]">
+                          <ul className="mt-3 space-y-1 text-byto-caption font-semibold text-byto-ink">
                             {(opt.details ?? []).map((d, i) => (
                               <li key={i}>• {d}</li>
                             ))}
                           </ul>
                         </div>
-                        <div className="mt-4 inline-flex items-center gap-1.5 text-sm font-extrabold text-[#1565C0]">
+                        <div className="mt-4 inline-flex items-center gap-1.5 text-byto-caption font-extrabold text-byto-blue">
                           {isSelected ? (
                             <>
                               <Check className="h-4 w-4" strokeWidth={3} />
@@ -564,15 +559,15 @@ export function ExercisePlayer({
                   })}
                 </div>
 
-                <div className="space-y-3 rounded-[2rem] bg-white/70 p-5">
-                  <p className="text-lg font-extrabold text-[#0F2942]">
+                <div className="space-y-3 rounded-byto-hero surface p-5">
+                  <p className="text-byto-lead font-extrabold text-byto-ink">
                     Why does it help?
                   </p>
                   <div className="space-y-2">
                     {(cfg.reasons ?? []).map((r) => (
                       <label
                         key={r.id}
-                        className="flex min-h-[56px] cursor-pointer items-center gap-3 rounded-3xl bg-white p-4 shadow-[0_3px_0_0_#CFE3F8]"
+                        className="flex min-h-[56px] cursor-pointer items-center gap-3 rounded-byto-card surface p-4"
                       >
                         <input
                           type="radio"
@@ -580,16 +575,16 @@ export function ExercisePlayer({
                           value={r.id}
                           checked={selectedReasonId === r.id}
                           onChange={() => setSelectedReasonId(r.id)}
-                          className="h-5 w-5 shrink-0 accent-[#1565C0]"
+                          className="h-5 w-5 shrink-0 accent-byto-blue"
                         />
-                        <span className="text-base font-bold leading-snug text-[#0F2942]">
+                        <span className="text-byto-body font-bold leading-snug text-byto-ink">
                           {r.text}
                         </span>
                       </label>
                     ))}
                   </div>
                   <div>
-                    <label className="mb-1 block text-sm font-bold text-[#475569]">
+                    <label className="mb-1 block text-byto-caption font-bold text-byto-ink-soft">
                       Add your own note (optional)
                     </label>
                     <input
@@ -597,7 +592,7 @@ export function ExercisePlayer({
                       value={designExplanation}
                       onChange={(e) => setDesignExplanation(e.target.value)}
                       placeholder="e.g., Washable labels don't get ruined by paint..."
-                      className="min-h-[48px] w-full rounded-full bg-white px-5 py-2 text-base font-semibold text-[#0F2942] shadow-[0_3px_0_0_#CFE3F8] outline-none focus:ring-2 focus:ring-[#1565C0]/30"
+                      className="min-h-[48px] w-full rounded-full surface px-5 py-2 text-byto-body font-semibold text-byto-ink outline-none focus:ring-2 focus:ring-byto-blue/30"
                     />
                   </div>
                 </div>
@@ -619,169 +614,49 @@ export function ExercisePlayer({
             );
             return (
               <>
-                <div className="space-y-1 rounded-3xl bg-white p-4">
-                  <p className="text-base font-bold leading-relaxed text-[#0F2942]">
-                    Goal: {cfg.goalDescription}
-                  </p>
-                  <p className="text-sm font-semibold text-[#475569]">
-                    Start: {cfg.initialStateDescription}
-                  </p>
-                </div>
+                <p className="text-byto-lead font-extrabold leading-snug text-byto-ink">
+                  {cfg.goalDescription}
+                </p>
 
-                <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-                  {/* Available Instruction Blocks Palette */}
-                  <div className="space-y-3 rounded-[2rem] bg-white/70 p-5">
-                    <h3 className="text-lg font-extrabold text-[#0F2942]">
-                      Blocks
-                    </h3>
-                    <div className="space-y-2.5">
-                      {(cfg.availableBlocks ?? []).map((blk) => {
-                        const alreadyAdded = programBlockIds.includes(blk.id);
-                        const catBadge =
-                          blk.category === "loop"
-                            ? "bg-[#FFF4D6] text-[#92400E]"
-                            : blk.category === "condition"
-                            ? "bg-[#E4F7EC] text-[#166534]"
-                            : "bg-[#E3F2FD] text-[#0D47A1]";
-                        return (
-                          <div
-                            key={blk.id}
-                            className="flex items-center justify-between gap-3 rounded-3xl bg-white p-3 pl-4 shadow-[0_3px_0_0_#CFE3F8]"
-                          >
-                            <div>
-                              <span
-                                className={`inline-block rounded-full px-3 py-0.5 text-xs font-extrabold ${catBadge}`}
-                              >
-                                {blk.category}
-                              </span>
-                              <p className="mt-1 font-mono text-sm font-bold text-[#0F2942]">
-                                {blk.label}
-                              </p>
-                            </div>
-                            <button
-                              type="button"
-                              disabled={alreadyAdded}
-                              onClick={() =>
-                                setProgramBlockIds((prev) => [...prev, blk.id])
-                              }
-                              className="min-h-[44px] shrink-0 cursor-pointer rounded-full bg-[#1565C0] px-4 py-2 text-sm font-extrabold text-white transition-colors hover:bg-[#0D47A1] disabled:cursor-not-allowed disabled:bg-[#CBD5E1] disabled:text-[#64748B]"
-                            >
-                              {alreadyAdded ? (
-                                <span className="inline-flex items-center gap-1">
-                                  <span>Added</span>
-                                  <Check className="h-4 w-4" strokeWidth={3} />
-                                </span>
-                              ) : (
-                                "+ Add"
-                              )}
-                            </button>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Active Program Workspace */}
-                  <div className="space-y-3 rounded-[2rem] bg-white p-5 shadow-[0_4px_0_0_#90CAF9]">
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-lg font-extrabold text-[#0F2942]">
-                        Your program
-                      </h3>
-                      {programBlockIds.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setProgramBlockIds([]);
-                            setOutputLines([]);
-                          }}
-                          className="min-h-[44px] cursor-pointer px-2 text-sm font-extrabold text-[#92400E] hover:underline"
-                        >
-                          Start over
-                        </button>
-                      )}
-                    </div>
-
-                    {programBlockIds.length === 0 ? (
-                      <div className="rounded-3xl bg-[#F3F8FE] p-6 text-center text-base font-semibold text-[#475569]">
-                        Tap <strong>+ Add</strong> on a block to start.
-                      </div>
-                    ) : (
-                      <ol className="space-y-2">
-                        {programBlockIds.map((id, idx) => {
-                          const blk = blockMap.get(id);
-                          if (!blk) return null;
-                          return (
-                            <li
-                              key={`${id}-${idx}`}
-                              className="flex flex-wrap items-center justify-between gap-2 rounded-3xl bg-[#F3F8FE] p-3 pl-4"
-                            >
-                              <div className="flex items-center gap-2.5">
-                                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#1565C0] text-sm font-extrabold text-white">
-                                  {idx + 1}
-                                </span>
-                                <code className="text-sm font-extrabold text-[#0F2942]">
-                                  {blk.label}
-                                </code>
-                              </div>
-                              <div className="flex items-center gap-1.5 self-end sm:self-center">
-                                <button
-                                  type="button"
-                                  disabled={idx === 0}
-                                  onClick={() =>
-                                    setProgramBlockIds((prev) =>
-                                      moveItem(prev, idx, "up")
-                                    )
-                                  }
-                                  aria-label={`Move block ${idx + 1} up`}
-                                  className="min-h-[44px] min-w-[44px] cursor-pointer rounded-full bg-white px-3 py-1 text-sm font-extrabold text-[#0F2942] shadow-[0_3px_0_0_#CFE3F8] hover:bg-[#E3F2FD] disabled:opacity-40"
-                                >
-                                  ↑
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={
-                                    idx === programBlockIds.length - 1
-                                  }
-                                  onClick={() =>
-                                    setProgramBlockIds((prev) =>
-                                      moveItem(prev, idx, "down")
-                                    )
-                                  }
-                                  aria-label={`Move block ${idx + 1} down`}
-                                  className="min-h-[44px] min-w-[44px] cursor-pointer rounded-full bg-white px-3 py-1 text-sm font-extrabold text-[#0F2942] shadow-[0_3px_0_0_#CFE3F8] hover:bg-[#E3F2FD] disabled:opacity-40"
-                                >
-                                  ↓
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setProgramBlockIds((prev) =>
-                                      prev.filter((_, i) => i !== idx)
-                                    )
-                                  }
-                                  aria-label={`Remove block ${idx + 1}`}
-                                  className="flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full bg-[#FFF4D6] px-3 py-1 text-sm font-bold text-[#92400E] hover:bg-[#FDE7A8]"
-                                >
-                                  <X className="h-4 w-4 text-[#92400E]" />
-                                </button>
-                              </div>
-                            </li>
-                          );
-                        })}
-                      </ol>
-                    )}
-                  </div>
-                </div>
+                <DragOrder
+                  label="Your program"
+                  ids={programBlockIds}
+                  trayIds={(cfg.availableBlocks ?? [])
+                    .map((b) => b.id)
+                    .filter((id) => !programBlockIds.includes(id))}
+                  text={(id) => blockMap.get(id)?.label.trim() ?? id}
+                  blockTone={(id) =>
+                    blockMap.get(id)?.category === "loop"
+                      ? "border-b-4 border-accent-depth bg-accent text-ink"
+                      : "border-b-4 border-primary-depth bg-primary text-white"
+                  }
+                  onChange={(next) => {
+                    setProgramBlockIds(next);
+                    resetResult();
+                  }}
+                />
+                {programBlockIds.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProgramBlockIds([]);
+                      resetResult();
+                    }}
+                    className={secondaryButtonClass}
+                  >
+                    Start over
+                  </button>
+                )}
 
                 {/* Live Visual Classroom Stage + Simulator Output Console */}
-                <div className="space-y-4 rounded-[2rem] bg-[#E3F2FD] p-5">
+                <div className="space-y-4 rounded-byto-hero bg-byto-sky p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-lg font-extrabold text-[#0D47A1]">
+                    <h3 className="text-byto-lead font-extrabold text-byto-blue-deep">
                       Watch it run
                     </h3>
-                    <span className="rounded-full bg-white px-4 py-1.5 text-sm font-extrabold text-[#0F2942]">
+                    <span className="rounded-full bg-white px-4 py-1.5 text-byto-caption font-extrabold text-byto-ink">
                       {passed
-                        ? "✓ It works!"
+                        ? "It works!"
                         : `${programBlockIds.length} of ${(cfg.correctSequenceIds ?? []).length} blocks`}
                     </span>
                   </div>
@@ -789,51 +664,52 @@ export function ExercisePlayer({
                   {/* Lesson 3.1 Visual Stage: Room 4B Startup Sequence */}
                   {programBlockIds.some((id) => id.startsWith("cmd-")) ||
                   (cfg.correctSequenceIds ?? [])[0]?.startsWith("cmd-") ? (
-                    <div className="space-y-3 rounded-3xl bg-white p-4">
+                    <div className="space-y-3 rounded-byto-card surface p-4">
                       <div
-                        className={`rounded-full px-5 py-3 text-sm font-extrabold transition-colors ${
+                        className={`rounded-full border px-5 py-3 text-byto-caption font-extrabold transition-colors ${
                           programBlockIds.includes("cmd-banner")
-                            ? "bg-[#1565C0] text-white"
-                            : "bg-[#F3F8FE] text-[#5A718A]"
+                            ? "border-byto-blue bg-byto-blue text-white"
+                            : "border-byto-line bg-byto-cloud text-byto-ink"
                         }`}
                       >
                         {programBlockIds.includes("cmd-banner")
-                          ? '👋 Banner: "Pick 1 job to help Room 4B!"'
-                          : "Banner is waiting..."}
+                          ? "Pick 1 job!"
+                          : "No welcome sign yet"}
                       </div>
 
                       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                        {[
-                          "🪴 Water Plants",
-                          "🔌 Charge Tablets",
-                          "📚 Stack Books",
-                          "🧽 Wipe Board",
-                        ].map((job) => {
-                          const loaded = programBlockIds.includes("cmd-load");
+                        {(
+                          [
+                            ["Plants", Sprout],
+                            ["Tablets", PlugZap],
+                            ["Books", BookOpen],
+                            ["Board", Eraser],
+                          ] as const
+                        ).map(([job, JobIcon]) => {
                           const shown =
-                            loaded && programBlockIds.includes("cmd-render");
+                            programBlockIds.includes("cmd-load") &&
+                            programBlockIds.includes("cmd-render");
                           const enabled =
                             shown && programBlockIds.includes("cmd-enable");
                           return (
                             <div
                               key={job}
-                              className={`space-y-2 rounded-3xl p-3 text-center transition-colors ${
-                                shown
-                                  ? "bg-[#E3F2FD]"
-                                  : "bg-[#F3F8FE] opacity-60"
+                              className={`flex min-w-0 flex-col items-center gap-2 rounded-byto-card border p-3 text-center transition-colors ${
+                                shown ? "border-byto-blue/30 bg-byto-sky" : "border-byto-line bg-byto-cloud opacity-80"
                               }`}
                             >
-                              <p className="text-sm font-extrabold text-[#0F2942]">
+                              <JobIcon className="h-6 w-6 text-byto-blue" aria-hidden="true" />
+                              <p className="text-byto-caption font-extrabold text-byto-ink">
                                 {shown ? job : "Hidden"}
                               </p>
                               <span
-                                className={`inline-block rounded-full px-3 py-1 text-xs font-extrabold ${
+                                className={`inline-block rounded-full px-2 py-1 text-byto-caption font-extrabold ${
                                   enabled
-                                    ? "bg-[#1565C0] text-white"
-                                    : "bg-white text-[#5A718A]"
+                                    ? "bg-byto-blue text-white"
+                                    : "bg-white text-byto-ink-soft"
                                 }`}
                               >
-                                {enabled ? "Volunteer →" : "Button off"}
+                                {enabled ? "On" : "Off"}
                               </span>
                             </div>
                           );
@@ -842,7 +718,7 @@ export function ExercisePlayer({
                     </div>
                   ) : (cfg.correctSequenceIds ?? [])[0]?.startsWith("loop-") ? (
                     /* Lesson 3.2 Visual Stage: 4 Table Caddies Loop */
-                    <div className="space-y-3 rounded-3xl bg-white p-4">
+                    <div className="space-y-3 rounded-byto-card surface p-4">
                       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                         {[1, 2, 3, 4].map((tableNum) => {
                           const hasLoop =
@@ -854,25 +730,23 @@ export function ExercisePlayer({
                           return (
                             <div
                               key={tableNum}
-                              className={`space-y-1.5 rounded-3xl p-3 text-center transition-colors ${
+                              className={`space-y-1.5 rounded-byto-card border p-3 text-center transition-colors ${
                                 hasBadge
-                                  ? "bg-[#E4F7EC]"
+                                  ? "border-byto-mint-border bg-byto-mint-soft"
                                   : hasCheck
-                                  ? "bg-[#E3F2FD]"
-                                  : "bg-[#F3F8FE]"
+                                  ? "border-byto-blue/30 bg-byto-sky"
+                                  : "border-byto-line bg-byto-cloud"
                               }`}
                             >
-                              <p className="text-sm font-extrabold text-[#0F2942]">
+                              <p className="text-byto-caption font-extrabold text-byto-ink">
                                 Table {tableNum}
                               </p>
-                              <p className="text-xs font-bold text-[#475569]">
-                                {hasCheck
-                                  ? "Markers capped"
-                                  : "Waiting..."}
+                              <p className="text-byto-caption font-bold text-byto-ink-soft">
+                                {hasCheck ? "Checked" : "Waiting"}
                               </p>
                               {hasBadge && (
-                                <span className="inline-block rounded-full bg-[#166534] px-3 py-0.5 text-xs font-extrabold text-white">
-                                  ★ Tidy!
+                                <span className="inline-block rounded-full bg-byto-mint px-3 py-0.5 text-byto-caption font-extrabold text-white">
+                                  <Star className="inline h-3.5 w-3.5" aria-hidden="true" /> Tidy
                                 </span>
                               )}
                             </div>
@@ -880,52 +754,52 @@ export function ExercisePlayer({
                         })}
                       </div>
                       <div
-                        className={`rounded-full px-5 py-3 text-center text-sm font-extrabold ${
+                        className={`rounded-full border px-5 py-3 text-center text-byto-caption font-extrabold ${
                           programBlockIds[programBlockIds.length - 1] ===
                             "loop-finish" && programBlockIds.length === 4
-                            ? "bg-[#FFF4D6] text-[#92400E]"
-                            : "bg-[#F3F8FE] text-[#5A718A]"
+                            ? "border-byto-blue/30 bg-byto-sky text-byto-blue-deep"
+                            : "border-byto-line bg-byto-cloud text-byto-ink"
                         }`}
                       >
                         {programBlockIds.includes("loop-finish")
-                          ? '📢 Final Banner: "All 4 tables are ready for dismissal!"'
-                          : "Final banner is waiting..."}
+                          ? "All done!"
+                          : "Not done yet"}
                       </div>
                     </div>
                   ) : (
                     /* Lesson 3.3 Visual Stage: If / Else Plant Sensor */
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <div
-                        className={`space-y-1 rounded-3xl p-4 transition-colors ${
+                        className={`space-y-1 rounded-byto-card p-4 transition-colors ${
                           programBlockIds.includes("cond-if") &&
                           programBlockIds.includes("cond-then")
-                            ? "bg-[#E3F2FD]"
-                            : "bg-white"
+                            ? "bg-byto-sky"
+                            : "surface"
                         }`}
                       >
-                        <span className="text-xs font-extrabold text-[#1565C0]">
+                        <span className="text-byto-caption font-extrabold text-byto-blue">
                           IF · 3:02 PM · Maya taps when OPEN
                         </span>
-                        <p className="text-sm font-extrabold text-[#0F2942]">
+                        <p className="text-byto-caption font-extrabold text-byto-ink">
                           {programBlockIds.includes("cond-then")
-                            ? '🪴 Status: Claimed → "Grab the blue watering can!"'
+                            ? "Claimed: grab the watering can!"
                             : "Waiting for the IF..."}
                         </p>
                       </div>
                       <div
-                        className={`space-y-1 rounded-3xl p-4 transition-colors ${
+                        className={`space-y-1 rounded-byto-card p-4 transition-colors ${
                           programBlockIds.includes("cond-else") &&
                           programBlockIds.includes("cond-else-body")
-                            ? "bg-[#FFF4D6]"
-                            : "bg-white"
+                            ? "bg-byto-sky"
+                            : "surface"
                         }`}
                       >
-                        <span className="text-xs font-extrabold text-[#92400E]">
+                        <span className="text-byto-caption font-extrabold text-byto-blue">
                           ELSE · 3:05 PM · Leo taps when DONE
                         </span>
-                        <p className="text-sm font-extrabold text-[#0F2942]">
+                        <p className="text-byto-caption font-extrabold text-byto-ink">
                           {programBlockIds.includes("cond-else-body")
-                            ? '📚 Protected! → "Already watered! Try stacking storybooks."'
+                            ? "Already watered. Try the books."
                             : "Waiting for the ELSE..."}
                         </p>
                       </div>
@@ -935,13 +809,13 @@ export function ExercisePlayer({
 
                 {/* Constrained Simulator Output Console */}
                 {outputLines.length > 0 && (
-                  <div className="rounded-[2rem] bg-white p-5 shadow-[0_4px_0_0_#CFE3F8]">
-                    <p className="text-sm font-extrabold text-[#1565C0]">
+                  <div className="rounded-byto-hero surface p-5">
+                    <p className="text-byto-caption font-extrabold text-byto-blue">
                       What your program said
                     </p>
-                    <ul className="mt-2 space-y-1 font-mono text-sm">
+                    <ul className="mt-2 space-y-1 font-mono text-byto-caption">
                       {outputLines.map((line, i) => (
-                        <li key={i} className="text-[#0F2942]">
+                        <li key={i} className="text-byto-ink">
                           {line}
                         </li>
                       ))}
@@ -963,12 +837,12 @@ export function ExercisePlayer({
             const cfg = exercise.config as MiniProjectConfig;
             return (
               <>
-                <div className="space-y-1 rounded-3xl bg-white p-4">
-                  <p className="text-lg font-extrabold text-[#0F2942]">
+                <div className="space-y-1 rounded-byto-card surface p-4">
+                  <p className="text-byto-lead font-extrabold text-byto-ink">
                     {cfg.projectTitle}
                   </p>
-                  <p className="text-base font-semibold leading-relaxed text-[#475569]">
-                    {cfg.scenario} — <strong>For:</strong> {cfg.whoNeedsIt}
+                  <p className="text-byto-body font-semibold leading-relaxed text-byto-ink-soft">
+                    {cfg.scenario} <strong>For:</strong> {cfg.whoNeedsIt}
                   </p>
                 </div>
 
@@ -984,28 +858,28 @@ export function ExercisePlayer({
                     (o) => o.id === projectChoices[cfg.designChoices[2].id]
                   );
                   return (
-                    <div className="space-y-3 rounded-[2rem] bg-[#E3F2FD] p-5">
+                    <div className="space-y-3 rounded-byto-hero bg-byto-sky p-5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h3 className="text-lg font-extrabold text-[#0D47A1]">
+                        <h3 className="text-byto-lead font-extrabold text-byto-blue-deep">
                           Your board
                         </h3>
-                        <span className="text-sm font-bold text-[#475569]">
+                        <span className="text-byto-caption font-bold text-byto-ink-soft">
                           Changes as you pick
                         </span>
                       </div>
 
-                      <div className="flex flex-col justify-between gap-4 rounded-3xl bg-white p-4 sm:flex-row sm:items-center">
+                      <div className="flex flex-col justify-between gap-4 rounded-byto-card surface p-4 sm:flex-row sm:items-center">
                         <div className="space-y-1">
-                          <p className="text-base font-extrabold text-[#0F2942]">
+                          <p className="text-byto-body font-extrabold text-byto-ink">
                             {chosenTitleOpt
                               ? chosenTitleOpt.text
                               : "Pick a card title below"}
                           </p>
                           <span
-                            className={`inline-block rounded-full px-3 py-1 text-sm font-extrabold ${
+                            className={`inline-block rounded-full px-3 py-1 text-byto-caption font-extrabold ${
                               chosenFbOpt?.isClear
-                                ? "bg-[#1565C0] text-white"
-                                : "bg-slate-200 text-slate-600"
+                                ? "bg-byto-blue text-white"
+                                : "bg-byto-sky text-byto-ink-soft"
                             }`}
                           >
                             {chosenFbOpt
@@ -1015,10 +889,10 @@ export function ExercisePlayer({
                         </div>
 
                         <span
-                          className={`rounded-full px-5 py-2.5 text-sm font-extrabold ${
+                          className={`rounded-full px-5 py-2.5 text-byto-caption font-extrabold ${
                             chosenBtnOpt?.isClear
-                              ? "bg-[#1565C0] text-white"
-                              : "bg-slate-300 text-slate-800"
+                              ? "bg-byto-blue text-white"
+                              : "bg-byto-sky text-byto-ink-soft"
                           }`}
                         >
                           {chosenBtnOpt
@@ -1032,15 +906,15 @@ export function ExercisePlayer({
 
                 {/* Part A: Design Decisions */}
                 <div className="space-y-4">
-                  <h3 className="text-lg font-extrabold text-[#0F2942]">
+                  <h3 className="text-byto-lead font-extrabold text-byto-ink">
                     1. Pick clear words
                   </h3>
                   {(cfg.designChoices ?? []).map((group) => (
                     <div
                       key={group.id}
-                      className="space-y-3 rounded-[2rem] bg-white p-5 shadow-[0_4px_0_0_#CFE3F8]"
+                      className="space-y-3 rounded-byto-hero surface p-5"
                     >
-                      <p className="text-base font-extrabold text-[#1565C0]">
+                      <p className="text-byto-body font-extrabold text-byto-blue">
                         {group.areaLabel}
                       </p>
                       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -1050,10 +924,10 @@ export function ExercisePlayer({
                           return (
                             <label
                               key={opt.id}
-                              className={`flex min-h-[56px] cursor-pointer items-center gap-3 rounded-3xl p-4 transition-colors ${
+                              className={`flex min-h-[56px] cursor-pointer items-center gap-3 rounded-byto-card p-4 transition-colors ${
                                 isSelected
-                                  ? "bg-[#E3F2FD] shadow-[0_3px_0_0_#90CAF9]"
-                                  : "bg-[#F3F8FE] hover:bg-[#E3F2FD]"
+                                  ? "border-2 border-byto-blue bg-byto-sky"
+                                  : "bg-byto-cloud hover:bg-byto-sky"
                               }`}
                             >
                               <input
@@ -1067,9 +941,9 @@ export function ExercisePlayer({
                                     [group.id]: opt.id,
                                   }))
                                 }
-                                className="h-5 w-5 shrink-0 accent-[#1565C0]"
+                                className="h-5 w-5 shrink-0 accent-byto-blue"
                               />
-                              <span className="text-base font-bold leading-snug text-[#0F2942]">
+                              <span className="text-byto-body font-bold leading-snug text-byto-ink">
                                 {opt.text}
                               </span>
                             </label>
@@ -1081,8 +955,8 @@ export function ExercisePlayer({
                 </div>
 
                 {/* Part B: Creator Testing Checklist */}
-                <div className="space-y-3 rounded-[2rem] bg-white/70 p-5">
-                  <h3 className="text-lg font-extrabold text-[#0F2942]">
+                <div className="space-y-3 rounded-byto-hero surface p-5">
+                  <h3 className="text-byto-lead font-extrabold text-byto-ink">
                     2. Check your design
                   </h3>
                   <div className="space-y-2.5">
@@ -1091,7 +965,7 @@ export function ExercisePlayer({
                       return (
                         <label
                           key={task.id}
-                          className="flex min-h-[64px] cursor-pointer items-center gap-4 rounded-3xl bg-white p-4 shadow-[0_3px_0_0_#CFE3F8]"
+                          className="flex min-h-[64px] cursor-pointer items-center gap-4 rounded-byto-card surface p-4"
                         >
                           <input
                             type="checkbox"
@@ -1105,13 +979,13 @@ export function ExercisePlayer({
                                 );
                               }
                             }}
-                            className="h-5 w-5 shrink-0 accent-[#1565C0]"
+                            className="h-5 w-5 shrink-0 accent-byto-blue"
                           />
                           <div>
-                            <span className="block text-base font-extrabold text-[#0F2942]">
+                            <span className="block text-byto-body font-extrabold text-byto-ink">
                               {task.label}
                             </span>
-                            <span className="block text-sm font-semibold text-[#475569]">
+                            <span className="block text-byto-caption font-semibold text-byto-ink-soft">
                               {task.detail}
                             </span>
                           </div>
@@ -1132,13 +1006,13 @@ export function ExercisePlayer({
           type="button"
           onClick={handleSubmit}
           disabled={submitting}
-          className={`${bigButtonClass} cursor-pointer disabled:opacity-60`}
+          className={primaryButtonClass}
         >
           {submitting ? (
             "Checking..."
           ) : exercise.type === "coding_blocks" ? (
             <>
-              <Play className="h-5 w-5 fill-white" aria-hidden="true" />
+              <Play className="h-5 w-5 fill-current" aria-hidden="true" />
               Run it
             </>
           ) : passed ? (
@@ -1146,11 +1020,13 @@ export function ExercisePlayer({
               <RotateCcw className="h-5 w-5" aria-hidden="true" />
               Try again
             </>
+          ) : exercise.type === "order_steps" ? (
+            "Check my order"
           ) : (
             "Check my answer"
           )}
         </button>
-        <span className="text-sm font-bold text-[#475569]">
+        <span className="text-byto-caption font-bold text-byto-ink-soft">
           Try as many times as you like.
         </span>
       </div>
@@ -1159,10 +1035,9 @@ export function ExercisePlayer({
       <div role="status" aria-live="polite">
         {feedback && (
           <BytoSays
-            tone={passed ? "blue" : "gold"}
             pose={passed ? "happy" : "pointing"}
           >
-            <span className="mb-1 block text-sm font-extrabold text-[#1565C0]">
+            <span className="mb-1 block text-byto-caption font-extrabold text-byto-blue">
               {passed ? "Nice! Here is why it works" : "Not yet. Look closer"}
             </span>
             {feedback}

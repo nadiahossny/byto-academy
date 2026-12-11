@@ -1,10 +1,12 @@
 /**
- * In-process End-to-End Verification Suite for Bbyto Academy
+ * In-process End-to-End Verification Suite for Byto Academy
  * Executes with `node --experimental-strip-types scripts/verify-e2e.mjs`
  * Verifies all required product, curriculum, security, and admin flows directly against SQLite.
  */
 
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import {
   completeLessonWithReflection,
   getAdminAnalytics,
@@ -12,17 +14,18 @@ import {
   getCoursesTree,
   getDb,
   getLessonWithContextBySlug,
-  getProfileBookmarkIds,
-  getProfileEarnedBadges,
-  getProfileProgress,
+  getUserBookmarkIds,
+  getUserEarnedBadges,
+  getUserProgress,
   getResourcesList,
   hasLearnerProgressForLesson,
   recordExerciseSubmission,
-  toggleBookmarkForProfile,
+  toggleBookmarkForUser,
 } from "../lib/db.ts";
 import {
   authenticateUser,
-  registerParentAccount,
+  registerLearnerAccount,
+  verifyEmailToken,
 } from "../lib/auth.ts";
 import {
   buildPrivacyEnhancedYouTubeEmbedUrl,
@@ -30,10 +33,10 @@ import {
   validateLessonForPublish,
 } from "../lib/validation.ts";
 
-console.log("=== Starting Bbyto Academy End-to-End Verification ===");
+console.log("=== Starting Byto Academy End-to-End Verification ===");
 
 // ---------------------------------------------------------------------------
-// 1. Verify Starter Curriculum (3 paths x 3 lessons = 9 lessons, all 7 exercise types)
+// 1. Verify Starter Curriculum (3 paths x 2 lessons = 6 lessons, 4 exercise types)
 // ---------------------------------------------------------------------------
 const publishedCourses = getCoursesTree(false);
 assert.equal(publishedCourses.length, 3, "Expected 3 published beginner paths");
@@ -41,7 +44,7 @@ assert.equal(publishedCourses.length, 3, "Expected 3 published beginner paths");
 const allLessons = publishedCourses.flatMap((c) =>
   c.modules.flatMap((m) => m.lessons)
 );
-assert.equal(allLessons.length, 9, "Expected 9 complete starter lessons");
+assert.equal(allLessons.length, 6, "Expected 6 starter lessons, 2 per path");
 
 const exerciseTypesPresent = new Set(
   allLessons.map((l) => l.exercise?.type).filter(Boolean)
@@ -50,10 +53,7 @@ for (const requiredType of [
   "multiple_choice",
   "order_steps",
   "match_concepts",
-  "spot_confusion",
-  "choose_design",
   "coding_blocks",
-  "mini_project",
 ]) {
   assert.equal(
     exerciseTypesPresent.has(requiredType),
@@ -62,8 +62,28 @@ for (const requiredType of [
   );
 }
 
-// Verify every starter lesson has a valid privacy-enhanced video config + written alternative
+// Verify every published lesson has a real storyboard image in public/ and zero code.org links
 for (const lesson of allLessons) {
+  assert.ok(
+    lesson.storyboardImagePath && lesson.storyboardImagePath.startsWith("/"),
+    `Starter lesson "${lesson.title}" must have a storyboardImagePath`
+  );
+  const assetPath = path.join(
+    process.cwd(),
+    "public",
+    lesson.storyboardImagePath.replace(/^\/+/, "")
+  );
+  assert.equal(
+    fs.existsSync(assetPath),
+    true,
+    `Missing storyboard image asset: ${assetPath}`
+  );
+  const serializedLesson = JSON.stringify(lesson).toLowerCase();
+  assert.equal(
+    serializedLesson.includes("code.org"),
+    false,
+    `Lesson "${lesson.title}" still references code.org`
+  );
   if (lesson.videoConfig) {
     const safeEmbed = buildPrivacyEnhancedYouTubeEmbedUrl(
       lesson.videoConfig.youtubeUrl,
@@ -82,7 +102,7 @@ for (const lesson of allLessons) {
   }
 }
 console.log(
-  "[PASS] Flow 1A: All 3 beginner paths, 9 complete lessons, all 7 exercise types, and privacy-enhanced lesson video configs verified."
+  "[PASS] Flow 1A: All 3 beginner paths, 6 lessons, the 4 Try activity types, and privacy-enhanced lesson video configs verified."
 );
 
 // ---------------------------------------------------------------------------
@@ -107,29 +127,35 @@ console.log(
 );
 
 // ---------------------------------------------------------------------------
-// 3. Verify Flow: Parent Account -> Learner Profile -> Lesson -> Saved Progress After Refresh
+// 3. Verify Flow: Learner Account -> Lesson -> Saved Progress After Refresh
 // ---------------------------------------------------------------------------
-const testEmail = `e2e_parent_${Date.now()}@bbyto.academy`;
-const reg = registerParentAccount({
+const testEmail = `e2e_learner_${Date.now()}@byto.academy`;
+const reg = registerLearnerAccount({
   email: testEmail,
-  password: "ParentSecurePassword!2026",
-  parentName: "Nadia",
-  childNickname: "Yusuf",
-  childAvatar: "byto-sky",
-  childAgeBand: "8-10",
+  password: "LearnerSecurePassword!2026",
+  nickname: "Yusuf",
+  avatar: "byto-sky",
+  ageBand: "8-10",
+  newsletterOptIn: true,
 });
-assert.ok(reg.user && reg.profile, "Parent registration should succeed");
+assert.ok(reg.user, "Learner registration should succeed");
 assert.equal(
-  reg.user.role,
-  "parent",
-  "Newly registered account must strictly have role='parent'"
+  reg.user.isAdmin,
+  false,
+  "New accounts must be learners without admin privileges"
 );
+assert.equal(reg.user.newsletterOptIn, true, "Expected newsletterOptIn to persist");
+assert.equal(reg.user.emailVerified, false, "New accounts start unverified");
+assert.ok(reg.verificationToken, "Expected verification token on registration");
+const verified = verifyEmailToken(reg.verificationToken);
+assert.equal(verified.ok, true, "Email verification token should succeed");
+assert.equal(verified.user?.emailVerified, true, "Expected emailVerified to flip true");
 
-const yusufId = reg.profile.id;
+const yusufId = reg.user.id;
 
 // Attempt to complete lesson BEFORE passing exercise -> must fail
 const prematureComplete = completeLessonWithReflection({
-  profileId: yusufId,
+  userId: yusufId,
   lesson: sampleCtx.lesson,
   reflectionText:
     "In our classroom, identical folders get mixed up on the reading table.",
@@ -142,7 +168,7 @@ assert.equal(
 
 // Pass exercise & record submission
 recordExerciseSubmission({
-  profileId: yusufId,
+  userId: yusufId,
   lessonId: sampleCtx.lesson.id,
   courseId: sampleCtx.course.id,
   exerciseId: sampleCtx.lesson.exercise.id,
@@ -153,7 +179,7 @@ recordExerciseSubmission({
 
 // Complete lesson with reflection
 const validComplete = completeLessonWithReflection({
-  profileId: yusufId,
+  userId: yusufId,
   lesson: sampleCtx.lesson,
   reflectionText:
     "In our classroom, identical folders get mixed up on the reading table.",
@@ -165,18 +191,18 @@ assert.ok(
 );
 
 // Verify persisted progress and badge across reloads
-const savedProg = getProfileProgress(yusufId);
+const savedProg = getUserProgress(yusufId);
 assert.equal(savedProg.length, 1);
 assert.equal(savedProg[0].status, "completed");
 assert.equal(savedProg[0].exercisePassed, true);
 
-const savedBadges = getProfileEarnedBadges(yusufId);
+const savedBadges = getUserEarnedBadges(yusufId);
 assert.equal(savedBadges.length, 1);
 assert.equal(savedBadges[0].badge.slug, "problem-spotter");
 
 // Completing the same lesson a second time must NOT duplicate the badge
 const secondComplete = completeLessonWithReflection({
-  profileId: yusufId,
+  userId: yusufId,
   lesson: sampleCtx.lesson,
   reflectionText:
     "Updated reflection: we added clear color stickers to each folder.",
@@ -187,24 +213,33 @@ assert.equal(
   null,
   "Each achievement must be awarded only once"
 );
-assert.equal(getProfileEarnedBadges(yusufId).length, 1);
+assert.equal(getUserEarnedBadges(yusufId).length, 1);
 
-// Verify resource bookmark persistence
+// Verify resource bookmark persistence and zero code.org references
 const resources = getResourcesList(false);
 assert.ok(resources.length >= 6);
-const toggledOn = toggleBookmarkForProfile(yusufId, resources[0].id);
+for (const r of resources) {
+  assert.equal(
+    JSON.stringify(r).toLowerCase().includes("code.org"),
+    false,
+    `Resource "${r.title}" still references code.org`
+  );
+}
+const toggledOn = toggleBookmarkForUser(yusufId, resources[0].id);
 assert.equal(toggledOn, true);
-assert.equal(getProfileBookmarkIds(yusufId).includes(resources[0].id), true);
+assert.equal(getUserBookmarkIds(yusufId).includes(resources[0].id), true);
 
 console.log(
-  "[PASS] Flow 2: Parent account -> Learner profile -> Exercise & Reflection -> Saved progress, single-award badge, and bookmarks verified."
+  "[PASS] Flow 2: Learner account -> Exercise & Reflection -> Saved progress, single-award badge, and bookmarks verified."
 );
 
 // ---------------------------------------------------------------------------
 // 4. Verify Admin Validation, Publish -> Learner Access, and Unpublish -> Access Update
 // ---------------------------------------------------------------------------
-const adminAuth = authenticateUser("admin@bbyto.academy", "BbytoAdmin!2026");
-assert.ok(adminAuth.user && adminAuth.user.role === "admin");
+const adminAccount = getDb()
+  .prepare("SELECT id FROM users WHERE is_admin = 1 LIMIT 1")
+  .get();
+assert.ok(adminAccount, "A server-provisioned admin account should remain available");
 
 // Validate incomplete lesson is blocked from publishing with specific issues
 const invalidCheck = validateLessonForPublish(
@@ -264,7 +299,7 @@ assert.notEqual(
   "Admin preview must still be able to access draft lesson"
 );
 
-// Clean up test lesson and test parent user
+// Clean up the generated test lesson and learner account
 db.prepare("DELETE FROM lessons WHERE id = ?").run("lesson-admin-live");
 db.prepare("DELETE FROM users WHERE id = ?").run(reg.user.id);
 
@@ -291,4 +326,4 @@ assert.equal(getAllBadges().length, 9);
 console.log(
   "[PASS] Flows 3, 4 & 5: Admin completeness validation, publish/unpublish learner visibility, privacy-enhanced video URL generation, and analytics verified."
 );
-console.log("[ALL PASSED] ALL BBYTO ACADEMY VERIFICATION TESTS PASSED!");
+console.log("[ALL PASSED] ALL BYTO ACADEMY VERIFICATION TESTS PASSED!");

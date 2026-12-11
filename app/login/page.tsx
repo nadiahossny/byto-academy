@@ -3,24 +3,77 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { HandUnderline } from "@/components/BytoArt";
-import { DropdownSelect } from "@/components/DropdownSelect";
-import { useBbyto } from "@/lib/bbyto-context";
+import { Sparkles } from "lucide-react";
+import {
+  Page,
+  SegmentedTabs,
+  StaticByto,
+  inputClass,
+} from "@/components/KidUI";
+import { primaryButtonClass, secondaryButtonClass } from "@/components/ui/button";
+import { useByto } from "@/lib/byto-context";
 
 export default function LoginAndOnboardingPage() {
   const router = useRouter();
-  const { refreshAll } = useBbyto();
+  const {
+    usingFirebase,
+    refreshAll,
+    signInWithEmail,
+    signUpWithEmail,
+    signInWithGoogle,
+    resendVerificationEmail,
+  } = useByto();
   const [mode, setMode] = useState<"login" | "register">("login");
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [parentName, setParentName] = useState("");
-  const [childNickname, setChildNickname] = useState("");
-  const [childAgeBand, setChildAgeBand] = useState<"8-10" | "11-14">("8-10");
-  const [childAvatar, setChildAvatar] = useState("byto-sky");
+  const [nickname, setNickname] = useState("");
+  const [newsletterOptIn, setNewsletterOptIn] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [registeredNotice, setRegisteredNotice] = useState<{
+    email: string;
+    nickname: string;
+    emailSent: boolean;
+    emailUnconfigured: boolean;
+  } | null>(null);
+  const [resendMessage, setResendMessage] = useState<string | null>(null);
+
+  function friendlyAuthError(err: unknown): string {
+    if (!(err instanceof Error)) {
+      return "Authentication failed. Please check your details.";
+    }
+    const msg = err.message;
+    if (msg.includes("auth/invalid-credential") || msg.includes("auth/wrong-password") || msg.includes("auth/user-not-found")) {
+      return "Wrong email or password. Try again!";
+    }
+    if (msg.includes("auth/email-already-in-use")) {
+      return "An account with this email already exists. Try signing in instead!";
+    }
+    if (msg.includes("auth/weak-password")) {
+      return "Please pick a password with at least 6 characters.";
+    }
+    if (msg.includes("auth/popup-closed-by-user")) {
+      return "Google sign-in was closed before finishing.";
+    }
+    if (msg.includes("auth/unauthorized-domain")) {
+      return "This domain needs to be added to Firebase Authorized Domains in the console.";
+    }
+    return msg;
+  }
+
+  async function handleGoogleSignIn() {
+    setError(null);
+    setSubmitting(true);
+    try {
+      await signInWithGoogle();
+      router.push("/dashboard");
+    } catch (err) {
+      setError(friendlyAuthError(err));
+      setSubmitting(false);
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -28,6 +81,28 @@ export default function LoginAndOnboardingPage() {
     setSubmitting(true);
 
     try {
+      if (usingFirebase) {
+        if (mode === "login") {
+          await signInWithEmail(email, password);
+          router.push("/dashboard");
+          return;
+        }
+        const { emailVerified } = await signUpWithEmail({
+          email,
+          password,
+          nickname,
+          newsletterOptIn,
+        });
+        setSubmitting(false);
+        setRegisteredNotice({
+          email: email.trim(),
+          nickname: nickname.trim() || email.split("@")[0] || "Explorer",
+          emailSent: !emailVerified,
+          emailUnconfigured: false,
+        });
+        return;
+      }
+
       const payload =
         mode === "login"
           ? { action: "login", email, password }
@@ -35,10 +110,8 @@ export default function LoginAndOnboardingPage() {
               action: "register",
               email,
               password,
-              parentName,
-              childNickname,
-              childAgeBand,
-              childAvatar,
+              nickname,
+              newsletterOptIn,
             };
 
       const res = await fetch("/api/auth", {
@@ -57,97 +130,173 @@ export default function LoginAndOnboardingPage() {
       }
 
       await refreshAll();
-      if (data.user?.role === "admin") {
+      if (mode === "register") {
+        setSubmitting(false);
+        setRegisteredNotice({
+          email: data.user?.email || email,
+          nickname: data.user?.nickname || nickname,
+          emailSent: Boolean(data.emailSent),
+          emailUnconfigured: Boolean(data.emailUnconfigured),
+        });
+        return;
+      }
+      if (data.user?.isAdmin) {
         router.push("/admin");
       } else {
         router.push("/dashboard");
       }
-    } catch {
-      setError("Network error. Please try again.");
+    } catch (err) {
+      setError(
+        usingFirebase ? friendlyAuthError(err) : "Network error. Please try again."
+      );
       setSubmitting(false);
     }
   }
 
+  async function handleResend() {
+    setResendMessage(null);
+    try {
+      if (usingFirebase) {
+        await resendVerificationEmail();
+        setResendMessage("Verification email sent again.");
+        return;
+      }
+      const res = await fetch("/api/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "resend_verification" }),
+      });
+      const data = await res.json();
+      if (res.ok && data.emailSent) {
+        setResendMessage("Verification email sent again.");
+      } else if (res.ok && data.emailUnconfigured) {
+        setResendMessage("Email sending is not connected yet. You can still start learning now.");
+      } else {
+        setResendMessage(data.error || "Could not resend right now.");
+      }
+    } catch {
+      setResendMessage("Network error while resending.");
+    }
+  }
+
   return (
-    <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-10">
+    <Page>
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 items-center">
-        {/* Left: Airy Mascot & Privacy Promise */}
-        <div className="lg:col-span-5 rounded-[2.5rem] bg-[#F3F8FE] p-8 text-center space-y-6">
-          <img
-            src="/byto hi.png"
-            alt="Byto waving hello"
-            className="mx-auto h-48 w-auto object-contain drop-shadow-md"
-          />
+        {/* Left: Airy Mascot & Clear Expectations */}
+        <div className="space-y-6 rounded-byto-hero surface p-8 text-center lg:col-span-5">
+          <StaticByto pose="hi" alt="Byto waving hello" className="mx-auto h-40 w-auto" />
 
           <div className="space-y-2">
-            <h1 className="text-2xl font-extrabold text-[#0F2942]">
-              Welcome to{" "}
-              <span className="relative inline-block text-[#1565C0]">
-                Byto Academy
-                <HandUnderline className="mt-0.5 h-3 w-full" />
-              </span>
+            <h1 className="text-byto-h2 font-extrabold text-byto-ink">
+              Hi Explorer!
             </h1>
-            <p className="text-xs sm:text-sm font-semibold text-[#5A718A] leading-relaxed">
-              Sign in to keep young learners&apos; progress private, calm, and
-              saved across devices.
+            <p className="text-byto-body font-semibold text-byto-ink-soft">
+              Sign in to save your progress, Sparks and Badges.
             </p>
           </div>
 
           <div className="flex flex-wrap justify-center gap-2">
-            <span className="bbyto-pill-tag">Nickname Only</span>
-            <span className="bbyto-pill-tag">Zero Child Email</span>
-            <span className="bbyto-pill-tag">No Public Chat</span>
+            <span className="byto-pill-tag bg-white">Save your Sparks &amp; Badges</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-border-accent bg-accent-soft px-4 py-1.5 text-byto-caption font-extrabold text-byto-ink">
+              <Sparkles className="h-4 w-4 text-byto-sun-text" aria-hidden="true" />
+              Ad-free learning
+            </span>
           </div>
 
           <div className="pt-2">
             <Link
               href="/sample"
-              className="text-xs font-extrabold text-[#1565C0] hover:underline"
+              className={secondaryButtonClass}
             >
-              Or try a free Sample Lesson first →
+              Try Lesson 1 first
             </Link>
           </div>
         </div>
 
         {/* Right: Clean Form Card */}
-        <div className="lg:col-span-7 bbyto-card p-7 sm:p-10 space-y-6">
-          <div className="flex rounded-full bg-[#F3F8FE] p-1.5">
-            <button
-              type="button"
-              onClick={() => {
-                setMode("login");
-                setError(null);
-              }}
-              className={`min-h-[42px] flex-1 cursor-pointer rounded-full text-xs sm:text-sm font-extrabold transition-all ${
-                mode === "login"
-                  ? "bg-[#1565C0] text-white shadow-xs"
-                  : "text-[#5A718A] hover:text-[#0F2942]"
-              }`}
-            >
-              Sign In
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode("register");
-                setError(null);
-              }}
-              className={`min-h-[42px] flex-1 cursor-pointer rounded-full text-xs sm:text-sm font-extrabold transition-all ${
-                mode === "register"
-                  ? "bg-[#1565C0] text-white shadow-xs"
-                  : "text-[#5A718A] hover:text-[#0F2942]"
-              }`}
-            >
-              Create Account
-            </button>
-          </div>
+        <div className="lg:col-span-7 byto-card p-7 sm:p-10 space-y-6">
+          {registeredNotice ? (
+            <div className="space-y-5">
+              <div className="space-y-2">
+                <p className="text-byto-caption font-extrabold text-byto-blue">
+                  Account created
+                </p>
+                <h2 className="text-byto-h3 font-extrabold text-byto-ink">
+                  Welcome, {registeredNotice.nickname}!
+                </h2>
+                <p className="text-byto-body font-semibold text-byto-ink-soft">
+                  {registeredNotice.emailSent
+                    ? `We sent a verification link to ${registeredNotice.email}. You can start learning right away while you check your inbox.`
+                    : `Your account (${registeredNotice.email}) is ready. Verification email will send once an email provider is connected.`}
+                </p>
+              </div>
+              {resendMessage && (
+                <p role="status" className="rounded-byto-control surface-accent px-4 py-3 text-byto-caption font-extrabold text-byto-ink">
+                  {resendMessage}
+                </p>
+              )}
+              <div className="flex flex-wrap gap-3">
+                <Link href="/dashboard" className={primaryButtonClass}>
+                  Go to Dashboard
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleResend}
+                  className={secondaryButtonClass}
+                >
+                  Resend verification email
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+          <SegmentedTabs
+            className="flex w-full"
+            label="Sign in or create an account"
+            value={mode}
+            onChange={(next) => {
+              setMode(next);
+              setError(null);
+            }}
+            options={[
+              { id: "login", label: "Sign in" },
+              { id: "register", label: "New account" },
+            ]}
+          />
 
           {error && (
             <div
               role="alert"
-              className="rounded-2xl bg-[#FEF2F2] p-4 text-xs font-extrabold text-[#B91C1C]"
+              className="surface-accent rounded-byto-control p-4 text-byto-caption font-extrabold text-byto-ink"
             >
               {error}
+            </div>
+          )}
+
+          {usingFirebase && (
+            <div className="space-y-4">
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={handleGoogleSignIn}
+                className={`${secondaryButtonClass} w-full justify-center gap-3`}
+              >
+                <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    fill="currentColor"
+                    d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27c3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10c5.35 0 9.25-3.67 9.25-9.09c0-1.15-.15-1.81-.15-1.81Z"
+                  />
+                </svg>
+                Continue with Google
+              </button>
+
+              <div className="flex items-center gap-3">
+                <div className="h-[1.5px] flex-1 bg-border-subtle" />
+                <span className="text-byto-caption font-extrabold text-byto-ink-soft">
+                  or use email
+                </span>
+                <div className="h-[1.5px] flex-1 bg-border-subtle" />
+              </div>
             </div>
           )}
 
@@ -155,178 +304,92 @@ export default function LoginAndOnboardingPage() {
             {mode === "register" && (
               <div>
                 <label
-                  htmlFor="parent-name"
-                  className="block text-xs font-extrabold text-[#0F2942] mb-1.5"
+                  htmlFor="nickname"
+                  className="mb-1.5 block text-byto-caption font-extrabold text-byto-ink"
                 >
-                  Your Name
+                  Choose a nickname
                 </label>
                 <input
-                  id="parent-name"
+                  id="nickname"
                   type="text"
                   required
-                  value={parentName}
-                  onChange={(e) => setParentName(e.target.value)}
-                  placeholder="e.g., Amira"
-                  className="min-h-[46px] w-full rounded-2xl bg-[#F3F8FE] px-4 py-2.5 text-sm font-semibold text-[#0F2942] outline-none focus:ring-2 focus:ring-[#1565C0]/25"
+                  value={nickname}
+                  onChange={(e) => setNickname(e.target.value)}
+                  placeholder="e.g., Maya"
+                  className={inputClass}
                 />
               </div>
             )}
 
             <div>
               <label
-                htmlFor="parent-email"
-                className="block text-xs font-extrabold text-[#0F2942] mb-1.5"
+                htmlFor="learner-email"
+                className="block text-byto-caption font-extrabold text-byto-ink mb-1.5"
               >
-                Email Address
+                Email
               </label>
               <input
-                id="parent-email"
+                id="learner-email"
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="min-h-[46px] w-full rounded-2xl bg-[#F3F8FE] px-4 py-2.5 text-sm font-semibold text-[#0F2942] outline-none focus:ring-2 focus:ring-[#1565C0]/25"
+                className={inputClass}
               />
             </div>
 
             <div>
               <label
-                htmlFor="parent-password"
-                className="block text-xs font-extrabold text-[#0F2942] mb-1.5"
+                htmlFor="learner-password"
+                className="block text-byto-caption font-extrabold text-byto-ink mb-1.5"
               >
-                Password (min 8 characters)
+                Password (8 or more)
               </label>
               <input
-                id="parent-password"
+                id="learner-password"
                 type="password"
                 required
                 minLength={8}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="min-h-[46px] w-full rounded-2xl bg-[#F3F8FE] px-4 py-2.5 text-sm font-semibold text-[#0F2942] outline-none focus:ring-2 focus:ring-[#1565C0]/25"
+                className={inputClass}
               />
             </div>
 
             {mode === "register" && (
-              <div className="rounded-3xl bg-[#F3F8FE] p-5 space-y-4">
-                <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#1565C0]">
-                  First Learner Profile
-                </h2>
-
-                <div>
-                  <label
-                    htmlFor="child-nickname"
-                    className="block text-xs font-extrabold text-[#0F2942] mb-1"
-                  >
-                    Learner&apos;s First Name or Nickname
-                  </label>
-                  <input
-                    id="child-nickname"
-                    type="text"
-                    required
-                    value={childNickname}
-                    onChange={(e) => setChildNickname(e.target.value)}
-                    placeholder="e.g., Maya"
-                    className="min-h-[46px] w-full rounded-2xl border border-[#DCEBFA] bg-white px-4 py-2 text-sm font-semibold text-[#0F2942] outline-none focus:ring-2 focus:ring-[#1565C0]/25"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div>
-                    <label
-                      htmlFor="child-age"
-                      className="block text-xs font-extrabold text-[#0F2942] mb-1"
-                    >
-                      Learning Stage
-                    </label>
-                    <DropdownSelect
-                      id="child-age"
-                      value={childAgeBand}
-                      onChange={(val) =>
-                        setChildAgeBand(val === "11-14" ? "11-14" : "8-10")
-                      }
-                      options={[
-                        {
-                          value: "8-10",
-                          label: "Young Explorer",
-                          description: "Guided step-by-step starters",
-                        },
-                        {
-                          value: "11-14",
-                          label: "Growing Creator",
-                          description: "Deeper coding & design challenges",
-                        },
-                      ]}
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="child-avatar"
-                      className="block text-xs font-extrabold text-[#0F2942] mb-1"
-                    >
-                      Theme
-                    </label>
-                    <DropdownSelect
-                      id="child-avatar"
-                      value={childAvatar}
-                      onChange={(val) => setChildAvatar(val)}
-                      options={[
-                        { value: "byto-sky", label: "Sky Blue Byto" },
-                        { value: "byto-gold", label: "Golden Star Byto" },
-                        { value: "byto-teal", label: "Ocean Teal Byto" },
-                      ]}
-                    />
-                  </div>
-                </div>
-              </div>
+              <label className="flex min-h-[48px] cursor-pointer items-start gap-3 rounded-byto-control border-[1.5px] border-byto-line bg-byto-cloud p-3.5">
+                <input
+                  type="checkbox"
+                  checked={newsletterOptIn}
+                  onChange={(e) => setNewsletterOptIn(e.target.checked)}
+                  className="mt-0.5 h-5 w-5 shrink-0 accent-byto-blue"
+                />
+                <span className="text-byto-caption font-bold leading-snug text-byto-ink">
+                  Send me Byto Academy updates, free PDFs, and new guides (optional)
+                </span>
+              </label>
             )}
 
             <button
               type="submit"
               disabled={submitting}
-              className="min-h-[50px] w-full cursor-pointer rounded-full bg-[#1565C0] px-6 py-3 text-sm font-extrabold text-white shadow-lg shadow-[#1565C0]/20 hover:bg-[#0D47A1] disabled:opacity-50"
+              className={`${primaryButtonClass} w-full`}
             >
               {submitting
-                ? "Signing in..."
+                ? mode === "login"
+                  ? "Signing in..."
+                  : "Creating account..."
                 : mode === "login"
-                ? "Sign In"
-                : "Create Account & Start Learning"}
+                ? "Sign in"
+                : "Create account"}
             </button>
           </form>
-
-          {/* Quick Demo Account Pills */}
-          <div className="border-t border-[#E6F0FA] pt-4 flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-bold text-[#8A9BB0]">
-              Demo accounts:
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                setMode("login");
-                setEmail("parent@bbyto.academy");
-                setPassword("ParentPass!2026");
-              }}
-              className="cursor-pointer rounded-full bg-[#F3F8FE] px-3 py-1 text-xs font-extrabold text-[#1565C0] hover:bg-[#E8F2FD]"
-            >
-              Demo Account
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode("login");
-                setEmail("admin@bbyto.academy");
-                setPassword("BbytoAdmin!2026");
-              }}
-              className="cursor-pointer rounded-full bg-[#FFFBEB] px-3 py-1 text-xs font-extrabold text-[#F59E0B] hover:bg-[#FEF3C7]"
-            >
-              Demo Admin
-            </button>
-          </div>
+            </>
+          )}
         </div>
       </div>
-    </div>
+    </Page>
   );
 }

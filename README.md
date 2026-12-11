@@ -1,15 +1,15 @@
-# Bbyto Academy
+# Byto Academy
 
 **“Big ideas start with understanding.”**  
 *Learn to code, design for people, and build things that help—with Byto by your side.*
 
-Bbyto Academy is an educational web platform for children aged 8–14 (with parent-managed accounts) that teaches beginner coding and Human–Computer Interaction (HCI) through short, gently gamified 5–10 minute lessons.
+Byto Academy is a learner-first creative studio for ages 8–14, with short, gently gamified lessons in coding and designing for people.
 
 ---
 
 ## 1. Core Learning Loop & Curriculum
 
-Every path and lesson is structured around the 5-step Bbyto Learning Loop:
+Every path and lesson is structured around the 5-step Byto Learning Loop:
 1. **Notice a problem**
 2. **Understand the people**
 3. **Design an idea** (including improving an existing solution or solving something without an app!)
@@ -35,7 +35,7 @@ Every path and lesson is structured around the 5-step Bbyto Learning Loop:
 ## 2. Mascot Assets
 
 The three Byto mascot images are preserved with original proportions and transparency in `public/`:
-- `byto hi.png`: Homepage welcome and parent/learner onboarding (`/`, `/login`, `/account`).
+- `byto hi.png`: Homepage welcome and learner onboarding (`/`, `/login`).
 - `byto pointing.png`: Lesson introductions and contextual hints (`/lessons/[slug]`, `/sample`).
 - `byto.png`: Learner dashboard, empty states, and lesson completion celebration (`/dashboard`, `/explore`, `/resources`, `/lessons/[slug]`).
 
@@ -53,7 +53,7 @@ From either `d:\projects\byto accademy\byto-academy-spa` (or the workspace root 
 # 1. Install dependencies (if not already installed)
 npm install
 
-# 2. Run SQL database migrations (creates data/bbyto-academy.sqlite)
+# 2. Run SQL database migrations (creates data/byto-academy.sqlite)
 npm run migrate
 
 # 3. Start the development server
@@ -70,22 +70,22 @@ Copy `.env.example` to `.env.local` to customize settings:
 
 | Variable | Default | Description |
 | :--- | :--- | :--- |
-| `DATABASE_PATH` | `./data/bbyto-academy.sqlite` | Path to the SQLite database file. |
-| `INITIAL_ADMIN_EMAIL` | `admin@bbyto.academy` | Email used when seeding the initial administrator account. |
-| `INITIAL_ADMIN_PASSWORD` | `BbytoAdmin!2026` | Password used when seeding the initial administrator account. |
+| `DATABASE_PATH` | `./data/byto-academy.sqlite` | Path to the SQLite database file. |
+| `INITIAL_ADMIN_EMAIL` | `admin@byto.academy` | Email used when seeding the initial administrator account. |
+| `INITIAL_ADMIN_PASSWORD` | `BytoAdmin!2026` | Password used when seeding the initial administrator account. |
 
 ---
 
 ## 5. Creating or Promoting an Administrator Account
 
-Admin roles (`role = 'admin'`) are enforced on the server and can **never** be self-selected during registration or account updates.
+Administrator access (`is_admin`) is enforced on the server and can **never** be self-selected during learner registration.
 
 To create a new administrator account or promote an existing account from the command line:
 
 ```bash
-npm run create-admin -- admin@bbyto.academy "YourStrongPassword!2026" "Curriculum Admin"
+npm run create-admin -- admin@byto.academy "YourStrongPassword!2026" "Curriculum Admin"
 ```
 
 ### Default Seeded Accounts (for local verification)
-- **Administrator Account**: `admin@bbyto.academy` / `BbytoAdmin!2026` (has access to `/admin`)
-- **Demo Parent Account**: `parent@bbyto.academy` / `ParentPass!2026` (includes child profiles **Maya** [Ages 8–10] and **Tariq** [Ages 11–14])
+- **Administrator Account**: `admin@byto.academy` / `BytoAdmin!2026` (has access to `/admin`)
+- **Demo Learner Account**: `explorer@byto.academy` / `ExploreByto!2026` (Maya, Ages 8–10)

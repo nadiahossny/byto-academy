@@ -9,7 +9,7 @@ export async function GET(request: Request) {
   let includeUnpublished = false;
   if (preview) {
     const session = await getServerSession();
-    if (session?.user?.role === "admin") {
+    if (session?.user?.isAdmin) {
       includeUnpublished = true;
     }
   }

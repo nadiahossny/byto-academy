@@ -1,0 +1,369 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: admins
+    // Document ID: {uid} (Firebase Auth UID of an administrator)
+    // Fields: managed out-of-band (Firebase Console / Admin SDK only).
+    //
+    // Collection: courses
+    // Document ID: {courseId}
+    // Fields:
+    //   - id: string (required)
+    //   - slug: string (required)
+    //   - title: string (required, 1..120)
+    //   - topic: string (required)
+    //   - status: string ('draft' | 'published' | 'archived')
+    //   - orderIndex: number
+    //   - modules: list
+    //
+    // Collection: resources
+    // Document ID: {resourceId}
+    // Fields: id, title, status ('draft' | 'published' | 'archived'), topic, type, etc.
+    //
+    // Collection: badges
+    // Document ID: {badgeId}
+    // Fields: id, name, description, reasonTemplate, icon
+    //
+    // Collection: users
+    // Document ID: {uid} (matches request.auth.uid)
+    // Fields:
+    //   - id: string (required, immutable, == uid)
+    //   - email: string (required, max 200)
+    //   - nickname: string (required, 1..40)
+    //   - avatar: string (required, max 60)
+    //   - ageBand: string ('8-10' | '11-14')
+    //   - currentCourseId: string or null
+    //   - currentLessonId: string or null
+    //   - xp: number (>= 0)
+    //   - streakDays: number (>= 0)
+    //   - lastActiveDate: string or null
+    //   - newsletterOptIn: bool
+    //   - allowExternalVideos: bool
+    //   - reducedMotion: bool
+    //   - locale: string ('en' | 'ar')
+    //   - createdAt: string (required, immutable)
+    //   - updatedAt: string (required)
+    //
+    // Subcollection: users/{uid}/lessonProgress/{lessonId}
+    // Fields:
+    //   - id, userId (== uid), lessonId (== lessonId), courseId: string
+    //   - status: 'not_started' | 'in_progress' | 'completed'
+    //   - exercisePassed: bool
+    //   - reflectionText, simpleAskAnswer, satisfactionRating: string
+    //   - projectChecklist: list
+    //   - completedVersion, stars (0..3): number
+    //   - completedAt: string or null, updatedAt: string
+    //
+    // Subcollection: users/{uid}/earnedBadges/{badgeId}
+    // Fields: id, userId (== uid), badgeId, awardedReason, lessonId, awardedAt, badge
+    //
+    // Subcollection: users/{uid}/certificates/{certId}
+    // Fields: id, userId (== uid), courseId, certificateCode, learnerName, courseTitle, certificateTitle, skills, issuedAt
+    //
+    // Subcollection: users/{uid}/logicQuests/{questId}
+    // Fields: id, userId (== uid), questId, stars (0..3), bestSteps (>= 0), codeSnapshot, completedAt
+    //
+    // Subcollection: users/{uid}/bookmarks/{resourceId}
+    // Fields: id, resourceId, createdAt
+    //
+    // Collection: lessonFeedback
+    // Document ID: auto-generated
+    // Fields:
+    //   - userId: string (required, == request.auth.uid)
+    //   - learnerName: string (required, 1..40)
+    //   - lessonId: string (required)
+    //   - lessonTitle: string (required, 1..140)
+    //   - sentimentRating: string ('confident' | 'practicing' | 'needs_help') or null
+    //   - reflectionNote: string (0..500)
+    //   - sparksEarned: number (0..3)
+    //   - createdAt: string (required, immutable)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function validString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function validNullableString(val, maxLen) {
+      return val == null || (val is string && val.size() <= maxLen);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUserProfile(data, uid) {
+      return hasRequiredFields([
+          'id', 'email', 'nickname', 'avatar', 'ageBand',
+          'xp', 'streakDays', 'newsletterOptIn', 'allowExternalVideos',
+          'reducedMotion', 'locale', 'createdAt', 'updatedAt'
+        ]) &&
+        hasOnlyAllowedFields([
+          'id', 'email', 'nickname', 'avatar', 'ageBand',
+          'currentCourseId', 'currentLessonId', 'xp', 'streakDays',
+          'lastActiveDate', 'newsletterOptIn', 'allowExternalVideos',
+          'reducedMotion', 'locale', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id == uid &&
+        validString(data.email, 0, 200) &&
+        validString(data.nickname, 1, 40) &&
+        validString(data.avatar, 1, 60) &&
+        data.ageBand in ['8-10', '11-14'] &&
+        (!('currentCourseId' in data) || validNullableString(data.currentCourseId, 120)) &&
+        (!('currentLessonId' in data) || validNullableString(data.currentLessonId, 120)) &&
+        data.xp is number && data.xp >= 0 && data.xp <= 1000000 &&
+        data.streakDays is number && data.streakDays >= 0 && data.streakDays <= 10000 &&
+        (!('lastActiveDate' in data) || validNullableString(data.lastActiveDate, 32)) &&
+        data.newsletterOptIn is bool &&
+        data.allowExternalVideos is bool &&
+        data.reducedMotion is bool &&
+        data.locale in ['en', 'ar'] &&
+        validString(data.createdAt, 10, 40) &&
+        validString(data.updatedAt, 10, 40);
+    }
+
+    function isValidLessonProgress(data, uid, lessonId) {
+      return hasRequiredFields([
+          'id', 'userId', 'lessonId', 'courseId', 'status',
+          'exercisePassed', 'reflectionText', 'simpleAskAnswer',
+          'satisfactionRating', 'projectChecklist', 'completedVersion',
+          'stars', 'updatedAt'
+        ]) &&
+        hasOnlyAllowedFields([
+          'id', 'userId', 'lessonId', 'courseId', 'status',
+          'exercisePassed', 'reflectionText', 'simpleAskAnswer',
+          'satisfactionRating', 'projectChecklist', 'completedVersion',
+          'stars', 'completedAt', 'updatedAt'
+        ]) &&
+        validString(data.id, 1, 140) &&
+        data.userId == uid &&
+        data.lessonId == lessonId &&
+        validString(data.courseId, 1, 120) &&
+        data.status in ['not_started', 'in_progress', 'completed'] &&
+        data.exercisePassed is bool &&
+        validString(data.reflectionText, 0, 1000) &&
+        validString(data.simpleAskAnswer, 0, 500) &&
+        data.satisfactionRating in ['confident', 'practicing', 'needs_help'] &&
+        data.projectChecklist is list && data.projectChecklist.size() <= 50 &&
+        data.completedVersion is number && data.completedVersion >= 1 &&
+        data.stars is number && data.stars >= 0 && data.stars <= 3 &&
+        (!('completedAt' in data) || validNullableString(data.completedAt, 40)) &&
+        validString(data.updatedAt, 10, 40);
+    }
+
+    function isValidEarnedBadge(data, uid, badgeId) {
+      return hasRequiredFields(['id', 'userId', 'badgeId', 'awardedReason', 'awardedAt']) &&
+        hasOnlyAllowedFields(['id', 'userId', 'badgeId', 'awardedReason', 'lessonId', 'awardedAt', 'badge']) &&
+        validString(data.id, 1, 140) &&
+        data.userId == uid &&
+        data.badgeId == badgeId &&
+        validString(data.awardedReason, 1, 300) &&
+        (!('lessonId' in data) || validNullableString(data.lessonId, 120)) &&
+        validString(data.awardedAt, 10, 40);
+    }
+
+    function isValidCertificate(data, uid) {
+      return hasRequiredFields([
+          'id', 'userId', 'courseId', 'certificateCode',
+          'learnerName', 'courseTitle', 'certificateTitle', 'skills', 'issuedAt'
+        ]) &&
+        hasOnlyAllowedFields([
+          'id', 'userId', 'courseId', 'certificateCode',
+          'learnerName', 'courseTitle', 'certificateTitle', 'skills', 'issuedAt'
+        ]) &&
+        validString(data.id, 1, 140) &&
+        data.userId == uid &&
+        validString(data.courseId, 1, 120) &&
+        validString(data.certificateCode, 4, 80) &&
+        validString(data.learnerName, 1, 80) &&
+        validString(data.courseTitle, 1, 160) &&
+        validString(data.certificateTitle, 1, 200) &&
+        data.skills is list && data.skills.size() <= 20 &&
+        validString(data.issuedAt, 10, 40);
+    }
+
+    function isValidLogicQuest(data, uid, questId) {
+      return hasRequiredFields(['id', 'userId', 'questId', 'stars', 'bestSteps', 'codeSnapshot', 'completedAt']) &&
+        hasOnlyAllowedFields(['id', 'userId', 'questId', 'stars', 'bestSteps', 'codeSnapshot', 'completedAt']) &&
+        validString(data.id, 1, 140) &&
+        data.userId == uid &&
+        data.questId == questId &&
+        data.stars is number && data.stars >= 0 && data.stars <= 3 &&
+        data.bestSteps is number && data.bestSteps >= 0 && data.bestSteps <= 99 &&
+        validString(data.codeSnapshot, 0, 1000) &&
+        validString(data.completedAt, 10, 40);
+    }
+
+    function isValidBookmark(data, resourceId) {
+      return hasRequiredFields(['id', 'resourceId', 'createdAt']) &&
+        hasOnlyAllowedFields(['id', 'resourceId', 'createdAt']) &&
+        validString(data.id, 1, 120) &&
+        data.resourceId == resourceId &&
+        validString(data.createdAt, 10, 40);
+    }
+
+    function isValidLessonFeedback(data) {
+      return hasRequiredFields([
+          'userId', 'learnerName', 'lessonId', 'lessonTitle',
+          'sentimentRating', 'reflectionNote', 'sparksEarned', 'createdAt'
+        ]) &&
+        hasOnlyAllowedFields([
+          'userId', 'learnerName', 'lessonId', 'lessonTitle',
+          'sentimentRating', 'reflectionNote', 'sparksEarned', 'createdAt'
+        ]) &&
+        isAuthenticated() &&
+        data.userId == request.auth.uid &&
+        validString(data.learnerName, 1, 40) &&
+        validString(data.lessonId, 1, 120) &&
+        validString(data.lessonTitle, 1, 140) &&
+        (data.sentimentRating == null || data.sentimentRating in ['confident', 'practicing', 'needs_help']) &&
+        validString(data.reflectionNote, 0, 500) &&
+        data.sparksEarned is number && data.sparksEarned >= 0 && data.sparksEarned <= 3 &&
+        validString(data.createdAt, 10, 40);
+    }
+
+    function isValidCourseDoc(data) {
+      return hasRequiredFields(['id', 'slug', 'title', 'topic', 'status', 'orderIndex', 'modules']) &&
+        validString(data.id, 1, 120) &&
+        validString(data.slug, 1, 120) &&
+        validString(data.title, 1, 120) &&
+        validString(data.topic, 1, 80) &&
+        data.status in ['draft', 'published', 'archived'] &&
+        data.orderIndex is number &&
+        data.modules is list;
+    }
+
+    function isValidResourceDoc(data) {
+      return hasRequiredFields(['id', 'title', 'status']) &&
+        validString(data.id, 1, 120) &&
+        validString(data.title, 1, 160) &&
+        data.status in ['draft', 'published', 'archived'];
+    }
+
+    function isValidBadgeDoc(data) {
+      return hasRequiredFields(['id', 'name']) &&
+        validString(data.id, 1, 120) &&
+        validString(data.name, 1, 120);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Admin membership records: readable only by that UID, never writable by clients.
+    match /admins/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if false;
+      allow write: if false;
+    }
+
+    // Curriculum & learning resources: non-PII public catalog, admin-only writes.
+    match /courses/{courseId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidCourseDoc(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /resources/{resourceId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidResourceDoc(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /badges/{badgeId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidBadgeDoc(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // Learner accounts & progress: strictly scoped to the owner (or admin read for support).
+    match /users/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if false;
+      allow create: if isOwner(uid) &&
+        isValidUserProfile(request.resource.data, uid);
+      allow update: if (isOwner(uid) || isAdmin()) &&
+        isValidUserProfile(request.resource.data, uid) &&
+        request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isAdmin();
+
+      match /lessonProgress/{lessonId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow create, update: if isOwner(uid) &&
+          isValidLessonProgress(request.resource.data, uid, lessonId);
+        allow delete: if isOwner(uid) || isAdmin();
+      }
+
+      match /earnedBadges/{badgeId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow create, update: if isOwner(uid) &&
+          isValidEarnedBadge(request.resource.data, uid, badgeId);
+        allow delete: if isAdmin();
+      }
+
+      match /certificates/{certId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow create, update: if isOwner(uid) &&
+          isValidCertificate(request.resource.data, uid);
+        allow delete: if isAdmin();
+      }
+
+      match /logicQuests/{questId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow create, update: if isOwner(uid) &&
+          isValidLogicQuest(request.resource.data, uid, questId);
+        allow delete: if isOwner(uid) || isAdmin();
+      }
+
+      match /bookmarks/{resourceId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow create, update: if isOwner(uid) &&
+          isValidBookmark(request.resource.data, resourceId);
+        allow delete: if isOwner(uid) || isAdmin();
+      }
+    }
+
+    // Post-lesson reflections & check-ins: learners create their own; owners & admins can read.
+    match /lessonFeedback/{docId} {
+      allow read: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid);
+      allow create: if isValidLessonFeedback(request.resource.data);
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // Explicit catch-all deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { bigButtonClass, softButtonClass } from "@/components/KidUI";
+import { StatusScreen } from "@/components/KidUI";
+import { primaryButtonClass, secondaryButtonClass } from "@/components/ui/button";
 import { LessonPlayerView } from "@/components/LessonPlayerView";
 import { useByto } from "@/lib/byto-context";
 import type { CourseRecord } from "@/lib/types";
@@ -32,15 +33,7 @@ function LessonRouteContent() {
   // Only show the loader on the very first load. Background refreshes (after a
   // learner saves progress) must not unmount the lesson and lose their place.
   if (isLoading && courses.length === 0) {
-    return (
-      <div className="mx-auto max-w-4xl px-4 py-16 text-center">
-        <div className="rounded-[2.25rem] bg-[#F3F8FE] p-12">
-          <p className="text-base font-extrabold text-[#1565C0]">
-            Getting your lesson ready...
-          </p>
-        </div>
-      </div>
-    );
+    return <StatusScreen title="Getting your lesson ready..." />;
   }
 
   const activeCourses = previewCourses ?? courses;
@@ -58,24 +51,11 @@ function LessonRouteContent() {
 
   if (!foundCourse) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-14">
-        <div className="space-y-5 rounded-[2.5rem] bg-[#F3F8FE] p-8 text-center sm:p-12">
-          <img
-            src="/byto.png"
-            alt=""
-            className="mx-auto h-32 w-auto object-contain drop-shadow-md"
-          />
-          <h1 className="text-3xl font-extrabold text-[#0F2942]">
-            Oops! This lesson is hiding.
-          </h1>
-          <p className="text-base font-semibold text-[#475569]">
-            It might not be ready yet.
-          </p>
-          <Link href="/explore" className={bigButtonClass}>
-            Pick a path
-          </Link>
-        </div>
-      </div>
+      <StatusScreen title="This lesson is hiding" text="It might not be ready yet.">
+        <Link href="/explore" className={primaryButtonClass}>
+          Pick a path
+        </Link>
+      </StatusScreen>
     );
   }
 
@@ -92,30 +72,18 @@ function LessonRouteContent() {
 
   if (!authenticated && !lesson.isSample) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-14">
-        <div className="space-y-5 rounded-[2.5rem] bg-[#F3F8FE] p-8 text-center sm:p-12">
-          <img
-            src="/byto pointing.png"
-            alt=""
-            className="mx-auto h-36 w-auto object-contain drop-shadow-md"
-          />
-          <h1 className="text-3xl font-extrabold text-[#0F2942]">
-            Sign in to open this lesson
-          </h1>
-          <p className="text-base font-semibold text-[#475569]">
-            Signing in saves your Sparks and badges. Want a taste first? Try the
-            free lesson.
-          </p>
-          <div className="flex flex-wrap justify-center gap-4 pt-1">
-            <Link href="/login" className={bigButtonClass}>
-              Sign in
-            </Link>
-            <Link href="/sample" className={softButtonClass}>
-              Try the free lesson
-            </Link>
-          </div>
-        </div>
-      </div>
+      <StatusScreen
+        title="Sign in to open this lesson"
+        text="Or start with this one."
+        pose="pointing"
+      >
+        <Link href="/login" className={primaryButtonClass}>
+          Sign in
+        </Link>
+        <Link href="/sample" className={secondaryButtonClass}>
+          Start Learning
+        </Link>
+      </StatusScreen>
     );
   }
 
@@ -135,9 +103,7 @@ export default function LessonPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-5xl px-4 py-12 text-center font-bold text-[#1565C0]">
-          Loading lesson...
-        </div>
+        <StatusScreen title="Getting your lesson ready..." />
       }
     >
       <LessonRouteContent />
