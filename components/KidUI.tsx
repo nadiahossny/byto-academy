@@ -210,7 +210,9 @@ export function HeroPanel({
             {lead}
           </div>
         )}
-        {children && <div className="flex flex-wrap gap-3 sm:gap-4">{children}</div>}
+        {children && (
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:gap-4">{children}</div>
+        )}
       </div>
       <div className="mx-auto w-full max-w-[300px] sm:max-w-[400px] lg:ml-auto lg:mr-0 lg:max-w-[440px]">
         {art}

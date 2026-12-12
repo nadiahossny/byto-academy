@@ -2,21 +2,23 @@
 
 import { Code2, Lightbulb, Palette } from "lucide-react";
 
-/** Think, Design and Code sit 120 degrees apart on the ring (r = 178 of 480). */
+/**
+ * Think, Design and Code sit 120 degrees apart on the ring (r = 178 of 480):
+ * one at the top and two level with each other below, so it is left/right
+ * symmetric. The percentages are the arc end points divided by 480.
+ */
 const ORBIT_PILLS = [
-  { label: "Think", Icon: Lightbulb, left: "19.62%", top: "28.73%" },
-  { label: "Design", Icon: Palette, left: "83.61%", top: "34.33%" },
-  { label: "Code", Icon: Code2, left: "46.77%", top: "86.94%" },
+  { label: "Think", Icon: Lightbulb, left: "50%", top: "12.92%" },
+  { label: "Design", Icon: Palette, left: "82.11%", top: "68.54%" },
+  { label: "Code", Icon: Code2, left: "17.89%", top: "68.54%" },
 ] as const;
 
 /**
  * Byto's hero orbit, shared by the landing page and the dashboard.
  *
- * The ring is three headless connectors that run from one pill to the next and
- * stop short of each pill, so nothing is ever drawn under a label and nothing
- * points at anything: gold line (Think to Design), blue dashes (Design to Code)
- * and gold dots (Code back to Think). The ring and the pills turn together, and
- * each pill turns back so its text always stays upright.
+ * Each connector runs from one pill's centre to the next and the pill covers
+ * the end, so lines always meet the pill edge at every screen width. The ring
+ * stays still to keep that balance; only Byto floats.
  */
 export function BytoHeroOrbit({
   variant = "landing",
@@ -24,7 +26,7 @@ export function BytoHeroOrbit({
   variant?: "landing" | "dashboard";
 }) {
   return (
-    <div className="group relative aspect-square w-full select-none">
+    <div className="relative aspect-square w-full select-none">
       {/* Soft sky halo behind Byto */}
       <div
         aria-hidden="true"
@@ -35,18 +37,17 @@ export function BytoHeroOrbit({
         viewBox="0 0 480 480"
         fill="none"
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 h-full w-full origin-center motion-safe:animate-byto-orbit-cw group-hover:[animation-play-state:paused]"
+        className="pointer-events-none absolute inset-0 z-0 h-full w-full"
       >
         {/* Think to Design: solid gold */}
         <path
-          d="M 143.1 90.7 A 178 178 0 0 1 361.4 109.8"
+          d="M 240 62 A 178 178 0 0 1 394.2 329"
           stroke="var(--color-accent)"
           strokeWidth="3.5"
-          strokeLinecap="round"
         />
         {/* Design to Code: royal blue dashes */}
         <path
-          d="M 417.8 230.7 A 178 178 0 0 1 292.0 410.2"
+          d="M 394.2 329 A 178 178 0 0 1 85.8 329"
           stroke="var(--color-primary)"
           strokeOpacity="0.4"
           strokeWidth="3"
@@ -55,7 +56,7 @@ export function BytoHeroOrbit({
         />
         {/* Code back to Think: gold dots */}
         <path
-          d="M 159.2 398.6 A 178 178 0 0 1 66.6 200.0"
+          d="M 85.8 329 A 178 178 0 0 1 240 62"
           stroke="var(--color-accent)"
           strokeOpacity="0.85"
           strokeWidth="5"
@@ -65,10 +66,10 @@ export function BytoHeroOrbit({
       </svg>
 
       {/* Byto and his ground shadow */}
-      <div className="pointer-events-none absolute left-[35.5%] top-[25%] z-10 w-[30%]">
+      <div className="pointer-events-none absolute left-[37.5%] top-[29%] z-10 w-[30%]">
         <span
           aria-hidden="true"
-          className="absolute left-[42.5%] top-[84%] h-3 w-[44%] -translate-x-1/2 rounded-full bg-[rgb(15,41,66)] opacity-[0.22] blur-[6px] [transform:scale(0.91)] motion-safe:animate-byto-shadow"
+          className="absolute left-[42%] top-[85%] h-3 w-[44%] -translate-x-1/2 rounded-full bg-[rgb(15,41,66)] opacity-[0.22] blur-[6px] [transform:scale(0.91)] motion-safe:animate-byto-shadow"
         />
         <img
           src="/byto-wave.png"
@@ -79,22 +80,16 @@ export function BytoHeroOrbit({
         />
       </div>
 
-      {/* Pills turn with the ring and turn back to stay upright */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-20 origin-center motion-safe:animate-byto-orbit-cw group-hover:[animation-play-state:paused]"
-      >
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-20">
         {ORBIT_PILLS.map(({ label, Icon, left, top }) => (
-          <div
+          <span
             key={label}
             style={{ left, top }}
-            className="absolute h-0 w-0 origin-center motion-safe:animate-byto-orbit-ccw group-hover:[animation-play-state:paused]"
+            className="absolute inline-flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border-[1.5px] border-border-accent bg-accent-soft px-3 py-1.5 text-byto-caption font-extrabold text-primary shadow-byto-soft sm:gap-2 sm:px-4 sm:py-2 sm:text-byto-body"
           >
-            <span className="inline-flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border-[1.5px] border-border-accent bg-accent-soft px-3 py-1.5 text-byto-caption font-extrabold text-primary shadow-byto-soft sm:gap-2 sm:px-4 sm:py-2 sm:text-byto-body">
-              <Icon className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-              {label}
-            </span>
-          </div>
+            <Icon className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+            {label}
+          </span>
         ))}
       </div>
     </div>

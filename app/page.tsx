@@ -31,7 +31,7 @@ export default function HomePage() {
   const startLabel = authenticated ? "Keep Going" : "Start Learning";
 
   return (
-    <div className="mx-auto max-w-6xl space-y-16 px-4 pb-8 pt-6 sm:space-y-24 sm:px-6 sm:pt-8 lg:px-10">
+    <div className="mx-auto max-w-6xl space-y-16 px-4 py-8 sm:space-y-24 sm:px-6 lg:px-10">
       <HeroPanel
         eyebrow={
           <>
