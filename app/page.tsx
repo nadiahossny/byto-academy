@@ -4,10 +4,7 @@ import Link from "next/link";
 import { Award, BookOpen, Flag, Gamepad2, Lightbulb, Play, Puzzle, Star } from "lucide-react";
 import { HandUnderline } from "@/components/BytoArt";
 import { BytoHeroOrbit } from "@/components/BytoHeroOrbit";
-import {
-  FeatureCard,
-  StaticByto,
-  } from "@/components/KidUI";
+import { FeatureCard, HeroPanel, StaticByto } from "@/components/KidUI";
 import { primaryButtonClass, secondaryButtonClass } from "@/components/ui/button";
 import { PathCard } from "@/components/PathCard";
 import { useByto } from "@/lib/byto-context";
@@ -34,15 +31,16 @@ export default function HomePage() {
   const startLabel = authenticated ? "Keep Going" : "Start Learning";
 
   return (
-    <div className="mx-auto max-w-6xl space-y-16 px-4 pb-8 sm:space-y-24 sm:px-6 lg:px-10">
-      <section className="grid grid-cols-1 items-center gap-8 pt-8 lg:grid-cols-2 lg:gap-12 lg:pt-12">
-        <div className="min-w-0 space-y-6">
-          <p className="flex items-center gap-1.5 text-byto-caption font-bold text-byto-ink-soft">
+    <div className="mx-auto max-w-6xl space-y-16 px-4 pb-8 pt-6 sm:space-y-24 sm:px-6 sm:pt-8 lg:px-10">
+      <HeroPanel
+        eyebrow={
+          <>
             <Star className="h-4 w-4 fill-byto-sun text-byto-sun" aria-hidden="true" />
             Made for curious kids, 8+
-          </p>
-
-          <h1 className="text-4xl font-extrabold leading-[1.08] tracking-tight text-byto-ink sm:text-6xl lg:text-5xl xl:text-6xl">
+          </>
+        }
+        title={
+          <>
             <span className="block text-byto-blue">Coding &amp; Design</span>
             <span className="block">
               for{" "}
@@ -51,24 +49,18 @@ export default function HomePage() {
                 <HandUnderline className="absolute -bottom-2 left-0 h-3 w-full" />
               </span>
             </span>
-          </h1>
-
-          <p className="text-balance text-byto-lead font-semibold text-byto-ink-soft">
-            Spot a problem. Design a fix. Code it.
-          </p>
-
-          <div className="flex flex-wrap gap-4">
-            <Link href={startHref} className={primaryButtonClass}>
-              {startLabel}
-            </Link>
-            <Link href="/explore" className={secondaryButtonClass}>
-              Open Path
-            </Link>
-          </div>
-        </div>
-
-        <BytoHeroOrbit variant="landing" />
-      </section>
+          </>
+        }
+        lead="Spot a problem. Design a fix. Code it."
+        art={<BytoHeroOrbit variant="landing" />}
+      >
+        <Link href={startHref} className={primaryButtonClass}>
+          {startLabel}
+        </Link>
+        <Link href="/explore" className={secondaryButtonClass}>
+          Open Path
+        </Link>
+      </HeroPanel>
 
       <section aria-labelledby="paths-heading" className="space-y-6">
         <h2 id="paths-heading" className={sectionTitleClass}>

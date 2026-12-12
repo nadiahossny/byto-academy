@@ -6,8 +6,8 @@ import { Award, Flame, Gamepad2, Mail, Play, X, Zap } from "lucide-react";
 import { DashboardHeroArt } from "@/components/DashboardHeroArt";
 import { LearningPath, type PathNode } from "@/components/LearningPath";
 import {
+  HeroPanel,
   Page,
-  PageHeader,
   ProgressBar,
   StatusScreen,
 } from "@/components/KidUI";
@@ -172,29 +172,30 @@ export default function LearnerDashboardPage() {
         </div>
       )}
 
-      {/* 1. ONE obvious thing to do: keep learning */}
-      <PageHeader
+      {/* 1. ONE obvious thing to do: keep learning. Same hero as the landing page. */}
+      <HeroPanel
+        eyebrow={
+          <span className="font-extrabold text-byto-blue">
+            {recommendedLesson ? (allDone ? "Play it again" : "Up next") : "Welcome back"}
+          </span>
+        }
         title={`Hi, ${user.nickname}!`}
+        lead={
+          recommendedLesson ? (
+            <>
+              <span className="block font-extrabold text-byto-ink">
+                {recommendedLesson.title}
+              </span>
+              <span className="block text-byto-caption font-bold">
+                {recommendedLesson.estimatedMinutes} min
+              </span>
+            </>
+          ) : (
+            "New adventures are coming!"
+          )
+        }
         art={<DashboardHeroArt />}
       >
-        {recommendedLesson ? (
-          <div className="space-y-1">
-            <p className="text-byto-caption font-extrabold text-byto-blue">
-              {allDone ? "Play it again" : "Up next"}
-            </p>
-            <p className="text-byto-lead font-extrabold text-byto-ink">
-              {recommendedLesson.title}
-            </p>
-            <p className="text-byto-caption font-bold text-byto-ink-soft">
-              {recommendedLesson.estimatedMinutes} min
-            </p>
-          </div>
-        ) : (
-          <p className="text-byto-lead font-extrabold text-byto-ink">
-            New adventures are coming!
-          </p>
-        )}
-
         {recommendedLesson ? (
           <Link href={`/lessons/${recommendedLesson.slug}`} className={primaryButtonClass}>
             <Play className="h-5 w-5 fill-current" aria-hidden="true" />
@@ -205,7 +206,7 @@ export default function LearnerDashboardPage() {
             Pick a path
           </Link>
         )}
-      </PageHeader>
+      </HeroPanel>
 
       {/* 2. Sparks: three small numbers, one line */}
       <section aria-label="My Sparks" className="space-y-3 rounded-byto-card surface p-5">

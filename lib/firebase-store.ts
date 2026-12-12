@@ -11,6 +11,7 @@ import {
   limit,
   orderBy,
   query,
+  runTransaction,
   setDoc,
   updateDoc,
   writeBatch,
@@ -122,14 +123,48 @@ export async function ensureFirestoreUserProfile(
   }
 
   const userRef = doc(db, "users", fbUser.uid);
-  const [snap, isAdmin] = await Promise.all([
-    getDoc(userRef),
-    checkIsAdminInFirestore(fbUser.uid),
-  ]);
+  const isAdminPromise = checkIsAdminInFirestore(fbUser.uid);
   const now = new Date().toISOString();
 
-  if (snap.exists()) {
-    const data = snap.data();
+  const fallbackNick =
+    opts?.nickname?.trim() ||
+    fbUser.displayName?.trim() ||
+    (fbUser.email ? fbUser.email.split("@")[0] : "Explorer");
+
+  // Every field firestore.rules requires for a new learner profile.
+  const newDoc = {
+    id: fbUser.uid,
+    email: (fbUser.email || "").toLowerCase(),
+    nickname: sanitizeText(fallbackNick, 40) || "Explorer",
+    avatar: "byto-sky",
+    ageBand: "8-10" as const,
+    currentCourseId: "course-problem-solver",
+    currentLessonId: "lesson-notice-problems",
+    xp: 0,
+    streakDays: 0,
+    lastActiveDate: null as string | null,
+    newsletterOptIn: Boolean(opts?.newsletterOptIn),
+    allowExternalVideos: true,
+    reducedMotion: false,
+    locale: "en" as const,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  // Read and create in ONE transaction: sign-in and the auth listener both call
+  // this at the same time on a first Google sign-in, and a plain read-then-write
+  // would let the second call overwrite or be denied. An existing profile (and
+  // all of its progress) is never written to.
+  const existing = await runTransaction(db, async (tx) => {
+    const snap = await tx.get(userRef);
+    if (snap.exists()) return snap.data();
+    tx.set(userRef, newDoc, { merge: true });
+    return null;
+  });
+  const isAdmin = await isAdminPromise;
+
+  if (existing) {
+    const data = existing;
     return {
       id: fbUser.uid,
       email: fbUser.email || String(data.email || ""),
@@ -151,32 +186,6 @@ export async function ensureFirestoreUserProfile(
       updatedAt: String(data.updatedAt || now),
     };
   }
-
-  const fallbackNick =
-    opts?.nickname?.trim() ||
-    fbUser.displayName?.trim() ||
-    (fbUser.email ? fbUser.email.split("@")[0] : "Explorer");
-
-  const newDoc = {
-    id: fbUser.uid,
-    email: (fbUser.email || "").toLowerCase(),
-    nickname: sanitizeText(fallbackNick, 40) || "Explorer",
-    avatar: "byto-sky",
-    ageBand: "8-10" as const,
-    currentCourseId: "course-problem-solver",
-    currentLessonId: "lesson-notice-problems",
-    xp: 0,
-    streakDays: 0,
-    lastActiveDate: null as string | null,
-    newsletterOptIn: Boolean(opts?.newsletterOptIn),
-    allowExternalVideos: true,
-    reducedMotion: false,
-    locale: "en" as const,
-    createdAt: now,
-    updatedAt: now,
-  };
-
-  await setDoc(userRef, newDoc);
 
   return {
     ...newDoc,

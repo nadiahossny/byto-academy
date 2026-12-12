@@ -12,6 +12,7 @@ import {
 } from "@/components/KidUI";
 import { primaryButtonClass, secondaryButtonClass } from "@/components/ui/button";
 import { useByto } from "@/lib/byto-context";
+import { logAuthError } from "@/lib/auth-errors";
 
 export default function LoginAndOnboardingPage() {
   const router = useRouter();
@@ -40,27 +41,8 @@ export default function LoginAndOnboardingPage() {
   } | null>(null);
   const [resendMessage, setResendMessage] = useState<string | null>(null);
 
-  function friendlyAuthError(err: unknown): string {
-    if (!(err instanceof Error)) {
-      return "Authentication failed. Please check your details.";
-    }
-    const msg = err.message;
-    if (msg.includes("auth/invalid-credential") || msg.includes("auth/wrong-password") || msg.includes("auth/user-not-found")) {
-      return "Wrong email or password. Try again!";
-    }
-    if (msg.includes("auth/email-already-in-use")) {
-      return "An account with this email already exists. Try signing in instead!";
-    }
-    if (msg.includes("auth/weak-password")) {
-      return "Please pick a password with at least 6 characters.";
-    }
-    if (msg.includes("auth/popup-closed-by-user")) {
-      return "Google sign-in was closed before finishing.";
-    }
-    if (msg.includes("auth/unauthorized-domain")) {
-      return "This domain needs to be added to Firebase Authorized Domains in the console.";
-    }
-    return msg;
+  function friendlyAuthError(err: unknown, context = "Sign-in"): string {
+    return logAuthError(context, err).message;
   }
 
   async function handleGoogleSignIn() {
@@ -70,7 +52,7 @@ export default function LoginAndOnboardingPage() {
       await signInWithGoogle();
       router.push("/dashboard");
     } catch (err) {
-      setError(friendlyAuthError(err));
+      setError(friendlyAuthError(err, "Google sign-in"));
       setSubmitting(false);
     }
   }
@@ -147,7 +129,7 @@ export default function LoginAndOnboardingPage() {
       }
     } catch (err) {
       setError(
-        usingFirebase ? friendlyAuthError(err) : "Network error. Please try again."
+        usingFirebase ? friendlyAuthError(err, mode === "login" ? "Email sign-in" : "Email sign-up") : "Network error. Please try again."
       );
       setSubmitting(false);
     }

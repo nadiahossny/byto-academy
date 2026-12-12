@@ -176,6 +176,49 @@ export function PageHeader({
   );
 }
 
+/**
+ * The one hero: used by the landing page and the dashboard so they read as the
+ * same place. White panel, generous padding, text on the left, Byto's orbit on
+ * the right (below the text on phones).
+ */
+export function HeroPanel({
+  eyebrow,
+  title,
+  lead,
+  art,
+  children,
+}: {
+  eyebrow?: ReactNode;
+  title: ReactNode;
+  lead?: ReactNode;
+  art: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <section className="grid grid-cols-1 items-center gap-6 rounded-byto-hero surface px-5 py-8 sm:px-10 sm:py-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10 lg:px-14 lg:py-12">
+      <div className="min-w-0 space-y-6">
+        {eyebrow && (
+          <p className="flex items-center gap-1.5 text-byto-caption font-bold text-byto-ink-soft">
+            {eyebrow}
+          </p>
+        )}
+        <h1 className="break-words text-4xl font-extrabold leading-[1.1] tracking-tight text-byto-ink sm:text-5xl">
+          {title}
+        </h1>
+        {lead && (
+          <div className="text-balance text-byto-lead font-semibold text-byto-ink-soft">
+            {lead}
+          </div>
+        )}
+        {children && <div className="flex flex-wrap gap-3 sm:gap-4">{children}</div>}
+      </div>
+      <div className="mx-auto w-full max-w-[300px] sm:max-w-[400px] lg:ml-auto lg:mr-0 lg:max-w-[440px]">
+        {art}
+      </div>
+    </section>
+  );
+}
+
 /** One pill switcher for filters and modes. */
 export function SegmentedTabs<T extends string>({
   options,
@@ -238,13 +281,9 @@ export function StaticByto({
       ? "/byto pointing.png"
       : "/byto.png";
 
-  const clipClass =
-    pose === "pointing"
-      ? "[clip-path:inset(0_0_18.8%_0)]"
-      : pose === "happy"
-      ? "[clip-path:inset(0_0_9.5%_0)]"
-      : "";
-
+  // The PNGs no longer carry a baked-in shadow. Each pose floats on one soft
+  // CSS ground shadow, placed just under the body (its lowest point, in % of
+  // image height: happy 91, wave 86, pointing 82).
   const shadowLeftClass =
     pose === "happy"
       ? "left-1/2"
@@ -254,10 +293,10 @@ export function StaticByto({
 
   const shadowTopClass =
     pose === "pointing"
-      ? "top-[83%]"
+      ? "top-[81%]"
       : pose === "happy"
-      ? "top-[91%]"
-      : "top-[88%]";
+      ? "top-[90%]"
+      : "top-[85%]";
 
   return (
     <span className="relative inline-flex w-fit shrink-0 items-center justify-center justify-self-center">
@@ -268,7 +307,7 @@ export function StaticByto({
       <img
         src={src}
         alt={alt}
-        className={`relative z-10 shrink-0 select-none object-contain motion-safe:animate-byto-float ${clipClass} ${
+        className={`relative z-10 shrink-0 select-none object-contain motion-safe:animate-byto-float ${
           flip ? "-scale-x-100" : ""
         } ${celebrate ? "motion-safe:animate-byto-pop" : ""} ${className}`}
       />

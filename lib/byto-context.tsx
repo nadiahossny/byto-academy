@@ -403,7 +403,14 @@ export function BytoProvider({ children }: { children: ReactNode }) {
     const auth = getFirebaseAuth();
     if (!auth) throw new Error("Firebase authentication is not configured.");
     const cred = await signInWithPopup(auth, googleAuthProvider);
-    await ensureFirestoreUserProfile(cred.user);
+    try {
+      // Creates the profile on the first Google sign-in, never touches an existing one.
+      await ensureFirestoreUserProfile(cred.user);
+    } catch (err) {
+      // Signed in with Google but no profile: do not leave a half signed-in learner.
+      await signOut(auth).catch(() => {});
+      throw err;
+    }
     await loadFirebaseState();
   }, [loadFirebaseState]);
 
