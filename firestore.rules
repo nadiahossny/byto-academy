@@ -289,15 +289,17 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Curriculum & learning resources: non-PII public catalog, admin-only writes.
+    // Curriculum & learning resources: published items are public, drafts are admin-only, writes are admin-only.
     match /courses/{courseId} {
-      allow read: if true;
+      // Drafts and archived items are admin-only. Learners must query with where('status', '==', 'published').
+      allow read: if isAdmin() || resource.data.status == 'published';
       allow create, update: if isAdmin() && isValidCourseDoc(request.resource.data);
       allow delete: if isAdmin();
     }
 
     match /resources/{resourceId} {
-      allow read: if true;
+      // Drafts and archived items are admin-only. Learners must query with where('status', '==', 'published').
+      allow read: if isAdmin() || resource.data.status == 'published';
       allow create, update: if isAdmin() && isValidResourceDoc(request.resource.data);
       allow delete: if isAdmin();
     }

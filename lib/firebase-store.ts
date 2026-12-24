@@ -14,6 +14,7 @@ import {
   runTransaction,
   setDoc,
   updateDoc,
+  where,
   writeBatch,
 } from "firebase/firestore";
 import { getFirebaseDb } from "./firebase";
@@ -234,8 +235,9 @@ export async function fetchCurriculumFromFirestore(includeUnpublished = false): 
 
   try {
     const [courseSnap, resSnap, badgeSnap] = await Promise.all([
-      getDocs(collection(db, "courses")),
-      getDocs(collection(db, "resources")),
+      // Learners may only read published docs (see firestore.rules), so they must ask for exactly that.
+      getDocs(includeUnpublished ? collection(db, "courses") : query(collection(db, "courses"), where("status", "==", "published"))),
+      getDocs(includeUnpublished ? collection(db, "resources") : query(collection(db, "resources"), where("status", "==", "published"))),
       getDocs(collection(db, "badges")),
     ]);
 
