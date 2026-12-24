@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { localApiGuard } from "@/lib/local-mode";
 import { getServerSession } from "@/lib/auth";
 import {
   completeLessonWithReflection,
@@ -17,6 +18,8 @@ import type { LearnerSatisfaction } from "@/lib/types";
 import { evaluateExerciseSubmission, sanitizeText } from "@/lib/validation";
 
 export async function GET() {
+  const unavailable = localApiGuard();
+  if (unavailable) return unavailable;
   const session = await getServerSession();
   if (!session) {
     return NextResponse.json(
@@ -38,6 +41,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const unavailable = localApiGuard();
+  if (unavailable) return unavailable;
   try {
     const body = (await request.json()) as Record<string, unknown>;
     const action = String(body.action || "");
@@ -269,9 +274,9 @@ export async function POST(request: Request) {
       { error: "Unknown progress action." },
       { status: 400 }
     );
-  } catch (err) {
+  } catch {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Progress update failed." },
+      { error: "Progress update failed." },
       { status: 500 }
     );
   }

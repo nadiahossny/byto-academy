@@ -22,7 +22,7 @@ export async function createServerSession(userId: string): Promise<string> {
   const expires = new Date(Date.now() + SESSION_DURATION_MS);
   db.prepare("INSERT INTO sessions (id, user_id, token_hash, expires_at, created_at) VALUES (?, ?, ?, ?, ?)")
     .run(`sess-${crypto.randomUUID()}`, userId, hashToken(rawToken), expires.toISOString(), new Date().toISOString());
-  (await cookies()).set(SESSION_COOKIE_NAME, rawToken, { httpOnly: true, sameSite: "lax", path: "/", expires });
+  (await cookies()).set(SESSION_COOKIE_NAME, rawToken, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", expires });
   return rawToken;
 }
 

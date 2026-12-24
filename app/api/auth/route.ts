@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { localApiGuard } from "@/lib/local-mode";
 import {
   authenticateUser,
   clearServerSession,
@@ -12,6 +13,8 @@ import { getUserBookmarkIds, getUserCertificates, getUserEarnedBadges, getUserLo
 import { getAppBaseUrl, sendVerificationEmail } from "@/lib/email";
 
 export async function GET() {
+  const unavailable = localApiGuard();
+  if (unavailable) return unavailable;
   const session = await getServerSession();
   if (!session) return NextResponse.json({ authenticated: false, user: null, progress: [], earnedBadges: [], certificates: [], logicQuestProgress: [], bookmarkedResourceIds: [] });
   const id = session.user.id;
@@ -20,6 +23,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const unavailable = localApiGuard();
+  if (unavailable) return unavailable;
   try {
     const body = await request.json() as Record<string, unknown>;
     const action = String(body.action || "");
@@ -82,5 +87,5 @@ export async function POST(request: Request) {
       });
     }
     return NextResponse.json({ error: "Unknown auth action." }, { status: 400 });
-  } catch (err) { return NextResponse.json({ error: err instanceof Error ? err.message : "Auth request failed." }, { status: 500 }); }
+  } catch { return NextResponse.json({ error: "Auth request failed." }, { status: 500 }); }
 }
