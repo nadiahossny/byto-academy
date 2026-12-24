@@ -9,7 +9,7 @@
 
 | | |
 |---|---|
-| **My role** | Product Designer and Frontend Developer: direction, scope, curriculum, design, audit and final calls |
+| **My role** | Product designer who builds: direction, scope, curriculum, design, audit and final calls |
 | **How it was built** | Implemented with AI coding assistants (including Claude Code) working to my specifications, then reviewed and audited by me |
 | **Timeline** | October to December 2026 |
 | **Stack** | Next.js 16, React 19, TypeScript, Tailwind CSS v4, Firebase (Auth and Firestore), SQLite fallback, Vercel |
@@ -74,9 +74,9 @@ I treat this as a **research-backed target scope**, not proof of usability.
 
 **6. Fix the trust bugs.** A ticked Quick Check could vanish after moving between steps. Answers are now saved the moment they are picked.
 
-**7. One visual system.** White and pale blue surfaces, one blue (`#1565C0`) for actions and hero pills, warm amber for rewards and tips, bright emerald (`#16A34A` on `#F0FDF4`) for "done", warm orange accents in Loop Lab, and zero muddy grays, dark panels, or neon gradients.
+**7. One visual system.** White and pale blue surfaces, one blue (`#1565C0`) for actions and hero pills, warm amber for rewards and tips, bright emerald (`#16A34A` on `#F0FDF4`) for "done", calm blue in Loop Lab with amber kept for Sparks, and zero muddy grays, dark panels, or neon gradients.
 
-**8. A mascot that carries the idea.** Byto floats above his own shadow inside a slow orbit of three badges, Think, Design and Code. One component serves the landing page and the dashboard, and it holds still when reduced motion is on.
+**8. An open hero.** Byto waves beside the three steps, Think, Design and Code, straight on the page with no box around him. One picture serves the landing page and the dashboard.
 
 ### Final screens
 
@@ -101,7 +101,7 @@ Each finished lesson records the steps done, Sparks, how it felt and an optional
 ## 3. Code
 
 - **Two backends, one app.** Firebase Auth (email or Google) and Firestore on the live site; Next.js route handlers and SQLite when Firebase is not configured.
-- **Rules as the safety net.** Firestore rules keep each learner's data private and make the catalog admin-only to write.
+- **Rules as the safety net.** Firestore rules keep each learner's data private, show only published courses and resources to learners, and make the catalog admin-only to write.
 - **Audit before trust.** Reviewing the generated code caught a rules mismatch that blocked curriculum seeding, and a skipped check-in being saved as "Great".
 
 ## 4. Ship
@@ -112,7 +112,7 @@ The app is deployed on Vercel: **[byto-academy.vercel.app](https://byto-academy.
 
 - Type check, lint (no errors), production build and the end-to-end script pass. The script covers the local SQLite mode.
 - Arwa, 14, completed all 5 Loop Lab levels on her own in a first walkthrough.
-- Routes checked at phone and desktop widths on 7 December: no broken images, missing pages or sideways scrolling.
+- Public routes re-checked at 375px and 768px on 24 December: no sideways scrolling and no small tap targets other than the skip link.
 - Touch drag, tap to swap and keyboard controls work with emulated touch.
 
 **What I cannot claim yet:** that children aged 8 to 11 understand it, finish it unassisted or learn from it over time. None of that has been measured. One walkthrough with a 14-year-old is a first signal, not a result.

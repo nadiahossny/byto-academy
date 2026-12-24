@@ -97,7 +97,7 @@ Input: `min-h-[48px]`, `rounded-byto-control`, 2px edge, label above. Code panel
 
 ## 8. Byto, the mascot
 
-Assets: `public/byto.png`, `byto hi.png`, `byto pointing.png`, `byto-hero.png`.
+Assets: `public/byto.png`, `byto hi.png`, `byto pointing.png`, `hero-byto.webp`.
 
 - Byto is the guide, never the grade. Byto says what to try, not whether the child is good.
 - One Byto per screen (hero excepted). Placement: beside the instruction, not over content or controls.
