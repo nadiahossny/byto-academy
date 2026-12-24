@@ -15,7 +15,7 @@ import {
   SegmentedTabs,
   choiceClass,
 } from "@/components/KidUI";
-import { iconButtonClass, secondaryButtonClass } from "@/components/ui/button";
+import { secondaryButtonClass, subtleIconButtonClass } from "@/components/ui/button";
 import type { LogicQuestLevel, LoopActionType } from "@/lib/logic-quests";
 
 export const MAX_BLOCKS = 4;
@@ -61,7 +61,7 @@ export function LoopBuilder({
       className="space-y-4 rounded-byto-hero surface p-4 sm:p-6"
     >
       <h2 className="flex items-center gap-2 text-byto-h3 font-extrabold text-byto-ink">
-        <Repeat className="h-6 w-6 text-byto-orange-deep" aria-hidden="true" />
+        <Repeat className="h-6 w-6 text-byto-blue" aria-hidden="true" />
         Your loop
       </h2>
 
@@ -92,8 +92,8 @@ export function LoopBuilder({
         />
       </div>
 
-      <div className="space-y-3 rounded-byto-card border-[1.5px] border-border-accent bg-accent-soft/45 p-4">
-        <p className="text-byto-caption font-extrabold text-byto-orange-deep">Do this each round</p>
+      <div className="space-y-3 rounded-byto-card border-[1.5px] border-byto-line bg-byto-cloud p-4">
+        <p className="text-byto-caption font-extrabold text-byto-ink">Do this each round</p>
 
         {bodyActions.length === 0 ? (
           <p className="rounded-byto-control border-2 border-dashed border-byto-edge py-3 text-center text-byto-body font-bold text-byto-ink-soft">
@@ -115,14 +115,12 @@ export function LoopBuilder({
                     aria-label={`Remove ${label}, block ${idx + 1}`}
                     className={`flex min-h-[56px] w-full items-center gap-3 px-4 text-left text-byto-body font-extrabold text-byto-ink disabled:cursor-default ${
                       activeBlock === idx
-                        ? "rounded-byto-card border-2 border-byto-orange-deep bg-byto-sunny shadow-[0_3px_0_0_var(--color-warm-orange)]"
+                        ? "rounded-byto-card border-2 border-byto-blue bg-byto-selected shadow-[0_3px_0_0_var(--color-primary)]"
                         : choiceClass(false)
                     }`}
                   >
                     <Icon
-                      className={`h-6 w-6 shrink-0 ${
-                        activeBlock === idx ? "text-byto-orange-deep" : "text-byto-blue"
-                      }`}
+                      className="h-6 w-6 shrink-0 text-byto-blue"
                       aria-hidden="true"
                     />
                     <span className="flex-1">{label}</span>
@@ -195,9 +193,9 @@ function Stepper({
     <div
       role="group"
       aria-label={label}
-      className="flex flex-col items-center gap-2 rounded-byto-card surface border-t-4 border-t-byto-orange px-1.5 py-2.5 sm:py-3"
+      className="flex flex-col items-center gap-2 rounded-byto-card surface px-1.5 py-2.5 sm:py-3"
     >
-      <span className="rounded-full bg-byto-sunny px-2.5 py-0.5 text-byto-caption font-extrabold text-byto-ink">
+      <span className="rounded-full bg-byto-cloud px-2.5 py-0.5 text-byto-caption font-extrabold text-byto-ink-soft">
         {label}
       </span>
       <button
@@ -205,7 +203,7 @@ function Stepper({
         aria-label={`${label} up`}
         disabled={disabled || value >= max}
         onClick={() => onChange(value + 1)}
-        className={iconButtonClass}
+        className={subtleIconButtonClass}
       >
         <Plus className="h-5 w-5" aria-hidden="true" />
       </button>
@@ -221,7 +219,7 @@ function Stepper({
         aria-label={`${label} down`}
         disabled={disabled || value <= min}
         onClick={() => onChange(value - 1)}
-        className={iconButtonClass}
+        className={subtleIconButtonClass}
       >
         <Minus className="h-5 w-5" aria-hidden="true" />
       </button>

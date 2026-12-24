@@ -64,15 +64,13 @@ export function TrailBoard({
             <li key={tile.index} className="flex min-w-0 flex-col items-center gap-1">
               <div
                 className={`relative flex h-20 w-full flex-col items-center justify-center gap-1 rounded-byto-control border-[1.5px] transition-colors sm:h-24 ${
-                  tile.hasPuddle
+                  troubleTile === tile.index
+                    ? "border-byto-sun bg-byto-sun-soft ring-2 ring-inset ring-byto-sun"
+                    : tile.hasPuddle
                     ? "border-byto-line bg-byto-sky"
                     : here
-                    ? "border-byto-orange-deep bg-byto-sunny/75"
+                    ? "border-byto-blue bg-byto-selected ring-2 ring-inset ring-byto-blue/35"
                     : "border-byto-line bg-byto-cloud"
-                } ${here ? "ring-2 ring-inset ring-byto-orange-deep" : ""} ${
-                  troubleTile === tile.index
-                    ? "outline-3 outline-offset-2 outline-dashed outline-byto-ink"
-                    : ""
                 }`}
               >
                 {tile.index === 0 && <Footprints className="h-7 w-7 text-byto-ink-soft" />}

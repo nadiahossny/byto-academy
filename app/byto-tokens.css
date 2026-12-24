@@ -11,10 +11,12 @@
   --color-primary-depth: #0d47a1;  /* bottom edge, pressed */
   --color-ink: #0f2942;            /* headings and body text */
   --color-ink-muted: #475569;      /* captions. 7.6:1 on white */
-  --color-bg-canvas: #f3f8fe;      /* page */
+  --color-bg-canvas: #f6faff;      /* crisp ice-white page canvas */
   --color-bg-card: #ffffff;        /* cards */
+  --color-bg-inset: #eef5ff;       /* fresh sky inset inside white cards */
+  --color-bg-sky: #e6f1ff;         /* clean sky tint for pills and hover states */
   --color-border-card: #cfe2ff;    /* 1.5px card border */
-  --color-selected-surface: #e3effd; /* soft royal blue tint for selected/verified cards */
+  --color-selected-surface: #dcebff; /* crisp soft royal blue tint for selected/verified cards */
   --color-accent: #f59e0b;         /* sparks, tips, lightbulbs. Fill only, never text */
   --color-accent-depth: #d97706;
   --color-accent-soft: #fffbeb;
@@ -34,8 +36,8 @@
   --color-byto-ink: var(--color-ink);
   --color-byto-ink-soft: var(--color-ink-muted);
   --color-byto-paper: var(--color-bg-card);
-  --color-byto-cloud: var(--color-bg-canvas);   /* quiet inset inside a card */
-  --color-byto-sky: color-mix(in srgb, var(--color-primary) 8%, var(--color-bg-card));  /* selected, hover tint */
+  --color-byto-cloud: var(--color-bg-inset);   /* quiet inset inside a card */
+  --color-byto-sky: var(--color-bg-sky);       /* pills, hover tint */
   --color-byto-selected: var(--color-selected-surface);
   --color-byto-line: var(--color-border-card);
   --color-byto-edge: color-mix(in srgb, var(--color-primary) 75%, var(--color-bg-card)); /* input outline, 3:1+ */

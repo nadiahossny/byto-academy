@@ -15,12 +15,16 @@ export function PathCard({
   topic,
   title,
   note,
+  badge,
+  featured = false,
   action = "Open Path",
 }: {
   href: string;
   topic: CourseTopic;
   title: string;
   note: string;
+  badge?: string;
+  featured?: boolean;
   action?: string;
 }) {
   return (
@@ -30,6 +34,8 @@ export function PathCard({
       title={title}
       text={PATH_SENTENCE[topic]}
       note={note}
+      badge={badge}
+      featured={featured}
       action={action}
     />
   );

@@ -12,7 +12,12 @@ import {
   Page,
   PageHeader,
 } from "@/components/KidUI";
-import { iconButtonClass, primaryButtonClass, secondaryButtonClass } from "@/components/ui/button";
+import {
+  primaryButtonClass,
+  secondaryButtonClass,
+  subtleButtonClass,
+  subtleIconButtonClass,
+} from "@/components/ui/button";
 import { useByto } from "@/lib/byto-context";
 import { saveLogicQuestToFirestore } from "@/lib/firebase-store";
 import {
@@ -254,9 +259,9 @@ export default function LogicLabPage() {
         />
       </PageHeader>
 
-      <Card className="flex flex-col justify-between gap-4 border-border-accent bg-accent-soft/55 sm:flex-row sm:items-center">
+      <Card className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div className="flex items-start gap-3.5">
-          <Repeat className="mt-0.5 h-7 w-7 shrink-0 text-byto-orange-deep" aria-hidden="true" />
+          <Repeat className="mt-0.5 h-7 w-7 shrink-0 text-byto-blue" aria-hidden="true" />
           <div className="space-y-1">
             {questIndex === 0 && (
               <p className="text-byto-body font-extrabold text-byto-ink">
@@ -277,11 +282,11 @@ export default function LogicLabPage() {
           </div>
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">
-          <Link href="/explore" className={secondaryButtonClass}>
+          <Link href="/explore" className={subtleButtonClass}>
             <Compass className="h-4 w-4" aria-hidden="true" />
             Lessons
           </Link>
-          <Link href="/resources" className={secondaryButtonClass}>
+          <Link href="/resources" className={subtleButtonClass}>
             <BookOpen className="h-4 w-4" aria-hidden="true" />
             Guides
           </Link>
@@ -311,7 +316,7 @@ export default function LogicLabPage() {
           />
 
           <div className="flex flex-wrap items-center gap-2 px-1">
-            <span className="text-byto-caption font-extrabold text-byto-orange-deep">
+            <span className="text-byto-caption font-extrabold text-byto-ink-soft">
               {rounds.length} {rounds.length === 1 ? "round" : "rounds"}, i =
             </span>
             <ol aria-label="Values of i" dir="ltr" className="flex flex-wrap gap-1.5">
@@ -321,10 +326,10 @@ export default function LogicLabPage() {
                   aria-current={i === currentRound ? "step" : undefined}
                   className={`flex h-8 min-w-8 items-center justify-center rounded-full px-2 font-mono text-byto-caption font-extrabold transition-transform ${
                     i === currentRound
-                      ? "border-2 border-byto-orange-deep bg-byto-sun text-byto-ink motion-safe:scale-125"
+                      ? "border-2 border-byto-blue bg-byto-blue text-white motion-safe:scale-110"
                       : i < currentRound
-                      ? "border border-border-accent bg-byto-sunny text-byto-ink"
-                      : "border border-byto-line bg-byto-cloud text-byto-ink"
+                      ? "border border-byto-line bg-byto-selected text-byto-blue"
+                      : "border border-byto-line bg-byto-cloud text-byto-ink-soft"
                   }`}
                 >
                   {v}
@@ -370,7 +375,7 @@ export default function LogicLabPage() {
                   type="button"
                   disabled={playing}
                   onClick={() => (hintLevel < 2 ? setHintLevel(hintLevel + 1) : showAnswer())}
-                  className={`${secondaryButtonClass} ${missed && hintLevel === 0 ? "animate-byto-pop" : ""}`}
+                  className={`${subtleButtonClass} ${missed && hintLevel === 0 ? "animate-byto-pop" : ""}`}
                 >
                   <Lightbulb className="h-5 w-5" aria-hidden="true" />
                   {hintLevel === 0 ? "Hint" : hintLevel === 1 ? "More help" : "Show me"}
@@ -416,7 +421,7 @@ export default function LogicLabPage() {
             <StepForward className="h-5 w-5" aria-hidden="true" />
             One step
           </button>
-          <button type="button" onClick={resetRun} aria-label="Start over" className={iconButtonClass}>
+          <button type="button" onClick={resetRun} aria-label="Start over" className={subtleIconButtonClass}>
             <RotateCcw className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>

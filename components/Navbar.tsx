@@ -143,11 +143,11 @@ export function Navbar() {
                     onMouseEnter={() => setCoursesMenuOpen(true)}
                     onMouseLeave={() => setCoursesMenuOpen(false)}
                   >
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center">
                       <Link
                         href={item.href}
                         onClick={() => setCoursesMenuOpen(false)}
-                        className={`relative inline-flex min-h-[44px] items-center whitespace-nowrap px-1 text-byto-caption font-bold transition-colors ${
+                        className={`relative inline-flex min-h-[44px] items-center whitespace-nowrap pl-1 pr-0.5 text-byto-caption font-bold transition-colors ${
                           isActive
                             ? "text-byto-blue font-extrabold"
                             : "text-byto-ink-soft hover:text-byto-ink"
@@ -163,7 +163,7 @@ export function Navbar() {
                         aria-label="Toggle courses menu"
                         aria-expanded={coursesMenuOpen}
                         onClick={() => setCoursesMenuOpen((v) => !v)}
-                        className="inline-flex h-11 w-8 cursor-pointer items-center justify-center rounded-[14px] text-byto-ink-soft transition-colors hover:bg-byto-cloud hover:text-byto-blue"
+                        className="inline-flex h-11 w-7 cursor-pointer items-center justify-center rounded-[14px] text-byto-ink-soft transition-colors hover:bg-byto-cloud hover:text-byto-blue"
                       >
                         <svg
                           viewBox="0 0 20 20"
@@ -529,7 +529,7 @@ export function Footer() {
         href="/resources"
         className="inline-flex min-h-[48px] items-center font-extrabold text-byto-blue hover:underline"
       >
-        Guides &amp; tips
+        Guides &amp; Tips
       </Link>
       <span>© 2026 Byto Academy</span>
     </footer>

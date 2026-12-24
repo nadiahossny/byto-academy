@@ -9,7 +9,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import type { LearningLoopStage } from "@/lib/types";
-import { secondaryButtonClass } from "@/components/ui/button";
+import { primaryButtonClass, secondaryButtonClass, subtleButtonClass } from "@/components/ui/button";
 
 /**
  * Small, reusable "kid-first" building blocks shared by the dashboard,
@@ -66,7 +66,7 @@ export function choiceClass(selected: boolean): string {
 
 /**
  * A card in a row of equals. Every card has the same parts at the same height:
- * art, title (two lines reserved), one sentence, optional note, one way in.
+ * optional step badge, art, title (two lines reserved), one sentence, optional note, one way in.
  * The whole card is the link, so the button shape inside is only a label.
  */
 export function FeatureCard({
@@ -75,6 +75,8 @@ export function FeatureCard({
   title,
   text,
   note,
+  badge,
+  featured = false,
   action,
 }: {
   href: string;
@@ -82,17 +84,32 @@ export function FeatureCard({
   title: string;
   text: string;
   note?: string;
+  badge?: string;
+  featured?: boolean;
   action: string;
 }) {
   return (
     <Link
       href={href}
-      className="group surface flex h-full flex-col items-center rounded-byto-card px-3 py-8 text-center transition-all duration-300 hover:border-byto-blue hover:shadow-byto-lift motion-safe:hover:-translate-y-1"
+      className={`group surface flex h-full flex-col items-center rounded-byto-card px-5 py-7 text-center transition-all duration-300 hover:border-byto-blue hover:shadow-byto-lift motion-safe:hover:-translate-y-1 ${
+        featured ? "border-byto-blue/60" : ""
+      }`}
     >
+      {badge && (
+        <span
+          className={`mb-3 inline-flex items-center rounded-full px-3 py-1 text-byto-caption font-extrabold ${
+            featured
+              ? "surface-accent"
+              : "border border-byto-line bg-byto-cloud text-byto-ink-soft"
+          }`}
+        >
+          {badge}
+        </span>
+      )}
       <span className="flex h-36 items-center justify-center" aria-hidden="true">
         {art}
       </span>
-      <h3 className="mt-5 flex min-h-[3.5rem] items-center text-balance text-[1.25rem] font-extrabold leading-tight text-byto-ink">
+      <h3 className="mt-4 flex min-h-[3.5rem] items-center text-balance text-[1.25rem] font-extrabold leading-tight text-byto-ink">
         {title}
       </h3>
       <p className="mt-2 text-balance text-byto-body font-semibold text-byto-ink-soft">
@@ -100,9 +117,17 @@ export function FeatureCard({
       </p>
       <span className="mt-auto flex flex-col items-center gap-3 pt-5">
         {note && (
-          <span className="text-byto-caption font-bold text-byto-ink-soft">{note}</span>
+          <span className="rounded-full bg-byto-cloud px-3 py-1 text-byto-caption font-bold text-byto-ink-soft">
+            {note}
+          </span>
         )}
-        <span className={`${secondaryButtonClass} group-hover:bg-primary group-hover:text-white`}>
+        <span
+          className={
+            featured
+              ? `${primaryButtonClass} min-w-[9rem]`
+              : `${secondaryButtonClass} min-w-[9rem] group-hover:bg-primary group-hover:text-white`
+          }
+        >
           {action}
         </span>
       </span>
@@ -186,16 +211,25 @@ export function HeroPanel({
   title,
   lead,
   art,
+  variant = "boxed",
   children,
 }: {
   eyebrow?: ReactNode;
   title: ReactNode;
   lead?: ReactNode;
   art: ReactNode;
+  variant?: "boxed" | "open";
   children?: ReactNode;
 }) {
+  const containerClass =
+    variant === "open"
+      ? "py-4 sm:py-6 lg:py-8"
+      : "rounded-byto-hero surface px-5 py-8 sm:px-10 sm:py-10 lg:px-14 lg:py-12";
+
   return (
-    <section className="grid grid-cols-1 items-center gap-6 rounded-byto-hero surface px-5 py-8 sm:px-10 sm:py-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10 lg:px-14 lg:py-12">
+    <section
+      className={`grid grid-cols-1 items-center gap-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10 ${containerClass}`}
+    >
       <div className="min-w-0 space-y-6">
         {eyebrow && (
           <p className="flex items-center gap-1.5 text-byto-caption font-bold text-byto-ink-soft">
@@ -471,7 +505,7 @@ export function Disclosure({
 }) {
   return (
     <details open={defaultOpen} className={`group ${className}`}>
-      <summary className={`${secondaryButtonClass} w-fit list-none [&::-webkit-details-marker]:hidden`}>
+      <summary className={`${subtleButtonClass} w-fit list-none [&::-webkit-details-marker]:hidden`}>
         {icon}
         <span>{summary}</span>
         <ChevronDown

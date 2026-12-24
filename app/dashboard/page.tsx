@@ -219,12 +219,12 @@ export default function LearnerDashboardPage() {
               <Zap className="h-5 w-5 fill-byto-sun text-byto-sun-text" aria-hidden="true" />
               {sparks} Sparks
             </li>
-            <li className="inline-flex min-h-[44px] items-center gap-2 surface-accent rounded-full px-4 text-byto-caption font-extrabold text-byto-ink">
-              <Flame className="h-5 w-5 fill-byto-sun text-byto-sun-text" aria-hidden="true" />
+            <li className="inline-flex min-h-[44px] items-center gap-2 rounded-full border-[1.5px] border-byto-line bg-byto-cloud px-4 text-byto-caption font-extrabold text-byto-ink">
+              <Flame className="h-5 w-5 text-byto-blue" aria-hidden="true" />
               {streak} {streak === 1 ? "day" : "days"} in a row
             </li>
-            <li className="inline-flex min-h-[44px] items-center gap-2 surface-accent rounded-full px-4 text-byto-caption font-extrabold text-byto-ink">
-              <Award className="h-5 w-5 text-byto-sun-text" aria-hidden="true" />
+            <li className="inline-flex min-h-[44px] items-center gap-2 rounded-full border-[1.5px] border-byto-line bg-byto-cloud px-4 text-byto-caption font-extrabold text-byto-ink">
+              <Award className="h-5 w-5 text-byto-blue" aria-hidden="true" />
               {earnedIds.size} {earnedIds.size === 1 ? "badge" : "badges"}
             </li>
           </ul>
