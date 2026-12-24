@@ -548,7 +548,7 @@ const LESSON_STORYBOARDS: Record<string, StoryboardPanel[]> = {
 };
 
 /**
- * 3-Panel Visual Storyboard Comic Strip for every lesson so 8–14 year olds see the story visually first
+ * 3-Panel Visual Storyboard Comic Strip for every lesson so young learners see the story visually first
  */
 export function LessonVisualStoryboard({ lessonSlug }: { lessonSlug: string }) {
   const panels =

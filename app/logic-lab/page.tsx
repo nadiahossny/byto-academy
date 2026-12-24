@@ -270,11 +270,11 @@ export default function LogicLabPage() {
             )}
             <p className="text-byto-body font-semibold text-byto-ink-soft">
               Stuck on a puzzle? Jump back to{" "}
-              <Link href="/lessons/repeat-actions-with-loops" className="font-extrabold text-byto-blue underline underline-offset-2">
+              <Link href="/lessons/repeat-actions-with-loops" className="inline-flex min-h-[44px] items-center font-extrabold text-byto-blue underline underline-offset-2">
                 Loops Lesson
               </Link>{" "}
               or{" "}
-              <Link href="/resources" className="font-extrabold text-byto-blue underline underline-offset-2">
+              <Link href="/resources" className="inline-flex min-h-[44px] items-center font-extrabold text-byto-blue underline underline-offset-2">
                 Guides &amp; Tips
               </Link>{" "}
               anytime.

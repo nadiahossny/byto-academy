@@ -782,7 +782,7 @@ export const SEED_COURSES: CourseRecord[] = [
                     id: "spot-heading",
                     label: "Part 1: Form Heading",
                     elementType: "heading",
-                    displayContent: "Join Friday Robotics Club (Ages 8–14)",
+                    displayContent: "Join Friday Robotics Club (ages 8+)",
                     subtext: "Meets Fridays 3:15 PM – 4:15 PM in Room 12",
                     isConfusing: false,
                     feedback:
@@ -1667,7 +1667,7 @@ export const SEED_RESOURCES: ResourceRecord[] = [
     youtubeEnd: null,
     language: "en",
     writtenAlternative:
-      "MIT Scratch visual block programming playground for ages 8–14.",
+      "MIT Scratch visual block programming playground for ages 8 and up.",
     relatedLessonSlug: "repeat-actions-with-loops",
     status: "published",
     createdAt: NOW,

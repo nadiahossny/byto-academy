@@ -900,7 +900,7 @@ export function AdminStudioClient() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Filter by title or keyword..."
-            className="min-h-[42px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-1.5 text-sm font-semibold text-byto-ink"
+            className="min-h-[44px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-1.5 text-sm font-semibold text-byto-ink"
           />
         </div>
         <div>
@@ -916,7 +916,7 @@ export function AdminStudioClient() {
             onChange={(e) =>
               setFilterTopic(e.target.value as CourseTopic | "All")
             }
-            className="min-h-[42px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-1.5 text-sm font-bold text-byto-ink"
+            className="min-h-[44px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-1.5 text-sm font-bold text-byto-ink"
           >
             <option value="All">All Topics</option>
             <option value="Problem Solving">Problem Solving</option>
@@ -937,7 +937,7 @@ export function AdminStudioClient() {
             onChange={(e) =>
               setFilterStatus(e.target.value as ContentStatus | "All")
             }
-            className="min-h-[42px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-1.5 text-sm font-bold text-byto-ink"
+            className="min-h-[44px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-1.5 text-sm font-bold text-byto-ink"
           >
             <option value="All">All Statuses (Draft, Published, Archived)</option>
             <option value="published">Published</option>
@@ -1134,7 +1134,7 @@ export function AdminStudioClient() {
                       }));
                       setIsDirty(true);
                     }}
-                    className="min-h-[42px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-2 text-sm font-bold text-byto-ink"
+                    className="min-h-[44px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-2 text-sm font-bold text-byto-ink"
                   >
                     {courses.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -1157,7 +1157,7 @@ export function AdminStudioClient() {
                       }));
                       setIsDirty(true);
                     }}
-                    className="min-h-[42px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-2 text-sm font-bold text-byto-ink"
+                    className="min-h-[44px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-2 text-sm font-bold text-byto-ink"
                   >
                     {(selectedCourseForLesson?.modules ?? []).map((m) => (
                       <option key={m.id} value={m.id}>
@@ -1189,7 +1189,7 @@ export function AdminStudioClient() {
                       setIsDirty(true);
                     }}
                     placeholder="e.g., Design a Friendly Error Message"
-                    className="min-h-[42px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3.5 py-2 text-sm font-semibold text-byto-ink"
+                    className="min-h-[44px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3.5 py-2 text-sm font-semibold text-byto-ink"
                   />
                 </div>
                 <div>
@@ -1208,7 +1208,7 @@ export function AdminStudioClient() {
                       }));
                       setIsDirty(true);
                     }}
-                    className="min-h-[42px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3.5 py-2 text-sm font-semibold text-byto-ink"
+                    className="min-h-[44px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3.5 py-2 text-sm font-semibold text-byto-ink"
                   />
                 </div>
               </div>
@@ -1232,7 +1232,7 @@ export function AdminStudioClient() {
                     setIsDirty(true);
                   }}
                   placeholder="One-sentence summary shown on course cards..."
-                  className="min-h-[42px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3.5 py-2 text-sm font-semibold text-byto-ink"
+                  className="min-h-[44px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3.5 py-2 text-sm font-semibold text-byto-ink"
                 />
               </div>
 
@@ -1568,7 +1568,7 @@ export function AdminStudioClient() {
                         }));
                         setIsDirty(true);
                       }}
-                      className="min-h-[40px] w-full rounded-xl border border-byto-line bg-white px-3 py-1.5 text-byto-caption font-bold text-byto-ink"
+                      className="min-h-[44px] w-full rounded-xl border border-byto-line bg-white px-3 py-1.5 text-byto-caption font-bold text-byto-ink"
                     >
                       <option value="multiple_choice">Multiple Choice</option>
                       <option value="order_steps">Put Steps in Order</option>
@@ -1602,7 +1602,7 @@ export function AdminStudioClient() {
                         }));
                         setIsDirty(true);
                       }}
-                      className="min-h-[40px] w-full rounded-xl border border-byto-line bg-white px-3 py-1.5 text-byto-caption font-bold text-byto-ink"
+                      className="min-h-[44px] w-full rounded-xl border border-byto-line bg-white px-3 py-1.5 text-byto-caption font-bold text-byto-ink"
                     >
                       <option value="">None</option>
                       {badges.map((b) => (
@@ -1927,7 +1927,7 @@ export function AdminStudioClient() {
                   onChange={(e) =>
                     setEditingCourse((p) => ({ ...p, title: e.target.value }))
                   }
-                  className="min-h-[42px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3.5 py-2 text-sm font-semibold"
+                  className="min-h-[44px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3.5 py-2 text-sm font-semibold"
                 />
               </div>
 
@@ -1959,7 +1959,7 @@ export function AdminStudioClient() {
                         topic: e.target.value as CourseTopic,
                       }))
                     }
-                    className="min-h-[40px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-1.5 text-byto-caption font-bold"
+                    className="min-h-[44px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-1.5 text-byto-caption font-bold"
                   >
                     <option value="Problem Solving">Problem Solving</option>
                     <option value="HCI & Design">HCI &amp; Design</option>
@@ -1978,11 +1978,11 @@ export function AdminStudioClient() {
                         ageBand: e.target.value as CourseAgeBand,
                       }))
                     }
-                    className="min-h-[40px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-1.5 text-byto-caption font-bold"
+                    className="min-h-[44px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-1.5 text-byto-caption font-bold"
                   >
-                    <option value="8-14">Ages 8–14</option>
-                    <option value="8-10">Ages 8–10</option>
-                    <option value="11-14">Ages 11–14</option>
+                    <option value="8-14">Ages 8+</option>
+                    <option value="8-10">Ages 8 to 10</option>
+                    <option value="11-14">Ages 11 to 14</option>
                   </select>
                 </div>
                 <div>
@@ -1997,7 +1997,7 @@ export function AdminStudioClient() {
                         status: e.target.value as ContentStatus,
                       }))
                     }
-                    className="min-h-[40px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-1.5 text-byto-caption font-bold"
+                    className="min-h-[44px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-1.5 text-byto-caption font-bold"
                   >
                     <option value="draft">Draft</option>
                     <option value="published">Published</option>
@@ -2045,7 +2045,7 @@ export function AdminStudioClient() {
                 <select
                   value={newModuleCourseId || courses[0]?.id || ""}
                   onChange={(e) => setNewModuleCourseId(e.target.value)}
-                  className="min-h-[40px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-1.5 text-byto-caption font-bold"
+                  className="min-h-[44px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-1.5 text-byto-caption font-bold"
                 >
                   {courses.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -2064,7 +2064,7 @@ export function AdminStudioClient() {
                   value={newModuleTitle}
                   onChange={(e) => setNewModuleTitle(e.target.value)}
                   placeholder="e.g., Module 2: Testing with Classmates"
-                  className="min-h-[40px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-1.5 text-byto-caption font-semibold"
+                  className="min-h-[44px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-1.5 text-byto-caption font-semibold"
                 />
               </div>
               <button
@@ -2174,7 +2174,7 @@ export function AdminStudioClient() {
                   onChange={(e) =>
                     setResourceForm((p) => ({ ...p, title: e.target.value }))
                   }
-                  className="min-h-[40px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-1.5 text-sm font-semibold"
+                  className="min-h-[44px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-1.5 text-sm font-semibold"
                 />
               </div>
 
@@ -2192,7 +2192,7 @@ export function AdminStudioClient() {
                       description: e.target.value,
                     }))
                   }
-                  className="min-h-[40px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-1.5 text-sm font-semibold"
+                  className="min-h-[44px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-1.5 text-sm font-semibold"
                 />
               </div>
 
@@ -2209,7 +2209,7 @@ export function AdminStudioClient() {
                         type: e.target.value as ResourceType,
                       }))
                     }
-                    className="min-h-[40px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-1.5 text-byto-caption font-bold"
+                    className="min-h-[44px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-1.5 text-byto-caption font-bold"
                   >
                     <option value="explanation">Short Explanation</option>
                     <option value="exercise">Exercise</option>
@@ -2228,7 +2228,7 @@ export function AdminStudioClient() {
                         topic: e.target.value as CourseTopic,
                       }))
                     }
-                    className="min-h-[40px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-1.5 text-byto-caption font-bold"
+                    className="min-h-[44px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-1.5 text-byto-caption font-bold"
                   >
                     <option value="Problem Solving">Problem Solving</option>
                     <option value="HCI & Design">HCI &amp; Design</option>
@@ -2247,7 +2247,7 @@ export function AdminStudioClient() {
                         status: e.target.value as ContentStatus,
                       }))
                     }
-                    className="min-h-[40px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-1.5 text-byto-caption font-bold"
+                    className="min-h-[44px] w-full rounded-xl border border-byto-line bg-byto-cloud px-3 py-1.5 text-byto-caption font-bold"
                   >
                     <option value="published">Published</option>
                     <option value="draft">Draft</option>

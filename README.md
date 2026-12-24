@@ -1,7 +1,7 @@
 # Byto Academy
 
 **“Big ideas start with understanding.”**  
-*Learn to code, design for people, and build things that help—with Byto by your side.*
+*Learn to code, design for people, and build things that help, with Byto by your side.*
 
 Byto Academy is a learner-first creative studio for ages 8 and up, with short, gently gamified lessons in coding and designing for people.
 

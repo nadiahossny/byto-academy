@@ -34,7 +34,7 @@ The landing page felt right. Inside, the product did not.
 
 The 8+ age scope is grounded in developmental psychology and industry benchmarks rather than guesswork:
 
-- **Piaget's Concrete Operational Stage (starts around age 7–8):** Children begin reasoning about sequential order, cause and effect, and rule-based logic—the core ideas behind Byto's problem-solving loop and Loop Lab.
+- **Piaget's Concrete Operational Stage (starts around age 7–8):** Children begin reasoning about sequential order, cause and effect, and rule-based logic, the core ideas behind Byto's problem-solving loop and Loop Lab.
 - **Industry benchmarks:** MIT Scratch (ages 8–16) and Code.org CS Fundamentals target the same threshold because learners from age 8 can read short prompts independently without an adult reading over their shoulder.
 
 I treat this as a **research-backed target scope**, not proof of usability.

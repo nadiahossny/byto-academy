@@ -50,7 +50,7 @@ export default function LearnerDashboardPage() {
       if (res.ok && data.emailSent) {
         setResendNote(`Verification link sent to ${user?.email}.`);
       } else if (res.ok && data.emailUnconfigured) {
-        setResendNote("Email provider is not configured yet—you can still keep learning.");
+        setResendNote("Email provider is not configured yet, so you can still keep learning.");
       } else {
         setResendNote(data.error || "Could not send right now.");
       }
