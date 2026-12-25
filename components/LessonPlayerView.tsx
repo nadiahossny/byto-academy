@@ -983,7 +983,29 @@ export function LessonPlayerView({
                       New badge: {newlyEarnedBadge.badge.title}
                     </p>
                   )}
-                  <div className="flex flex-wrap justify-center gap-3 pt-1 sm:justify-start">
+                  {!authenticated && (
+                    <div className="space-y-3 rounded-byto-card surface p-5">
+                      <p className="text-byto-lead font-extrabold text-byto-ink">
+                        Want to keep your Sparks?
+                      </p>
+                      <p className="text-byto-body text-byto-ink-soft">
+                        Sign in and they are saved.
+                      </p>
+                      <div className="flex flex-wrap justify-center gap-3 sm:justify-start">
+                        <Link href="/login" className={primaryButtonClass}>
+                          Sign in
+                        </Link>
+                        <Link href="/logic-lab" className={secondaryButtonClass}>
+                          Play Loop Lab
+                        </Link>
+                      </div>
+                    </div>
+                  )}
+                  <div
+                    className={`flex flex-wrap justify-center gap-3 pt-1 sm:justify-start ${
+                      !authenticated ? "hidden" : ""
+                    }`}
+                  >
                     {upNext ? (
                       <button
                         type="button"

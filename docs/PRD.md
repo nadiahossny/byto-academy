@@ -2,7 +2,7 @@
 
 **Version:** 1.0 final scope, 10 December 2026
 **Product:** a web app that teaches problem solving, design for people and first coding ideas to children aged 8 and up, guided by a robot mascot, Byto.
-**Status:** live at [byto-academy.vercel.app](https://byto-academy.vercel.app). First pilot walkthrough completed (Arwa, age 14). Formal testing with 8–11 year olds is still next, so the product is not yet ready for a pilot with that group (see section 11).
+**Status:** live at [byto-academy.vercel.app](https://byto-academy.vercel.app). First pilot walkthrough completed (Arwa, age 14). Formal testing with children aged 8 and up is still next, so the product is not yet ready for a pilot with that group (see section 11).
 
 ## 1. Problem
 
@@ -27,7 +27,7 @@ Inside the product, the earlier version made that hard. Screens used different c
 
 **Primary: learners aged 8 and up.** Reads short sentences, uses a phone, tablet or school laptop, and wants to try something right away.
 
-*Research basis for 8+ scoping:* grounded in Piaget's Concrete Operational Stage (around age 7–8, when sequential order, cause and effect, and rule-based logic develop) and industry benchmarks (MIT Scratch 8–16, Code.org CS Fundamentals) for self-directed reading of short prompts. Treated as a design scope assumption until tested with five 8–11 learners.
+*Research basis for 8+ scoping:* grounded in Piaget's Concrete Operational Stage (around age 7–8, when sequential order, cause and effect, and rule-based logic develop) and industry benchmarks (MIT Scratch 8–16, Code.org CS Fundamentals) for self-directed reading of short prompts. Treated as a design scope assumption until tested with five learners aged 8 and up.
 
 Working persona (an assumption to test, not research data): **Maya, 9.** She taps rather than reads, comes back for the next step, her Sparks and Byto.
 
@@ -166,7 +166,7 @@ The app runs on one of two backends, chosen by configuration (`isFirebaseConfigu
 
 ## 9. Success metrics
 
-None of these has been measured yet. They are proposed targets for a first round with five children aged 8 to 11.
+None of these has been measured yet. They are proposed targets for a first round with five children aged 8 and up, including some teens.
 
 | Metric | Target |
 |---|---|
@@ -192,9 +192,9 @@ None of these has been measured yet. They are proposed targets for a first round
 
 ## 11. Open items
 
-**Before a pilot with children aged 8 to 11**
+**Before a pilot with children aged 8 and up**
 1. Check touch drag and tap on a real phone and tablet, including iPhone Safari and iPad.
-2. Run an observed session with five children aged 8 to 11.
+2. Run an observed session with five children aged 8 and up, including some teens.
 3. Write a children's privacy notice and check the rules where it launches (for example COPPA or the UK Children's Code). This has not been assessed.
 
 **Product follow-ups**

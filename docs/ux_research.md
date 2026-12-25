@@ -13,7 +13,7 @@ Date: 2026-12-07. Builds on [byto_research.md](byto_research.md) (competitors) a
 | Repeated navigation keeps the same order (AA). | [WCAG 2.2, 3.2.3](https://www.w3.org/WAI/WCAG22/Understanding/consistent-navigation.html) | Top bar unchanged; page header, actions and footer keep one order. |
 | Children's reading and motor skills differ by age band; under 9, small targets and dragging are hard. | [NN/g: physical development](https://www.nngroup.com/articles/children-ux-physical-development/), [NN/g: cognition](https://www.nngroup.com/articles/kids-cognition/) | 48px targets, short words, tap rather than drag. |
 
-I found no study that measures visual consistency for ages 8 to 12 specifically. Applying the general heuristic to them is a judgement.
+I found no study that measures visual consistency for children aged 8 and up specifically. Applying the general heuristic to them is a judgement.
 
 ## 2. What the audit found
 

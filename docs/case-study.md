@@ -13,7 +13,7 @@
 | **How it was built** | Implemented with AI coding assistants (including Claude Code) working to my specifications, then reviewed and audited by me |
 | **Timeline** | October to December 2026 |
 | **Stack** | Next.js 16, React 19, TypeScript, Tailwind CSS v4, Firebase (Auth and Firestore), SQLite fallback, Vercel |
-| **Status** | Live. First pilot walkthrough done with a 14-year-old learner; testing with 8–11 year olds still to come |
+| **Status** | Live. First pilot walkthrough done with a 14-year-old learner; testing with children aged 8 and up still to come |
 
 The work runs in four moves: **Problem, Design, Code, Ship.**
 
@@ -115,7 +115,7 @@ The app is deployed on Vercel: **[byto-academy.vercel.app](https://byto-academy.
 - Public routes re-checked at 375px and 768px on 24 December: no sideways scrolling and no small tap targets other than the skip link.
 - Touch drag, tap to swap and keyboard controls work with emulated touch.
 
-**What I cannot claim yet:** that children aged 8 to 11 understand it, finish it unassisted or learn from it over time. None of that has been measured. One walkthrough with a 14-year-old is a first signal, not a result.
+**What I cannot claim yet:** that children aged 8 and up understand it, finish it unassisted or learn from it over time. None of that has been measured. One walkthrough with a 14-year-old is a first signal, not a result.
 
 ## Key takeaways
 
@@ -127,7 +127,7 @@ The app is deployed on Vercel: **[byto-academy.vercel.app](https://byto-academy.
 ## Next steps
 
 1. Test drag and tap on real phones and tablets, including iPhone Safari.
-2. Run sessions with five children aged 8 to 11: can they start, finish and explain a Spark?
+2. Run sessions with five children aged 8 and up, including some teens: can they start, finish and explain a Spark?
 3. Write a children's privacy notice before any pilot.
 4. Make the admin figures complete, and upgrade the dependencies with open advisories.
 5. Consider Arabic and right-to-left support.
