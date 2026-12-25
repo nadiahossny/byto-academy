@@ -13,7 +13,8 @@
 | **How it was built** | Implemented with AI coding assistants (including Claude Code) working to my specifications, then reviewed and audited by me |
 | **Timeline** | October to December 2026 |
 | **Stack** | Next.js 16, React 19, TypeScript, Tailwind CSS v4, Firebase (Auth and Firestore), SQLite fallback, Vercel |
-| **Status** | Live. First pilot walkthrough done with a 14-year-old learner; testing with children aged 8 and up still to come |
+| **Status** | Live. One pilot walkthrough done with a 14-year-old; sessions with younger children are **not yet run** (test script ready) |
+| **Scope** | A deliberately small slice: 3 paths, 6 lessons, 5 Loop Lab levels. Small on purpose, so each step could be made clear |
 
 The work runs in four moves: **Problem, Design, Code, Ship.**
 
@@ -27,6 +28,28 @@ The landing page felt right. Inside, the product did not.
 - **Too big to finish:** nine lessons to build and polish instead of a few done well.
 
 > **Design question:** how might a child always know what to do next, and learn it by doing?
+
+### Before and after: the dashboard
+
+| Before the consistency pass | After |
+|---|---|
+| ![Dashboard before](case-study-images/dashboard-before.jpg) | ![Dashboard after](case-study-images/dashboard.jpg) |
+| Tiles, a streak, a search bar and a stats card all asking for attention. | One next step, then rank, Sparks and a path. |
+
+*The "before" is the first rebuilt dashboard, captured before the consistency pass. It is not the original code.*
+
+## How I will know it works
+
+Measures about clarity and first-time success. **None has been measured yet.**
+
+| Measure | Target for a first round | Status |
+|---|---|---|
+| Finishes lesson 1 with no help | 4 of 5 children | Not yet tested |
+| Understands each screen without being told | No screen needs an explanation | Not yet tested |
+| Taps the right thing first time | Most first taps land on the main button | Not yet tested |
+| Likes it (the end-of-lesson tap: Great, Okay or Confusing) | Most pick Great or Okay | Not yet tested |
+
+The test script is in [kid-test-script.md](kid-test-script.md).
 
 ## User insights and target scope
 
@@ -48,23 +71,24 @@ I treat this as a **research-backed target scope**, not proof of usability.
 | Praising effort holds up better than praising ability ([Mueller and Dweck, 1998](https://www.columbia.edu/cu/psychology/courses/3615/Readings/Mueller_Dweck.pdf), a lab study) | Sparks reward each step you do, and are never taken away |
 | Leaderboards with badges can lower motivation ([Hanus and Fox, 2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC8916940), adult students) | No leaderboard |
 
-**Pilot walkthrough (Arwa, age 14):** Before polishing the final build, Arwa tested Loop Lab on her own and completed all five levels, noting that it *"makes your brain work."* Pairing her session with a full screen-by-screen audit uncovered several friction points that shaped the next iteration:
+**Pilot walkthrough (Arwa, age 14):** She played Loop Lab alone and finished all five levels. Her own words: it *"makes your brain work."* One session is a first signal, not a result. Together with a screen-by-screen audit it changed three things:
 
-- **No clear bridge back from Loop Lab:** Added a persistent helper banner linking stuck learners back to the Loops lesson and Guides & Tips.
-- **Flat Quick Check options and hidden Solve alerts:** Added tactile choice cards with `A`/`B` markers so Quick Check options look clickable, and gave the Solve alert a warm amber border and direct `"Go to Try"` button so it never blends into `#F3F8FE`.
-- **Visual drift and muddy grays:** Replaced slate grays on upcoming nodes with crisp sky-blue (`#BFDBFE` / `#1D4ED8`), shifted done-state green to emerald-teal (later brightened to `#16A34A`), brightened the Saved star to warm gold on `#FEF3C7`, restored hero flow arrows with unified `#1565C0` pill text, fixed the Paths dropdown overflow, and reordered the navbar to `Home → Dashboard → Paths → Loop Lab`.
-- **Broken external videos and text-card lesson starts:** Removed broken `code.org` video embeds in favor of a self-contained interactive **5-Step Byto Learning Loop** guide, and wired story illustrations into Path 3 so all six lessons open visually.
-- **Account readiness:** Clarified `"Hi, explorer!"` labels, added an optional newsletter opt-in for future Byto resources, and wired Resend-ready non-blocking email verification.
+- **A way back from Loop Lab.** A helper banner now links a stuck learner to the Loops lesson and to Guides & Tips.
+- **Quick Check looked flat.** Options became tactile choice cards with A and B markers, so they look tappable. The Solve alert got a warm amber border and a direct "Go to Try" button.
+- **Broken videos replaced by a story.** Dead external video embeds were removed and every lesson now opens with a picture story.
 
 ## 2. Design
 
 ### Key decisions
 
 **1. A learner-only product.** Parent roles and views were removed completely. One user, one point of view.
-*Trade-off: no adult reporting.*
+*Trade-off: no adult reporting. Privacy is handled with a short [privacy page](https://byto-academy.vercel.app/privacy) and a "a grown-up said it is OK" tick box at sign-up. That box is self-declared, it does not verify anyone.*
+
+**1b. Start without an account.** Lesson 1 and Loop Lab play with no sign-in. An account only keeps Sparks. At the end of guest lesson 1, a short card says "Want to keep your Sparks?".
+*Trade-off: guest Sparks stay on that device only.*
 
 **2. Fewer lessons, finished properly.** Nine lessons became six, two per path, so "1 of 2" feels reachable. Retired lessons became hidden drafts, so saved progress survives.
-*Trade-off: less content.*
+*Trade-off: less content. This is a deliberate small slice, not a gap I am hiding.*
 
 **3. Show the story.** A "watch a clip" button gave way to a three-panel picture story that is simply there when the lesson opens.
 
@@ -88,7 +112,7 @@ The dashboard leads with the next lesson, then rank, Sparks and a curved path.
 ### Watch, Learn, Try, Finish
 ![Three phone screens: picture story, ordering cards, code blocks](case-study-images/lesson-phone.jpg)
 
-A picture story, a quick check, a hands-on activity and a one-tap check-in.
+A picture story, a quick check, a hands-on activity (drag, order, match or build) and a one-tap check-in.
 
 ### Loop Lab
 ![Loop Lab level picker and loop builder](case-study-images/loop-lab.jpg)
@@ -126,9 +150,9 @@ The app is deployed on Vercel: **[byto-academy.vercel.app](https://byto-academy.
 
 ## Next steps
 
-1. Test drag and tap on real phones and tablets, including iPhone Safari.
-2. Run sessions with five children aged 8 and up, including some teens: can they start, finish and explain a Spark?
-3. Write a children's privacy notice before any pilot.
+1. Run the [kid test script](kid-test-script.md) with five children aged 8 and up, including some teens, and fill in the measures above.
+2. Test drag and tap on real phones and tablets, including iPhone Safari.
+3. Add a privacy contact address, and get the notice read by someone qualified before any public pilot.
 4. Make the admin figures complete, and upgrade the dependencies with open advisories.
 5. Consider Arabic and right-to-left support.
 
