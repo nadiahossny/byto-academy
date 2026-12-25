@@ -103,3 +103,27 @@ export function syncAuditPolish(db: DatabaseSync) {
     throw error;
   }
 }
+
+const LESSON1_TRY_MARKER = "006_lesson1_try_match";
+
+/** Gives lesson 1 a hands-on matching Try step instead of a second multiple choice, once. */
+export function syncLesson1Try(db: DatabaseSync) {
+  if (db.prepare("SELECT id FROM _migrations WHERE name = ?").get(LESSON1_TRY_MARKER)) return;
+  const e = SEED_COURSES.flatMap((c) => c.modules.flatMap((m) => m.lessons)).find(
+    (l) => l.id === "lesson-notice-problems"
+  )?.exercise;
+  if (!e) return;
+  db.exec("BEGIN");
+  try {
+    db.prepare(`UPDATE exercises SET type = ?, title = ?, instructions = ?, hint = ?,
+      config_json = ?, explanation_on_complete = ?, badge_id_on_complete = ? WHERE id = ?`).run(
+      e.type, e.title, e.instructions, e.hint, JSON.stringify(e.config),
+      e.explanationOnComplete, e.badgeIdOnComplete, e.id
+    );
+    db.prepare("INSERT INTO _migrations (name, applied_at) VALUES (?, ?)").run(LESSON1_TRY_MARKER, new Date().toISOString());
+    db.exec("COMMIT");
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
+}

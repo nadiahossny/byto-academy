@@ -208,31 +208,30 @@ export const SEED_COURSES: CourseRecord[] = [
             exercise: {
               id: "ex-notice-problems",
               lessonId: "lesson-notice-problems",
-              type: "multiple_choice",
-              title: "Spot the real problem",
-              instructions: "Pick the sentence that says who is stuck and why.",
-              hint: "Which one does not jump to a gadget?",
+              type: "match_concepts",
+              title: "Sort Samir's sentences",
+              instructions: "Match each sentence to what it is.",
+              hint: "Who is stuck, and why? That is the real problem.",
               config: {
-                question: "What is the real problem for Samir?",
-                scenario: "",
-                options: [
+                prompt: "Which one is which?",
+                pairs: [
                   {
-                    id: "opt-1",
-                    text: "Students need a big phone app for every bottle.",
-                    feedback: "Not quite. That jumps to a complicated app.",
-                    isCorrect: false
+                    id: "pair-problem",
+                    concept: "Real problem",
+                    example: "Students lose bottles because many look the same.",
+                    explanation: "It says who is stuck and why."
                   },
                   {
-                    id: "opt-2",
-                    text: "Students lose bottles because many look the same.",
-                    feedback: "Spot on! It says who is stuck and why.",
-                    isCorrect: true
+                    id: "pair-gadget",
+                    concept: "Gadget idea",
+                    example: "Build a big phone app for every bottle.",
+                    explanation: "It jumps to a gadget too soon."
                   },
                   {
-                    id: "opt-3",
-                    text: "Nobody may bring a blue bottle to school.",
-                    feedback: "That is a new rule, not the problem.",
-                    isCorrect: false
+                    id: "pair-rule",
+                    concept: "New rule",
+                    example: "Nobody may bring a blue bottle to school.",
+                    explanation: "It changes the rules, not the problem."
                   }
                 ]
               },

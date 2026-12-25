@@ -4,7 +4,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { hashPassword } from "./crypto";
 import { SEED_BADGES, SEED_COURSES, SEED_RESOURCES } from "./seed-data";
-import { syncAuditPolish, syncPass2Curriculum } from "./curriculum-sync";
+import { syncAuditPolish, syncLesson1Try, syncPass2Curriculum } from "./curriculum-sync";
 import { SPARK_REWARDS } from "./gamification";
 import type {
   AdminAnalyticsSummary,
@@ -567,6 +567,8 @@ function runMigrationsAndSeed(db: DatabaseSync) {
   syncPass2Curriculum(db);
   // Audit polish: remove broken Code.org video embeds/resources and wire Path 3 visuals. Runs once.
   syncAuditPolish(db);
+  // Lesson 1 Try becomes a hands-on matching step. Runs once.
+  syncLesson1Try(db);
 
   // Seed admin and demo learner accounts if users table is empty
   const userCountRow = db
