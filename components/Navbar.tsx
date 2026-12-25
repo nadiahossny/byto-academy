@@ -531,6 +531,12 @@ export function Footer() {
       >
         Guides &amp; Tips
       </Link>
+      <Link
+        href="/privacy"
+        className="inline-flex min-h-[48px] items-center font-extrabold text-byto-blue hover:underline"
+      >
+        Privacy
+      </Link>
       <span>© 2026 Byto Academy</span>
     </footer>
   );

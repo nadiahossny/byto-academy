@@ -30,6 +30,8 @@ export default function LoginAndOnboardingPage() {
   const [password, setPassword] = useState("");
   const [nickname, setNickname] = useState("");
   const [newsletterOptIn, setNewsletterOptIn] = useState(false);
+  const [grownUpOk, setGrownUpOk] = useState(false);
+  const needsConsent = mode === "register" && !grownUpOk;
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -46,6 +48,10 @@ export default function LoginAndOnboardingPage() {
   }
 
   async function handleGoogleSignIn() {
+    if (needsConsent) {
+      setError("Ask a grown-up first, then tick the box.");
+      return;
+    }
     setError(null);
     setSubmitting(true);
     try {
@@ -59,6 +65,10 @@ export default function LoginAndOnboardingPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (needsConsent) {
+      setError("Ask a grown-up first, then tick the box.");
+      return;
+    }
     setError(null);
     setSubmitting(true);
 
@@ -350,6 +360,23 @@ export default function LoginAndOnboardingPage() {
                 />
                 <span className="text-byto-caption font-bold leading-snug text-byto-ink">
                   Send me Byto Academy updates, free PDFs, and new guides (optional)
+                </span>
+              </label>
+            )}
+
+            {mode === "register" && (
+              <label className="flex min-h-[48px] cursor-pointer items-start gap-3 rounded-byto-control border-[1.5px] border-byto-line bg-byto-cloud p-3.5">
+                <input
+                  type="checkbox"
+                  checked={grownUpOk}
+                  onChange={(e) => setGrownUpOk(e.target.checked)}
+                  className="mt-0.5 h-5 w-5 shrink-0 accent-byto-blue"
+                />
+                <span className="text-byto-caption font-bold leading-snug text-byto-ink">
+                  A grown-up said it is OK for me to make an account.{" "}
+                  <Link href="/privacy" className="text-byto-blue underline">
+                    Privacy
+                  </Link>
                 </span>
               </label>
             )}
