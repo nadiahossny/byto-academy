@@ -57,3 +57,13 @@ out/
 .env.local
 .env.*.local
 .vercel/
+
+# Local-only working docs and audits (kept on disk, not on GitHub)
+/docs/critique/
+/docs/design-audit.md
+/docs/design-migration-checklist.md
+/docs/edit_plan.md
+/docs/logic_lab_brief.md
+/docs/PRD_AND_ASSET_PROMPTS.md
+/docs/audit_*.md
+/docs/archive/
