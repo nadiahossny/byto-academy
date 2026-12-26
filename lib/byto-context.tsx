@@ -13,8 +13,10 @@ import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
   sendEmailVerification,
+  getRedirectResult,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   updateProfile,
 } from "firebase/auth";
@@ -23,6 +25,7 @@ import {
   googleAuthProvider,
   isFirebaseConfigured,
 } from "./firebase";
+import { authErrorCode } from "./auth-errors";
 import {
   ensureFirestoreUserProfile,
   fetchCurriculumFromFirestore,
@@ -79,6 +82,8 @@ export interface BytoContextValue {
     newsletterOptIn: boolean;
   }) => Promise<{ emailVerified: boolean }>;
   signInWithGoogle: () => Promise<void>;
+  /** Finishes a Google sign-in that went through the full-page redirect. True when the learner is now signed in. */
+  completeGoogleRedirect: () => Promise<boolean>;
   resendVerificationEmail: () => Promise<void>;
   logout: () => Promise<void>;
   toggleBookmark: (resourceId: string) => Promise<boolean>;
@@ -116,6 +121,7 @@ const BytoContext = createContext<BytoContextValue>({
   signInWithEmail: async () => {},
   signUpWithEmail: async () => ({ emailVerified: false }),
   signInWithGoogle: async () => {},
+  completeGoogleRedirect: async () => false,
   resendVerificationEmail: async () => {},
   logout: async () => {},
   toggleBookmark: async () => false,
@@ -399,20 +405,55 @@ export function BytoProvider({ children }: { children: ReactNode }) {
     [loadFirebaseState]
   );
 
+  const finishGoogleSignIn = useCallback(
+    async (auth: NonNullable<ReturnType<typeof getFirebaseAuth>>, firebaseUser: Parameters<typeof ensureFirestoreUserProfile>[0]) => {
+      try {
+        // Creates the profile on the first Google sign-in, never touches an existing one.
+        await ensureFirestoreUserProfile(firebaseUser);
+      } catch (err) {
+        // Signed in with Google but no profile: do not leave a half signed-in learner.
+        await signOut(auth).catch(() => {});
+        throw err;
+      }
+      await loadFirebaseState();
+    },
+    [loadFirebaseState]
+  );
+
   const signInWithGoogle = useCallback(async () => {
     const auth = getFirebaseAuth();
     if (!auth) throw new Error("Firebase authentication is not configured.");
-    const cred = await signInWithPopup(auth, googleAuthProvider);
+    let cred;
     try {
-      // Creates the profile on the first Google sign-in, never touches an existing one.
-      await ensureFirestoreUserProfile(cred.user);
+      cred = await signInWithPopup(auth, googleAuthProvider);
     } catch (err) {
-      // Signed in with Google but no profile: do not leave a half signed-in learner.
-      await signOut(auth).catch(() => {});
+      const code = authErrorCode(err);
+      if (code === "auth/popup-blocked" || code === "auth/cancelled-popup-request") {
+        // The browser blocked the small window. Use the full-page way instead.
+        // This leaves the page, so the promise below never settles on purpose.
+        await signInWithRedirect(auth, googleAuthProvider);
+        return new Promise<void>(() => {});
+      }
       throw err;
     }
-    await loadFirebaseState();
-  }, [loadFirebaseState]);
+    await finishGoogleSignIn(auth, cred.user);
+  }, [finishGoogleSignIn]);
+
+  const redirectResultRef = useRef<Promise<boolean> | null>(null);
+  const completeGoogleRedirect = useCallback(() => {
+    // Cached so a double effect run (React strict mode) does not read the result twice.
+    if (!redirectResultRef.current) {
+      redirectResultRef.current = (async () => {
+        const auth = getFirebaseAuth();
+        if (!auth) return false;
+        const result = await getRedirectResult(auth);
+        if (!result) return false;
+        await finishGoogleSignIn(auth, result.user);
+        return true;
+      })();
+    }
+    return redirectResultRef.current;
+  }, [finishGoogleSignIn]);
 
   const resendVerificationEmail = useCallback(async () => {
     const auth = getFirebaseAuth();
@@ -484,6 +525,7 @@ export function BytoProvider({ children }: { children: ReactNode }) {
         signInWithEmail,
         signUpWithEmail,
         signInWithGoogle,
+        completeGoogleRedirect,
         resendVerificationEmail,
         logout,
         toggleBookmark,
