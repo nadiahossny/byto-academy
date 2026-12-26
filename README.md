@@ -46,15 +46,16 @@ Open `http://localhost:3000`. Without Firebase variables the app uses a local SQ
 | `NEXT_PUBLIC_FIREBASE_API_KEY`, `_AUTH_DOMAIN`, `_PROJECT_ID`, `_STORAGE_BUCKET`, `_MESSAGING_SENDER_ID`, `_APP_ID` | Firebase mode |
 | `DATABASE_PATH` | SQLite file (default `./data/byto-academy.sqlite`) |
 | `INITIAL_ADMIN_EMAIL`, `INITIAL_ADMIN_PASSWORD` | First local administrator |
+| `INITIAL_DEMO_PASSWORD` | Optional local demo learner |
 | `RESEND_API_KEY`, `EMAIL_FROM`, `NEXT_PUBLIC_APP_URL` | Verification emails in local mode |
 
 ---
 
 ## Local accounts
 
-Outside production, a new local database gets two test accounts (an administrator and a learner). Their credentials are set in the seed code for local development only and are not listed here. To use your own, set `INITIAL_ADMIN_EMAIL` and `INITIAL_ADMIN_PASSWORD` (set via env).
+A new local database creates accounts only when you set a password in the environment: `INITIAL_ADMIN_PASSWORD` for an administrator and `INITIAL_DEMO_PASSWORD` for a demo learner. No password is stored in the code.
 
-When `NODE_ENV` is `production`, no default password is ever used: the learner account is skipped and the administrator is only created if `INITIAL_ADMIN_PASSWORD` is set. To create or promote an administrator:
+If neither variable is set, no account is created. To create or promote an administrator:
 
 ```bash
 npm run create-admin -- you@example.com "$ADMIN_PASSWORD" "Curriculum Admin"
