@@ -5,6 +5,14 @@
 
 ![Byto Academy landing page](case-study-images/home.jpg)
 
+## In short
+
+- **Problem:** inside the app, children met a wall of text, a dashboard of competing tiles and no clear next step.
+- **My role:** product designer who builds. I set direction, scope and curriculum, designed the system, directed AI coding assistants, and audited the result.
+- **What I designed:** one next step per screen, a shared visual system, six short lessons (Watch, Learn, Try, Finish), a play-first guest lesson, a five-level Loop Lab, and a privacy note with a grown-up tick box.
+- **What I learned:** removing was the main design move, every gesture needs a second way to do it, and an AI-built product still needs a critical owner.
+- **Honest status:** live and usable. One pilot walkthrough with a 14-year-old. Sessions with younger children are not yet run, so nothing here claims learning outcomes. [Test script](kid-test-script.md) is ready.
+
 ## Overview and role
 
 | | |
@@ -57,7 +65,7 @@ The test script is in [kid-test-script.md](kid-test-script.md).
 
 The 8+ age scope is grounded in developmental psychology and industry benchmarks rather than guesswork:
 
-- **Piaget's Concrete Operational Stage (starts around age 7–8):** Children begin reasoning about sequential order, cause and effect, and rule-based logic, the core ideas behind Byto's problem-solving loop and Loop Lab.
+- **Piaget's Concrete Operational Stage (starts around age 7 to 8):** Children begin reasoning about sequential order, cause and effect, and rule-based logic, the core ideas behind Byto's problem-solving loop and Loop Lab.
 - **Industry benchmarks:** MIT Scratch (ages 8–16) and Code.org CS Fundamentals target the same threshold because learners from age 8 can read short prompts independently without an adult reading over their shoulder.
 
 I treat this as a **research-backed target scope**, not proof of usability.
@@ -152,7 +160,7 @@ The app is deployed on Vercel: **[byto-academy.vercel.app](https://byto-academy.
 
 1. Run the [kid test script](kid-test-script.md) with five children aged 8 and up, including some teens, and fill in the measures above.
 2. Test drag and tap on real phones and tablets, including iPhone Safari.
-3. Add a privacy contact address, and get the notice read by someone qualified before any public pilot.
+3. Get the privacy notice read by someone qualified before any wider public pilot.
 4. Make the admin figures complete, and upgrade the dependencies with open advisories.
 5. Consider Arabic and right-to-left support.
 
