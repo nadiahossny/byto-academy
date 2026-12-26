@@ -1,42 +1,20 @@
 # Byto Academy
 
-**“Big ideas start with understanding.”**  
-*Learn to code, design for people, and build things that help, with Byto by your side.*
+<p align="center">
+  <a href="https://byto-academy.vercel.app"><img src="public/hero-byto.webp" alt="Byto, the robot mascot, waving hello" width="420"></a>
+</p>
 
-Byto Academy is a learner-first creative studio for ages 8 and up, with short, gently gamified lessons in coding and designing for people.
+**What:** a learning app for ages 8 and up that teaches problem solving, design for people and first coding ideas through short, hands-on lessons.
+**Why:** kids drop off text-heavy learning apps before they succeed once, so this one is built around trying something in the first minute.
+**My role:** product designer who builds. I set direction, scope, curriculum and design, built it with AI coding assistants working to my specs, then reviewed and audited it.
 
-Live: [byto-academy.vercel.app](https://byto-academy.vercel.app). Docs: [PRD](docs/PRD.md) and [case study](docs/case-study.md).
+**[Try it live](https://byto-academy.vercel.app)** · **[Read the case study](docs/case-study.md)** · [PRD](docs/PRD.md) · [Curriculum and mascot assets](docs/curriculum-and-assets.md)
 
----
-
-## 1. Core Learning Loop & Curriculum
-
-Every path and lesson is structured around the 5-step Byto Learning Loop:
-1. **Notice a problem**
-2. **Understand the people**
-3. **Design an idea** (including improving an existing solution or solving something without an app!)
-4. **Build something small**
-5. **Test and improve**
-
-### Starter Paths (3 paths, 6 published lessons)
-1. **Think Like a Problem Solver**: *Notice everyday problems* (also the free sample), *Ask before you build*
-2. **Design for People**: *Meet the App Designer*, *Test it and make it better*
-3. **Start Coding**: *Give clear step-by-step instructions*, *Repeat actions with loops*
-
-**Loop Lab** (`/logic-lab`) adds 5 loop levels.
+Built with Next.js, TypeScript and Firebase (Auth and Firestore), with a local SQLite fallback for development.
 
 ---
 
-## 2. Mascot Assets
-
-The three Byto mascot images are preserved with original proportions and transparency in `public/`:
-- `byto hi.png`: Homepage welcome and learner onboarding (`/`, `/login`).
-- `byto pointing.png`: Lesson introductions and contextual hints (`/lessons/[slug]`, `/sample`).
-- `byto.png`: Learner dashboard, empty states, and lesson completion celebration (`/dashboard`, `/explore`, `/resources`, `/lessons/[slug]`).
-
----
-
-## 3. Running locally
+## Running locally
 
 You need Node.js **v22.5+** (for the built-in `node:sqlite`).
 
@@ -50,7 +28,7 @@ Open `http://localhost:3000`. Without Firebase variables the app uses a local SQ
 
 ---
 
-## 4. Firebase setup (used by the live site)
+## Firebase setup (used by the live site)
 
 1. Create a Firebase project and a Web app.
 2. Enable **Email/Password** and **Google** under Authentication, and add your domains to the authorized list.
@@ -61,7 +39,7 @@ Open `http://localhost:3000`. Without Firebase variables the app uses a local SQ
 
 ---
 
-## 5. Environment variables
+## Environment variables
 
 | Variable | Used for |
 | :--- | :--- |
@@ -72,22 +50,19 @@ Open `http://localhost:3000`. Without Firebase variables the app uses a local SQ
 
 ---
 
-## 6. Local accounts
+## Local accounts
 
-Outside production, a new local database gets two test accounts:
-
-- **Administrator**: `admin@byto.academy` / `BytoAdmin!2026`
-- **Learner**: `explorer@byto.academy` / `ExploreByto!2026`
+Outside production, a new local database gets two test accounts (an administrator and a learner). Their credentials are set in the seed code for local development only and are not listed here. To use your own, set `INITIAL_ADMIN_EMAIL` and `INITIAL_ADMIN_PASSWORD` (set via env).
 
 When `NODE_ENV` is `production`, no default password is ever used: the learner account is skipped and the administrator is only created if `INITIAL_ADMIN_PASSWORD` is set. To create or promote an administrator:
 
 ```bash
-npm run create-admin -- you@example.com "YourStrongPassword" "Curriculum Admin"
+npm run create-admin -- you@example.com "$ADMIN_PASSWORD" "Curriculum Admin"
 ```
 
 ---
 
-## 7. Checks
+## Checks
 
 ```bash
 npx tsc --noEmit
@@ -96,4 +71,4 @@ npm run build
 node --experimental-strip-types --import ./scripts/ts-loader.mjs scripts/verify-e2e.mjs
 ```
 
-The end-to-end script writes to the database at `DATABASE_PATH`, so point it at a throwaway file if you want your local data untouched.
+The end-to-end script creates its test learner with a random password, or with `E2E_LEARNER_PASSWORD` if you set it (set via env). It writes to the database at `DATABASE_PATH`, so point it at a throwaway file if you want your local data untouched.
