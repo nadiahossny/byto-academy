@@ -5,6 +5,7 @@
  */
 
 import assert from "node:assert/strict";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import {
@@ -131,7 +132,9 @@ console.log(
 const testEmail = `e2e_learner_${Date.now()}@byto.academy`;
 const reg = registerLearnerAccount({
   email: testEmail,
-  password: "LearnerSecurePassword!2026",
+  password:
+    process.env.E2E_LEARNER_PASSWORD ||
+    `Aa1!${crypto.randomBytes(12).toString("hex")}`,
   nickname: "Yusuf",
   avatar: "byto-sky",
   ageBand: "8-10",
