@@ -599,25 +599,27 @@ export function LessonPlayerView({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             href={`/courses/${course.slug}`}
+            aria-label={`Back to ${course.title}`}
             className={secondaryButtonClass}
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            <span className="max-w-[12rem] truncate sm:max-w-[16rem]">{course.title}</span>
+            <span className="sm:hidden">Back</span>
+            <span className="hidden max-w-[16rem] truncate sm:inline">{course.title}</span>
           </Link>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-byto-cloud px-4 py-2 text-byto-caption font-extrabold text-byto-ink">
+          <div className="flex flex-nowrap items-center gap-2 sm:flex-wrap">
+            <span className="hidden rounded-full bg-byto-cloud px-4 py-2 sm:inline text-byto-caption font-extrabold text-byto-ink">
               Lesson {lessonIdx + 1} of {orderedCourseLessons.length} ·{" "}
               {lesson.estimatedMinutes} min
             </span>
-            <span className="inline-flex items-center gap-2 surface-accent rounded-full px-4 py-2 text-byto-caption font-extrabold">
+            <span className="inline-flex shrink-0 items-center gap-2 surface-accent rounded-full px-3 py-2 text-byto-caption font-extrabold sm:px-4">
               <SparkRow count={sparkCount} />
               {sparkCount}/3 Sparks
             </span>
             {isEffectiveSample && (
               <Link
                 href="/login"
-                className={secondaryButtonClass}
+                className={`${secondaryButtonClass} whitespace-nowrap`}
               >
                 Sign in to save
               </Link>

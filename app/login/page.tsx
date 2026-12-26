@@ -192,8 +192,8 @@ export default function LoginAndOnboardingPage() {
     <Page>
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 items-center">
         {/* Left: Airy Mascot & Clear Expectations */}
-        <div className="space-y-6 rounded-byto-hero surface p-8 text-center lg:col-span-5">
-          <StaticByto pose="hi" alt="Byto waving hello" className="mx-auto h-40 w-auto" />
+        <div className="space-y-3 rounded-byto-hero surface p-5 text-center sm:space-y-6 sm:p-8 lg:col-span-5">
+          <StaticByto pose="hi" alt="Byto waving hello" className="mx-auto h-20 w-auto sm:h-40" />
 
           <div className="space-y-2">
             <h1 className="text-byto-h2 font-extrabold text-byto-ink">
@@ -204,7 +204,7 @@ export default function LoginAndOnboardingPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap justify-center gap-2">
+          <div className="hidden flex-wrap justify-center gap-2 sm:flex">
             <span className="byto-pill-tag bg-white">Save your Sparks &amp; Badges</span>
             <span className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-border-accent bg-accent-soft px-4 py-1.5 text-byto-caption font-extrabold text-byto-ink">
               <Sparkles className="h-4 w-4 text-byto-sun-text" aria-hidden="true" />
@@ -212,7 +212,7 @@ export default function LoginAndOnboardingPage() {
             </span>
           </div>
 
-          <div className="pt-2">
+          <div className="pt-0 sm:pt-2">
             <Link
               href="/sample"
               className={secondaryButtonClass}
