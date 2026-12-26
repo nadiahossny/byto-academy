@@ -582,17 +582,15 @@ function runMigrationsAndSeed(db: DatabaseSync) {
     )
       .trim()
       .toLowerCase();
-    // Built-in passwords are for local development only, never production.
-    const allowDefaults = process.env.NODE_ENV !== "production";
-    const adminPass =
-      process.env.INITIAL_ADMIN_PASSWORD ||
-      (allowDefaults ? "BytoAdmin!2026" : "");
+    // No built-in passwords. Accounts are only seeded when the env vars below are set.
+    const adminPass = process.env.INITIAL_ADMIN_PASSWORD || "";
+    const demoPass = process.env.INITIAL_DEMO_PASSWORD || "";
 
     const insertUser = db.prepare(`INSERT INTO users
       (id,email,password_hash,nickname,avatar,age_band,current_course_id,current_lesson_id,xp,streak_days,is_admin,email_verified_at,newsletter_opt_in,allow_external_videos,reduced_motion,locale,created_at,updated_at)
       VALUES (?,?,?,?,?,?,?, ?,0,0,?,?,0,1,0,'en',?,?)`);
     if (adminPass) insertUser.run("user-admin-1", adminEmail, hashPassword(adminPass), "Byto Admin", "byto-gold", "11-14", null, null, 1, now, now, now);
-    if (allowDefaults) insertUser.run("user-learner-demo", "explorer@byto.academy", hashPassword("ExploreByto!2026"), "Maya", "byto-sky", "8-10", "course-problem-solver", "lesson-notice-problems", 0, now, now, now);
+    if (demoPass) insertUser.run("user-learner-demo", "explorer@byto.academy", hashPassword(demoPass), "Maya", "byto-sky", "8-10", "course-problem-solver", "lesson-notice-problems", 0, now, now, now);
   }
 }
 
