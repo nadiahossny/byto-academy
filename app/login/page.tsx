@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Sparkles } from "lucide-react";
 import {
   Page,
@@ -22,6 +22,7 @@ export default function LoginAndOnboardingPage() {
     signInWithEmail,
     signUpWithEmail,
     signInWithGoogle,
+    completeGoogleRedirect,
     resendVerificationEmail,
   } = useByto();
   const [mode, setMode] = useState<"login" | "register">("login");
@@ -42,6 +43,22 @@ export default function LoginAndOnboardingPage() {
     emailUnconfigured: boolean;
   } | null>(null);
   const [resendMessage, setResendMessage] = useState<string | null>(null);
+
+  // Back from the full-page Google sign-in (used when the pop-up was blocked).
+  useEffect(() => {
+    if (!usingFirebase) return;
+    let alive = true;
+    completeGoogleRedirect()
+      .then((signedIn) => {
+        if (signedIn) router.push("/dashboard");
+      })
+      .catch((err) => {
+        if (alive) setError(logAuthError("Google sign-in", err).message);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [usingFirebase, completeGoogleRedirect, router]);
 
   function friendlyAuthError(err: unknown, context = "Sign-in"): string {
     return logAuthError(context, err).message;
