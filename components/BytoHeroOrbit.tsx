@@ -13,10 +13,10 @@ export function BytoHeroOrbit({
   return (
     <div className="relative mx-auto aspect-square w-full max-w-[min(100%,34rem)] select-none">
       <Image
-        src="/hero-byto.webp"
+        src="/byto-hero.webp"
         alt={ALT[variant]}
-        width={960}
-        height={960}
+        width={1080}
+        height={1080}
         priority
         sizes="(min-width: 1024px) 34rem, (min-width: 640px) 70vw, 92vw"
         className="h-full w-full object-contain"

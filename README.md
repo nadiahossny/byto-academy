@@ -1,7 +1,7 @@
 # Byto Academy
 
 <p align="center">
-  <a href="https://byto-academy.vercel.app"><img src="public/hero-byto.webp" alt="Byto, the robot mascot, waving hello" width="420"></a>
+  <a href="https://byto-academy.vercel.app"><img src="public/byto-hero.webp" alt="Byto, the robot mascot, waving hello" width="420"></a>
 </p>
 
 **What:** a learning app for ages 8 and up that teaches problem solving, design for people and first coding ideas through short, hands-on lessons.
