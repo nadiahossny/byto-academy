@@ -428,7 +428,9 @@ export function BytoProvider({ children }: { children: ReactNode }) {
       cred = await signInWithPopup(auth, googleAuthProvider);
     } catch (err) {
       const code = authErrorCode(err);
-      if (code === "auth/popup-blocked" || code === "auth/cancelled-popup-request") {
+      // Only a truly blocked popup falls back. A cancelled request (double click)
+      // must not throw the learner into the full-page redirect.
+      if (code === "auth/popup-blocked") {
         // The browser blocked the small window. Use the full-page way instead.
         // This leaves the page, so the promise below never settles on purpose.
         await signInWithRedirect(auth, googleAuthProvider);
