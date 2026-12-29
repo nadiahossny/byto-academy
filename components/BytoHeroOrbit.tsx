@@ -18,6 +18,9 @@ export function BytoHeroOrbit({
         width={1080}
         height={1080}
         priority
+        // The file is already an optimised 1080px WebP. Letting next/image
+        // re-encode it (quality 75, smaller widths) made the edges soft.
+        unoptimized
         sizes="(min-width: 1024px) 34rem, (min-width: 640px) 70vw, 92vw"
         className="h-full w-full object-contain"
       />
