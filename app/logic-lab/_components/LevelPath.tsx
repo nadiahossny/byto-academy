@@ -59,7 +59,7 @@ export function LevelPath({
                     <Star
                       key={i}
                       className={`h-3.5 w-3.5 ${
-                        i < stars ? "fill-byto-sun text-byto-orange-deep" : "text-byto-edge"
+                        i < stars ? "fill-byto-sun text-byto-sun-text" : "text-byto-edge"
                       }`}
                     />
                   ))}

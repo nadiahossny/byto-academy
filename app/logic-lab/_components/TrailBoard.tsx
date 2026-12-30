@@ -79,9 +79,9 @@ export function TrailBoard({
 
                 {isPlant &&
                   (isWet ? (
-                    <Flower2 className="h-7 w-7 animate-byto-pop text-byto-mint" />
+                    <Flower2 className="h-7 w-7 animate-byto-pop fill-byto-sunny text-byto-sun" />
                   ) : (
-                    <Sprout className="h-7 w-7 text-byto-orange-deep" />
+                    <Sprout className="h-7 w-7 text-byto-orange" />
                   ))}
 
                 {tile.hasBeacon && (
@@ -94,7 +94,7 @@ export function TrailBoard({
                   </span>
                 )}
 
-                {tile.isGoal && !isPlant && <Flag className="h-7 w-7 fill-byto-sun text-byto-orange-deep" />}
+                {tile.isGoal && !isPlant && <Flag className="h-7 w-7 fill-byto-sun text-byto-sun-text" />}
 
                 {here && watering && (
                   <Droplet
