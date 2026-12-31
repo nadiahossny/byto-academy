@@ -9,7 +9,7 @@
 
 - **Problem:** inside the app, children met a wall of text, a dashboard of competing tiles and no clear next step.
 - **My role:** product designer who builds. I set direction, scope and curriculum, designed the system, directed AI coding assistants, and audited the result.
-- **What I designed:** one next step per screen, a shared visual system, six short lessons (Watch, Learn, Try, Finish), a play-first guest lesson, a five-level Loop Lab, and a privacy note with a grown-up tick box.
+- **What I designed:** one next step per screen, a shared visual system, six short lessons (Watch, Learn, Try, Finish), a play-first guest lesson, a five-level Loop Lab, and a privacy note with a permission tick box.
 - **What I learned:** removing was the main design move, every gesture needs a second way to do it, and an AI-built product still needs a critical owner.
 - **Honest status:** live and usable. One pilot walkthrough with a 14-year-old. Sessions with younger children are not yet run, so nothing here claims learning outcomes. [Test script](kid-test-script.md) is ready.
 
@@ -90,7 +90,7 @@ I treat this as a **research-backed target scope**, not proof of usability.
 ### Key decisions
 
 **1. A learner-only product.** Parent roles and views were removed completely. One user, one point of view.
-*Trade-off: no adult reporting. Privacy is handled with a short [privacy page](https://byto-academy.vercel.app/privacy) and a "a grown-up said it is OK" tick box at sign-up. That box is self-declared, it does not verify anyone.*
+*Trade-off: no adult reporting. Privacy is handled with a short [privacy page](https://byto-academy.vercel.app/privacy) and an "I have permission to make an account" tick box at sign-up. That box is self-declared, it does not verify anyone.*
 
 **1b. Start without an account.** Lesson 1 and Loop Lab play with no sign-in. An account only keeps Sparks. At the end of guest lesson 1, a short card says "Want to keep your Sparks?".
 *Trade-off: guest Sparks stay on that device only.*

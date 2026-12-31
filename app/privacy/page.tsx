@@ -31,7 +31,7 @@ const grownUpSections: { title: string; body: string }[] = [
   },
   {
     title: "Consent",
-    body: "When a child makes an account, we ask them to confirm a grown-up said it is OK. This is a simple tick box. It is not identity checking.",
+    body: "When a child makes an account, we ask them to confirm they have permission. This is a simple tick box. It is not identity checking.",
   },
   {
     title: "Delete or ask",
