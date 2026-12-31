@@ -66,7 +66,7 @@ export default function LoginAndOnboardingPage() {
 
   async function handleGoogleSignIn() {
     if (needsConsent) {
-      setError("Ask a grown-up first, then tick the box.");
+      setError("Tick the box first to make an account.");
       return;
     }
     setError(null);
@@ -83,7 +83,7 @@ export default function LoginAndOnboardingPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (needsConsent) {
-      setError("Ask a grown-up first, then tick the box.");
+      setError("Tick the box first to make an account.");
       return;
     }
     setError(null);
@@ -390,7 +390,7 @@ export default function LoginAndOnboardingPage() {
                   className="mt-0.5 h-5 w-5 shrink-0 accent-byto-blue"
                 />
                 <span className="text-byto-caption font-bold leading-snug text-byto-ink">
-                  A grown-up said it is OK for me to make an account.{" "}
+                  I have permission to make an account.{" "}
                   <Link href="/privacy" className="text-byto-blue underline">
                     Privacy
                   </Link>
